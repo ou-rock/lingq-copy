@@ -40,3 +40,8 @@
   - 触摸与手势优化：可点击元素 click target >= 44x44px；safe-area 避让 padding/insets；无延迟响应。
   - 无障碍与防误触：遵循 `prefers-reduced-motion` 减弱动画设置；全页面支持键盘 tab 导航与 Focus 高亮。
   - 新增视口自适应测试套件 (`viewport-adaptation.test.tsx` 18 条测试)，测试通过率达到 650/650 全绿（后端 37 文件 562 测试，前端 9 文件 88 测试）。
+- [x] 任务4:发布收口与稳定性验证完成, commit: 0df03ca
+  - 核心指标达成：测试用例数增加至 657 条 (后端 39 文件 569 测试，前端 9 文件 88 测试)，100% 通过（0 skipped, 0 failed）。
+  - 提供独立诊断与启动排查工具 `tools/verify-v3-release.mjs`，可自动化校验 Node/npm 环境、数据库 Migration 完整性与 API 健康检查。
+  - 完善发布文档：新建 `README.md` 与 `RELEASE_CHECKLIST.md`，完整记录 v3.0 架构升级、首位管理员引导、旧数据认领与备份回滚演练。
+  - 45 个只读基线文件保持 100% 未动且指纹一致。
