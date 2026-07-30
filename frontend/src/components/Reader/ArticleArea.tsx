@@ -1,0 +1,1830 @@
+import { useState, useEffect, useMemo, useRef, Fragment } from 'react';
+import { speak, speakReadAlong } from '../../utils/tts';
+import { isNonWordToken } from '../../utils/token-classify';
+import { translateSentence } from '../../api/client';
+import {
+  TypographySettings,
+  loadTypography,
+  saveTypography,
+  resolveFontStack,
+} from './TypographyPanel';
+import AppearancePanel from './AppearancePanel';
+import {
+  ReaderAppearance,
+  loadAppearance,
+  saveAppearance,
+  activeHighlightStyle,
+  THEME_PAPERS,
+  getPalette,
+} from '../../styles/reader-theme';
+import type { ReadingAidMetadata } from '../../api/client';
+import TokenWithAids from './TokenWithAids';
+import { useMinimalist } from '../../hooks/useMinimalist';
+import { useDarkMode } from '../../hooks/useDarkMode';
+
+export interface TokenData {
+  text: string;
+  position: number;
+  sentenceIndex: number;
+  reading?: string;
+  partOfSpeech?: string;
+  baseForm?: string;
+}
+
+interface ArticleAreaProps {
+  tokens: TokenData[];
+  wordLevels: Map<string, number>;
+  onWordClick: (word: string) => void;
+  selectedWord: string | null;
+  onPageTurn?: (autoMarkedWords: string[]) => void;
+  onPhraseSelect?: (tokens: TokenData[]) => void;
+  phrasePositions?: Map<number, string>; // position → phrase text
+  language?: string;
+  onZenModeChange?: (isZen: boolean) => void;
+  onDeselect?: () => void;
+  readingAidsMeta?: ReadingAidMetadata[];
+  // AI phrase scanning
+  onScanPhrases?: () => void;
+  scanning?: boolean;
+  suggestedPhrases?: { text: string; meaning: string; startToken: number; endToken: number }[];
+  onAcceptSuggestion?: (suggestion: { text: string; meaning: string; startToken: number; endToken: number }) => void;
+  onDismissSuggestion?: (text: string) => void;
+  suggestedNouns?: { text: string; type: string; tokenIndex: number }[];
+  onIgnoreAllNouns?: () => void;
+  onIgnoreNoun?: (text: string) => void;
+}
+
+// Height of a highlight swatch in "block" style, as a multiple of the font size.
+// Deliberately independent of the reader's 行距 setting: line spacing controls the
+// gap between lines, while the swatch keeps one comfortable, stable height.
+const HIGHLIGHT_BLOCK_LINE_HEIGHT = 1.5;
+
+// Approximate sentences per page (not tokens, to avoid breaking sentences)
+const SENTENCES_PER_PAGE = 8;
+
+// 极简模式 reading layout.
+// A page holds more sentences because they flow as prose instead of occupying
+// one row each — the same 8 sentences would leave most of the canvas empty.
+const SENTENCES_PER_PAGE_MINIMAL = 24;
+/** Sentences grouped into one paragraph block in 极简模式. */
+const SENTENCES_PER_PARAGRAPH = 4;
+/** Reading canvas: ~34em is the classic comfortable measure for prose. */
+const MINIMAL_MEASURE = '34em';
+/** Type scale bump so the text carries the page. */
+const MINIMAL_FONT_SCALE = 1.28;
+const MINIMAL_LINE_HEIGHT = 2.05;
+
+export default function ArticleArea({
+  tokens,
+  wordLevels,
+  onWordClick,
+  selectedWord,
+  onPageTurn,
+  onPhraseSelect,
+  phrasePositions,
+  language,
+  onZenModeChange,
+  onDeselect,
+  readingAidsMeta,
+  onScanPhrases,
+  scanning,
+  suggestedPhrases,
+  onAcceptSuggestion,
+  onDismissSuggestion,
+  suggestedNouns,
+  onIgnoreAllNouns,
+  onIgnoreNoun,
+}: ArticleAreaProps) {
+  const [currentPage, setCurrentPage] = useState(0);
+  const [completedPages, setCompletedPages] = useState<Set<number>>(new Set());
+  const [fadeClass, setFadeClass] = useState<'in' | 'out' | ''>('in');
+
+  const minimalist = useMinimalist();
+  const dark = useDarkMode();
+  // Toolbar/chrome surface colors — independent of the reader paper theme,
+  // since the toolbar sits outside the paper area and should match the app shell.
+  const chrome = dark
+    ? { bg: '#1E1E22', border: '#35353A', text: '#C8C8CE', textMuted: '#8E8E96', btnBg: '#26262B' }
+    : { bg: '#fff', border: '#eee', text: '#555', textMuted: '#666', btnBg: '#fff' };
+
+  // View mode: 'page' | 'sentence' | 'zen' (沉浸式)
+  // 极简模式 offers only 'page' and 'zen' — see the effect below.
+  const [viewMode, setViewMode] = useState<'page' | 'sentence' | 'zen'>('page');
+  const [currentSentence, setCurrentSentence] = useState(0);
+
+  // Leaving sentence mode reachable while 极简模式 is on would strand the user in
+  // a view with no way back to it, so fall back to page view when it turns on.
+  useEffect(() => {
+    if (minimalist && viewMode === 'sentence') setViewMode('page');
+  }, [minimalist, viewMode]);
+
+  // Notify parent of zen mode changes
+  useEffect(() => {
+    onZenModeChange?.(viewMode === 'zen');
+  }, [viewMode]);
+
+  useEffect(() => {
+    setMobileTurnArmed(false);
+  }, [currentPage, viewMode]);
+
+  // Zen mode settings
+  const [zenFontSize, setZenFontSize] = useState(20);
+  const [zenFontFamily, setZenFontFamily] = useState('serif');
+
+  // Appearance: paper theme + per-family highlight style (persisted)
+  const [appearance, setAppearance] = useState<ReaderAppearance>(loadAppearance);
+  const [typography, setTypography] = useState<TypographySettings>(loadTypography);
+  const [showAppearance, setShowAppearance] = useState(false);
+
+  useEffect(() => { saveAppearance(appearance); }, [appearance]);
+  useEffect(() => { saveTypography(typography); }, [typography]);
+
+  const paper = THEME_PAPERS[appearance.theme];
+  const palette = getPalette(appearance.theme, minimalist);
+  const highlightStyle = activeHighlightStyle(appearance, minimalist);
+  const fontStack = resolveFontStack(typography.fontFamily);
+
+  // Multi-select state
+  const [selectionStart, setSelectionStart] = useState<number | null>(null);
+  const [selectionEnd, setSelectionEnd] = useState<number | null>(null);
+  // Touch devices cannot rely on Shift or precise drag gestures. Mobile exposes
+  // an explicit two-tap phrase mode: choose the first word, then the last word.
+  const [mobilePhraseMode, setMobilePhraseMode] = useState(false);
+  // Advancing a page can promote untouched blue words to known. On mobile the
+  // bottom navigation therefore uses an intentional two-tap confirmation.
+  const [mobileTurnArmed, setMobileTurnArmed] = useState(false);
+
+  // Drag-to-select state. `dragAnchor` is the token where the drag began;
+  // `isDragging` only becomes true once the pointer actually moves onto another
+  // token, so a plain click still behaves as a single-word selection.
+  const dragAnchorRef = useRef<number | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+
+  // When a drag covers a whole sentence we offer to open sentence mode
+  const [sentencePrompt, setSentencePrompt] = useState<{ sentenceIndex: number } | null>(null);
+
+  // Read-along state
+  const [readAlongIndex, setReadAlongIndex] = useState<number | null>(null);
+  const [isReadingAlong, setIsReadingAlong] = useState(false);
+  const [stopReadAlong, setStopReadAlong] = useState<(() => void) | null>(null);
+
+  // Sentence translation state
+  const [sentenceTranslation, setSentenceTranslation] = useState('');
+  const [translating, setTranslating] = useState(false);
+
+  // Group tokens by sentence
+  const sentenceGroups = useMemo(() => {
+    const groups = new Map<number, TokenData[]>();
+    for (const t of tokens) {
+      const arr = groups.get(t.sentenceIndex) || [];
+      arr.push(t);
+      groups.set(t.sentenceIndex, arr);
+    }
+    return Array.from(groups.entries())
+      .sort((a, b) => a[0] - b[0])
+      .map(([, arr]) => arr);
+  }, [tokens]);
+  const totalSentences = sentenceGroups.length;
+
+  // Sentences per page depends on the layout: prose fits more than one-per-row.
+  const sentencesPerPage = minimalist ? SENTENCES_PER_PAGE_MINIMAL : SENTENCES_PER_PAGE;
+
+  // Sentence-based pagination (no mid-sentence breaks)
+  const pages = useMemo(() => {
+    const result: TokenData[][] = [];
+    for (let i = 0; i < sentenceGroups.length; i += sentencesPerPage) {
+      const pageSentences = sentenceGroups.slice(i, i + sentencesPerPage);
+      result.push(pageSentences.flat());
+    }
+    return result.length > 0 ? result : [[]];
+  }, [sentenceGroups, sentencesPerPage]);
+
+  const totalPages = pages.length;
+  const visibleTokens = pages[currentPage] || [];
+  const tokenIndexByPosition = useMemo(() => {
+    const map = new Map<number, number>();
+    tokens.forEach((token, index) => map.set(token.position, index));
+    return map;
+  }, [tokens]);
+  const visibleIndexByPosition = useMemo(() => {
+    const map = new Map<number, number>();
+    visibleTokens.forEach((token, index) => map.set(token.position, index));
+    return map;
+  }, [visibleTokens]);
+
+  // Toggling the mode changes how many sentences fit, so the current page index
+  // can fall outside the new range. Clamp it instead of rendering a blank page.
+  useEffect(() => {
+    if (currentPage > totalPages - 1) {
+      setCurrentPage(Math.max(0, totalPages - 1));
+    }
+  }, [totalPages, currentPage]);
+
+  // Sentences on the current page, kept grouped so each renders on its own line
+  const visiblePageSentences = useMemo(() => {
+    const start = currentPage * sentencesPerPage;
+    return sentenceGroups
+      .slice(start, start + sentencesPerPage)
+      .map((sentTokens, i) => ({ sentenceIndex: start + i, tokens: sentTokens }));
+  }, [sentenceGroups, currentPage, sentencesPerPage]);
+
+  const joinSep = ['german', 'italian', 'korean'].includes(language || '') ? ' ' : '';
+
+  /**
+   * 极简模式 reading flow: group the page's sentences into paragraphs.
+   *
+   * Standard mode renders one sentence per row with a leading dash, which reads
+   * like a subtitle list — especially for SRT imports, where every line is a
+   * caption. Here sentences run together into flowing paragraphs instead.
+   *
+   * Tokens only carry `sentenceIndex`; the original blank-line structure isn't
+   * preserved through tokenization, so real paragraph boundaries can't be
+   * recovered from them. Sentences are therefore chunked at a fixed count,
+   * which yields even, readable blocks without pretending to know the author's
+   * paragraphing.
+   */
+  const visibleParagraphs = useMemo(() => {
+    const paras: { key: number; sentences: { sentenceIndex: number; tokens: TokenData[] }[] }[] = [];
+    for (let i = 0; i < visiblePageSentences.length; i += SENTENCES_PER_PARAGRAPH) {
+      paras.push({
+        key: i,
+        sentences: visiblePageSentences.slice(i, i + SENTENCES_PER_PARAGRAPH),
+      });
+    }
+    return paras;
+  }, [visiblePageSentences]);
+
+  // True when any active aid draws an annotation above/below the text, which
+  // requires extra line-height on the containing block.
+  const hasAnnotationAid = useMemo(() => {
+    if (!readingAidsMeta) return false;
+    return readingAidsMeta.some((m) => {
+      const aids = m.aids ?? {};
+      return !!(aids.furigana || aids.jyutping || aids.romanization);
+    });
+  }, [readingAidsMeta]);
+
+  // Build a position-to-aidMeta lookup map for zen mode (task 6.4)
+  const aidMetaMap = useMemo(() => {
+    const map = new Map<number, ReadingAidMetadata>();
+    if (readingAidsMeta && readingAidsMeta.length > 0) {
+      for (const meta of readingAidsMeta) {
+        // A slim API response omits `aids` entirely; normalize so consumers can
+        // always read it safely.
+        map.set(meta.position, meta.aids ? meta : { ...meta, aids: {} });
+      }
+    }
+    return map;
+  }, [readingAidsMeta]);
+
+  // Clear translation when sentence changes
+  useEffect(() => {
+    setSentenceTranslation('');
+  }, [currentSentence]);
+
+  // Keyboard navigation
+  useEffect(() => {
+    function handleKey(e: KeyboardEvent) {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (viewMode === 'page' || viewMode === 'zen') {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          handleNextPage();
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          handlePrevPage();
+        }
+      } else if (viewMode === 'sentence') {
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+          e.preventDefault();
+          handleNextSentence();
+        } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+          e.preventDefault();
+          handlePrevSentence();
+        }
+      }
+    }
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [viewMode, currentPage, totalPages, currentSentence, totalSentences]);
+
+  async function handleTranslateSentence() {
+    if (!language) return;
+    const sentence = sentenceGroups[currentSentence] || [];
+    const text = sentence.map(t => t.text).join(joinSep);
+    if (!text.trim()) return;
+    setTranslating(true);
+    try {
+      const result = await translateSentence(text, language);
+      setSentenceTranslation(result.translation);
+    } catch {
+      setSentenceTranslation('(翻译失败)');
+    } finally {
+      setTranslating(false);
+    }
+  }
+
+  // Page progress
+  const pageBlueWords = visibleTokens.filter(
+    (t) => !isNonWordToken(t.text) && (wordLevels.get(t.text) ?? 1) === 1
+  );
+
+  function getWordLevel(word: string): number {
+    return wordLevels.get(word.trim()) ?? 1;
+  }
+
+  function animatePageTurn(callback: () => void) {
+    setFadeClass('out');
+    setTimeout(() => {
+      callback();
+      setFadeClass('in');
+    }, 150);
+  }
+
+  function autoMarkCurrentPage() {
+    const autoMarked: string[] = [];
+    for (const token of visibleTokens) {
+      if (isNonWordToken(token.text)) continue;
+      if (getWordLevel(token.text) === 1) {
+        autoMarked.push(token.text);
+      }
+    }
+    if (onPageTurn && autoMarked.length > 0) {
+      onPageTurn(autoMarked);
+    }
+    setCompletedPages((prev) => new Set([...prev, currentPage]));
+  }
+
+  function handleNextPage() {
+    if (currentPage >= totalPages - 1) return;
+    autoMarkCurrentPage();
+    clearSelection();
+    animatePageTurn(() => setCurrentPage((p) => p + 1));
+  }
+
+  function handleMobileNextPage() {
+    if (pageBlueWords.length === 0) {
+      handleNextPage();
+      return;
+    }
+    if (!mobileTurnArmed) {
+      setMobileTurnArmed(true);
+      return;
+    }
+    setMobileTurnArmed(false);
+    handleNextPage();
+  }
+
+  function handlePrevPage() {
+    if (currentPage <= 0) return;
+    setMobileTurnArmed(false);
+    clearSelection();
+    animatePageTurn(() => setCurrentPage((p) => p - 1));
+  }
+
+  function handleSliderChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const newPage = parseInt(e.target.value, 10) - 1;
+    if (newPage === currentPage) return;
+    if (newPage > currentPage) autoMarkCurrentPage();
+    clearSelection();
+    animatePageTurn(() => setCurrentPage(newPage));
+  }
+
+  function clearSelection() {
+    setSelectionStart(null);
+    setSelectionEnd(null);
+    setSentencePrompt(null);
+    setMobilePhraseMode(false);
+  }
+
+  function toggleMobilePhraseMode() {
+    if (mobilePhraseMode) {
+      clearSelection();
+      return;
+    }
+    clearSelection();
+    setMobilePhraseMode(true);
+  }
+
+  // Escape dismisses the sentence prompt
+  useEffect(() => {
+    if (!sentencePrompt) return;
+    function onKey(e: KeyboardEvent) {
+      if (e.key === 'Escape') clearSelection();
+    }
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [sentencePrompt]);
+
+  function isTokenInSelection(globalIndex: number): boolean {
+    if (selectionStart === null) return false;
+    if (selectionEnd === null) return mobilePhraseMode && globalIndex === selectionStart;
+    const start = Math.min(selectionStart, selectionEnd);
+    const end = Math.max(selectionStart, selectionEnd);
+    return globalIndex >= start && globalIndex <= end;
+  }
+
+  function handleCreatePhrase() {
+    if (selectionStart === null || selectionEnd === null) return;
+    const start = Math.min(selectionStart, selectionEnd);
+    const end = Math.max(selectionStart, selectionEnd);
+    const selectedTokens = tokens.slice(start, end + 1);
+    if (onPhraseSelect) onPhraseSelect(selectedTokens);
+  }
+
+  const hasMultiSelect = selectionStart !== null && selectionEnd !== null && selectionStart !== selectionEnd;
+
+  // ─── Drag-to-select ───
+  // Selecting by dragging across tokens. A press that never moves onto another
+  // token falls through to the normal click handler (single word selection).
+  function handleTokenMouseDown(globalIndex: number, e: React.MouseEvent) {
+    if (viewMode === 'zen' || e.button !== 0) return;
+    dragAnchorRef.current = globalIndex;
+    setIsDragging(false);
+  }
+
+  function handleTokenMouseEnter(globalIndex: number) {
+    const anchor = dragAnchorRef.current;
+    if (anchor === null || globalIndex === anchor) return;
+    setIsDragging(true);
+    setSelectionStart(Math.min(anchor, globalIndex));
+    setSelectionEnd(Math.max(anchor, globalIndex));
+  }
+
+  // Finish the drag anywhere on the page, so releasing outside a token still ends it
+  useEffect(() => {
+    function handleMouseUp() {
+      const wasDragging = isDragging;
+      dragAnchorRef.current = null;
+      if (!wasDragging) return;
+      setIsDragging(false);
+
+      if (selectionStart === null || selectionEnd === null) return;
+      const picked = tokens.slice(selectionStart, selectionEnd + 1);
+      const learnable = picked.filter((t) => !isNonWordToken(t.text));
+      if (learnable.length < 2) return;
+
+      // If the drag covered one or more complete sentences, the user most likely
+      // wants to work with the sentence rather than create a phrase.
+      const fullSentence = findFullySelectedSentence(selectionStart, selectionEnd);
+      if (fullSentence !== null) {
+        setSentencePrompt({ sentenceIndex: fullSentence });
+        return;
+      }
+
+      onPhraseSelect?.(picked);
+    }
+
+    window.addEventListener('mouseup', handleMouseUp);
+    return () => window.removeEventListener('mouseup', handleMouseUp);
+  }, [isDragging, selectionStart, selectionEnd, tokens, onPhraseSelect]);
+
+  /**
+   * Returns the sentence index if the selected range covers every learnable
+   * token of exactly one sentence; otherwise null.
+   */
+  function findFullySelectedSentence(start: number, end: number): number | null {
+    const covered = new Set<number>();
+    for (let i = start; i <= end; i++) {
+      const t = tokens[i];
+      if (t && !isNonWordToken(t.text)) covered.add(t.sentenceIndex);
+    }
+    if (covered.size !== 1) return null;
+
+    const sentenceIndex = [...covered][0];
+    const sentenceTokens = sentenceGroups.find(
+      (g) => g[0]?.sentenceIndex === sentenceIndex
+    );
+    if (!sentenceTokens) return null;
+
+    const words = sentenceTokens.filter((t) => !isNonWordToken(t.text));
+    if (words.length < 2) return null;
+
+    // Every learnable token of the sentence must fall inside the selection
+    const allInside = words.every((t) => {
+      const idx = tokenIndexByPosition.get(t.position) ?? -1;
+      return idx >= start && idx <= end;
+    });
+    return allInside ? sentenceIndex : null;
+  }
+
+  function enterSentenceMode(sentenceIndex: number) {
+    setCurrentSentence(sentenceIndex);
+    setViewMode('sentence');
+    setSentencePrompt(null);
+    clearSelection();
+  }
+
+  function handleSpeakPage() {
+    const text = visibleTokens.map(t => t.text).join(joinSep);
+    speak(text, language || 'japanese', 0.85);
+  }
+
+  function handleSpeakSentence() {
+    const sentence = sentenceGroups[currentSentence] || [];
+    const text = sentence.map(t => t.text).join(joinSep);
+    speak(text, language || 'japanese', 0.85);
+  }
+
+  function handleReadAlong() {
+    if (isReadingAlong) {
+      if (stopReadAlong) stopReadAlong();
+      setIsReadingAlong(false);
+      setReadAlongIndex(null);
+      return;
+    }
+    const tokensToRead = viewMode === 'page' ? visibleTokens : currentSentenceTokens;
+    const tokenTexts = tokensToRead.map(t => t.text);
+    setIsReadingAlong(true);
+    const cancel = speakReadAlong(
+      tokenTexts, language || 'japanese',
+      (index) => setReadAlongIndex(index),
+      () => { setIsReadingAlong(false); setReadAlongIndex(null); },
+      0.75
+    );
+    setStopReadAlong(() => cancel);
+  }
+
+  function handlePrevSentence() {
+    if (currentSentence <= 0) return;
+    clearSelection();
+    animatePageTurn(() => setCurrentSentence(p => Math.max(0, p - 1)));
+  }
+
+  function handleNextSentence() {
+    if (currentSentence >= totalSentences - 1) return;
+    clearSelection();
+    animatePageTurn(() => setCurrentSentence(p => Math.min(totalSentences - 1, p + 1)));
+  }
+
+  function activateToken(token: TokenData, globalIndex: number, shiftKey = false) {
+    if (!token.text.trim()) return;
+
+    if (mobilePhraseMode) {
+      if (selectionStart === null) {
+        setSelectionStart(globalIndex);
+        setSelectionEnd(null);
+        return;
+      }
+
+      const start = Math.min(selectionStart, globalIndex);
+      const end = Math.max(selectionStart, globalIndex);
+      if (start === end) return;
+      setSelectionStart(start);
+      setSelectionEnd(end);
+      setMobilePhraseMode(false);
+      onPhraseSelect?.(tokens.slice(start, end + 1));
+      return;
+    }
+
+    if (shiftKey && selectionStart !== null) {
+      const start = Math.min(selectionStart, globalIndex);
+      const end = Math.max(selectionStart, globalIndex);
+      setSelectionEnd(end);
+      setSelectionStart(start);
+      if (onPhraseSelect) onPhraseSelect(tokens.slice(start, end + 1));
+    } else {
+      setSelectionStart(globalIndex);
+      setSelectionEnd(null);
+      // Always select the individual word — even if it's part of a phrase.
+      // This ensures keyboard shortcuts (1/2/3/4/-) always modify THIS word's
+      // own level entry, not the phrase's. To edit the phrase itself, use the
+      // "编辑词组" hint shown in CardArea when a phrase-member word is selected.
+      onWordClick(token.text);
+    }
+  }
+
+  // Token click handler. Desktop keeps Shift + click and drag selection; touch
+  // devices use the explicit two-tap mode above.
+  function handleTokenClickByGlobal(token: TokenData, globalIndex: number, e: React.MouseEvent) {
+    e.stopPropagation(); // prevent click from bubbling to article container (would trigger deselect)
+    activateToken(token, globalIndex, e.shiftKey);
+  }
+
+  // Check if a token is non-learnable (punctuation, symbols, or pure numbers).
+  // These render as plain text: no highlight, no level tracking, not clickable as vocabulary.
+  function isPunctuationToken(text: string): boolean {
+    if (!text || text.trim().length === 0) return true;
+    return isNonWordToken(text);
+  }
+
+  // Get the preceding non-punctuation token for a given index
+  function getPrecedingWordToken(globalIndex: number): TokenData | null {
+    for (let i = globalIndex - 1; i >= 0; i--) {
+      if (!isPunctuationToken(tokens[i]?.text)) return tokens[i];
+    }
+    return null;
+  }
+
+  // Render a single token
+  /**
+   * @param leadingSpace Render a real space before this token. Needed for
+   *   space-separated languages (German/Italian/Korean): token margins used to
+   *   fake the gap, but now that unhighlighted tokens carry no margin the space
+   *   has to be actual text — otherwise the words run together.
+   */
+  function renderToken(
+    token: TokenData,
+    globalIndex: number,
+    key: string,
+    localIndex?: number,
+    leadingSpace = false
+  ) {
+    // Zen mode: plain text, no highlight
+    if (viewMode === 'zen') {
+      return <span key={key} style={styles.zenToken}>{token.text}</span>;
+    }
+
+    const isPunct = isPunctuationToken(token.text);
+    // A space belongs before a word, never before punctuation ("word ," is wrong).
+    const spacer = leadingSpace && !isPunct ? ' ' : '';
+
+    // For punctuation tokens: transparent background, no highlight, but click triggers preceding word
+    if (isPunct) {
+      const precedingWord = getPrecedingWordToken(globalIndex);
+      return (
+        <span
+          key={key}
+          onClick={(e) => { e.stopPropagation(); if (precedingWord) onWordClick(precedingWord.text); }}
+          style={{
+            display: 'inline',
+            padding: 0,
+            margin: 0,
+            verticalAlign: 'baseline',
+            cursor: precedingWord ? 'pointer' : 'default',
+            backgroundColor: 'transparent',
+          }}
+        >
+          {token.text}
+        </span>
+      );
+    }
+
+    // For word tokens: normal highlight logic
+    const isSelected = selectedWord === token.text;
+    const isInSelection = isTokenInSelection(globalIndex);
+    const level = getWordLevel(token.text);
+    const isKnown = level === 4; // fully known — no visual trace
+    const isIgnored = level === 5; // ignored — faint gray marker, distinguishable from known
+    const isPartOfPhrase = phrasePositions?.has(token.position) ?? false;
+    const phraseText = phrasePositions?.get(token.position) || '';
+    const isReadAlongTarget = isReadingAlong && readAlongIndex !== null && localIndex !== undefined && localIndex === readAlongIndex;
+
+    // Resolve the level visual from the palette that matches the current paper.
+    // Light papers get pastel fills + dark text; dark papers get translucent
+    // fills + bright text, so contrast holds either way.
+    const levelVisual = (level === 1 || level === 2 || level === 3)
+      ? palette.levels[level]
+      : null;
+
+    let bg = 'transparent';
+    let fg: string | undefined;
+    let underline = '';
+
+    if (isReadAlongTarget) {
+      bg = palette.readAlong.bg;
+      fg = palette.readAlong.text;
+    } else if (isIgnored) {
+      bg = palette.ignored.bg;
+      fg = palette.ignored.text;
+    } else if (isKnown || !levelVisual || highlightStyle === 'off') {
+      // Known words and "highlight off" render as plain paper text
+      bg = 'transparent';
+    } else if (highlightStyle === 'underline') {
+      underline = `2px solid ${levelVisual.line}`;
+    } else {
+      bg = levelVisual.bg;
+      fg = levelVisual.text;
+    }
+
+    // Spacing is only paid for by tokens that actually show a highlight.
+    //
+    // Previously every token got inline-block + padding + margin, so a fully
+    // known word still pushed its neighbours apart. In Japanese and Chinese —
+    // which have no spaces to begin with — that turned prose into a word list
+    // (今日 風見 さん ち で …). Untouched text now renders as continuous text,
+    // and only a highlighted token gets the padding its swatch needs.
+    // Ignored words (level 5) carry only a faint neutral trace. They're
+    // deliberately excluded here: they're usually names and particles that
+    // appear constantly, so giving them a box would reintroduce the very gaps
+    // this change removes.
+    const hasVisibleFill = bg !== 'transparent' && !isIgnored;
+    const isBlockStyle = highlightStyle === 'block' && hasVisibleFill;
+
+    let tokenStyle: React.CSSProperties;
+    if (isBlockStyle) {
+      tokenStyle = {
+        display: 'inline-block',
+        padding: '0 1px',
+        borderRadius: '3px',
+        // Kept tight so boxed tokens sit as close together as plain text —
+        // any extra margin reads as an odd gap in CJK, which has no spaces
+        // between words to begin with.
+        margin: 0,
+        verticalAlign: 'baseline',
+        // Fixed, font-size-relative box height so the swatch stays a
+        // comfortable size no matter how the reader adjusts 行距.
+        lineHeight: HIGHLIGHT_BLOCK_LINE_HEIGHT,
+      };
+    } else if (underline || isPartOfPhrase || isInSelection) {
+      // Marked but unfilled: stays inline so the line reads continuously.
+      tokenStyle = {
+        display: 'inline',
+        padding: '0 1px',
+        borderRadius: '2px',
+        verticalAlign: 'baseline',
+      };
+    } else {
+      // Known / ignored / highlight-off — no box, no gap, just text.
+      tokenStyle = {
+        display: 'inline',
+        padding: 0,
+        margin: 0,
+        verticalAlign: 'baseline',
+      };
+    }
+
+    // Border resolution — phrase marker and range selection take precedence
+    //
+    // The phrase/POS marker is drawn with `text-decoration` rather than
+    // `border-bottom`. A border-bottom sits at the edge of the element's
+    // border box, which shifts depending on the token's own box model
+    // (inline-block swatch tokens vs plain inline text have different
+    // box heights). That produced a visible step in the dashed line where
+    // a highlighted word met an unhighlighted one. Text-decoration is
+    // positioned from font metrics instead, so it lines up continuously
+    // across neighbouring tokens regardless of their display type.
+    let borderStyle: React.CSSProperties;
+    if (isInSelection) {
+      borderStyle = { border: `1px dashed ${palette.rangeBorder}` };
+    } else if (isPartOfPhrase) {
+      borderStyle = {
+        border: 'none',
+        textDecorationLine: 'underline',
+        textDecorationStyle: 'dashed',
+        textDecorationColor: palette.phrase,
+        textDecorationThickness: '2px',
+        textUnderlineOffset: '3px',
+      };
+    } else if (underline) {
+      borderStyle = { border: 'none', borderBottom: underline };
+    } else {
+      borderStyle = { border: 'none' };
+    }
+
+    // The space sits OUTSIDE the highlighted span so it never gets painted as
+    // part of the swatch — a trailing coloured space reads as a rendering bug.
+    return (
+      <Fragment key={key}>
+      {spacer}
+      <span
+        className={`reader-token${mobilePhraseMode ? ' is-phrase-picking' : ''}`}
+        onClick={(e) => handleTokenClickByGlobal(token, globalIndex, e)}
+        onMouseDown={(e) => handleTokenMouseDown(globalIndex, e)}
+        title={isPartOfPhrase ? `词组: ${phraseText}` : undefined}
+        style={{
+          ...tokenStyle,
+          backgroundColor: bg,
+          ...(fg ? { color: fg } : {}),
+          ...borderStyle,
+          outline: isSelected ? `2px solid ${palette.selectionOutline}` : 'none',
+          cursor: 'pointer',
+          transition: 'background-color 0.15s ease, color 0.15s ease',
+          ...(isReadAlongTarget ? { boxShadow: `0 2px 8px ${palette.readAlong.glow}`, transform: 'scale(1.05)' } : {}),
+        }}
+        onMouseEnter={(e) => {
+          handleTokenMouseEnter(globalIndex);
+          if (isPartOfPhrase) {
+            e.currentTarget.style.transform = 'scale(1.08)';
+            e.currentTarget.style.boxShadow = `0 2px 8px ${palette.phrase}55`;
+          }
+        }}
+        onMouseLeave={(e) => {
+          if (isPartOfPhrase) {
+            e.currentTarget.style.transform = '';
+            e.currentTarget.style.boxShadow = '';
+          }
+        }}
+      >
+        {token.text}
+      </span>
+      </Fragment>
+    );
+  }
+
+  const currentSentenceTokens = sentenceGroups[currentSentence] || [];
+
+  // ─── Zen Mode Render ───
+  if (viewMode === 'zen') {
+    return (
+      <div className="reader-article reader-zen" style={styles.zenContainer}>
+        {/* Zen toolbar - minimal, Readify-style */}
+        <div className="reader-zen-toolbar" style={styles.zenToolbar}>
+          <button className="reader-zen-back" onClick={() => setViewMode('page')} style={styles.zenBackBtn}>
+            ← 退出沉浸
+          </button>
+          <div className="reader-zen-type-controls" style={styles.zenControls}>
+            <select
+              value={zenFontFamily}
+              onChange={(e) => setZenFontFamily(e.target.value)}
+              style={styles.zenSelect}
+            >
+              <option value="serif">宋体/衬线</option>
+              <option value="sans-serif">黑体/无衬线</option>
+              <option value="monospace">等宽</option>
+            </select>
+            <button onClick={() => setZenFontSize(s => Math.max(14, s - 2))} style={styles.zenFontBtn}>A-</button>
+            <span style={styles.zenFontLabel}>{zenFontSize}px</span>
+            <button onClick={() => setZenFontSize(s => Math.min(36, s + 2))} style={styles.zenFontBtn}>A+</button>
+          </div>
+          <button
+            type="button"
+            className={`reader-mobile-phrase-toggle${mobilePhraseMode ? ' is-active' : ''}`}
+            onClick={toggleMobilePhraseMode}
+            aria-pressed={mobilePhraseMode}
+          >
+            {mobilePhraseMode ? '取消选词' : '选择词组'}
+          </button>
+          <div className="reader-zen-page-nav" style={styles.zenPageNav}>
+            <button className="reader-desktop-page-nav" onClick={handlePrevPage} disabled={currentPage <= 0} style={styles.zenNavBtn}>‹</button>
+            <span style={styles.zenPageInfo}>{currentPage + 1}/{totalPages}</span>
+            <button className="reader-desktop-page-nav" onClick={handleNextPage} disabled={currentPage >= totalPages - 1} style={styles.zenNavBtn}>›</button>
+          </div>
+        </div>
+        {mobilePhraseMode && (
+          <div className="reader-mobile-selection-hint" role="status">
+            {selectionStart === null ? '先点词组的第一个词' : '再点最后一个词'}
+          </div>
+        )}
+        {/* Zen content - full screen, centered, no distractions */}
+        <div
+          className="reader-zen-content"
+          style={{
+            ...styles.zenContent,
+            fontSize: `${zenFontSize}px`,
+            fontFamily: zenFontFamily,
+            // Ruby/romanization annotations sit above or below the text, so the
+            // block needs extra leading to keep them from clipping into
+            // neighbouring lines.
+            lineHeight: hasAnnotationAid ? 3.2 : 2.6,
+            opacity: fadeClass === 'out' ? 0 : 1,
+            transition: 'opacity 0.15s ease',
+          }}
+        >
+          {/*
+            Sentences used to run into one unbroken stream — every token on the
+            page concatenated with no paragraph or sentence breaks. For dialogue-
+            heavy sources (subtitles especially) that reads as a solid wall of
+            text. Grouping into the same paragraph chunks the non-zen 极简模式
+            view uses gives the eye periodic rest stops, and a visible gap
+            between sentences keeps CJK text (which has no spaces) from looking
+            like one run-on clause.
+          */}
+          {visibleParagraphs.map((para) => (
+            <p key={`zen-para-${para.key}`} style={styles.zenParagraph}>
+              {para.sentences.map(({ sentenceIndex, tokens: sentTokens }) => (
+                <Fragment key={`zen-sent-${sentenceIndex}`}>
+                  {sentTokens.map((token, i) => {
+                    // For space-separated languages, add a space before non-punctuation
+                    // tokens (except the first token of the sentence) so words aren't
+                    // crammed together
+                    const needsSpace = joinSep === ' ' && i > 0 && token.text.trim() !== '' && !/^[\p{P}]+$/u.test(token.text);
+                    const spacer = needsSpace ? ' ' : '';
+                    const globalIndex = tokenIndexByPosition.get(token.position) ?? -1;
+
+                    // Punctuation and numbers are never learnable — render them plainly so
+                    // they don't pick up a level colour (levelColor applies to every token
+                    // server-side) and stay non-interactive.
+                    if (isNonWordToken(token.text)) {
+                      return (
+                        <span key={`zen-${token.position}-${i}`} style={styles.zenToken}>
+                          {spacer}{token.text}
+                        </span>
+                      );
+                    }
+
+                    const meta = aidMetaMap.get(token.position) ?? null;
+                    return (
+                      <span key={`zen-${token.position}-${i}`} style={styles.zenToken}>
+                        {spacer}
+                        <TokenWithAids
+                          text={token.text}
+                          aidMeta={meta}
+                          selected={selectedWord === token.text || isTokenInSelection(globalIndex)}
+                          onClick={() => {
+                            // Immersive reading stays interactive: the mobile word
+                            // sheet and two-tap phrase selection work here as well.
+                            activateToken(token, globalIndex);
+                          }}
+                        />
+                      </span>
+                    );
+                  })}
+                  {/* Visible gap between sentences within a paragraph — CJK has
+                      no spaces, so without this the sentences visually fuse. */}
+                  {' '}
+                </Fragment>
+              ))}
+            </p>
+          ))}
+        </div>
+        {/* Zen bottom nav */}
+        <div className="reader-bottom-nav reader-zen-bottom-nav" style={styles.zenBottomNav}>
+          <button onClick={handlePrevPage} disabled={currentPage <= 0} style={styles.zenBottomBtn}>← 上一页</button>
+          <span style={styles.zenBottomInfo}>{currentPage + 1} / {totalPages}</span>
+          <button className="reader-desktop-next" onClick={handleNextPage} disabled={currentPage >= totalPages - 1} style={styles.zenBottomBtn}>下一页 →</button>
+          <button
+            className={`reader-mobile-next${mobileTurnArmed ? ' is-armed' : ''}`}
+            onClick={handleMobileNextPage}
+            disabled={currentPage >= totalPages - 1}
+            style={styles.zenBottomBtn}
+          >
+            {mobileTurnArmed ? '确认翻页' : '下一页 →'}
+          </button>
+          {mobileTurnArmed && pageBlueWords.length > 0 && (
+            <span className="reader-mobile-turn-warning" role="status">
+              翻页会将本页 {pageBlueWords.length} 个蓝词标为已知
+            </span>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ─── Normal Render ───
+  return (
+    <div className="reader-article" style={styles.container}>
+      {/* Toolbar — reduced to the essentials in 极简模式 */}
+      <div className="reader-toolbar" style={{ ...styles.toolbar, ...(minimalist ? styles.toolbarMinimal : {}), backgroundColor: chrome.bg, borderBottomColor: chrome.border }}>
+        {viewMode === 'page' ? (
+          <div className="reader-page-controls" style={styles.pageControls}>
+            <button className="reader-desktop-page-nav" onClick={handlePrevPage} disabled={currentPage <= 0} style={{ ...styles.pageNavBtn, borderColor: chrome.border, backgroundColor: chrome.btnBg, color: chrome.text }}>‹</button>
+            <span style={{ ...styles.pageIndicator, color: chrome.textMuted }}>{currentPage + 1} / {totalPages}</span>
+            <button className="reader-desktop-page-nav" onClick={handleNextPage} disabled={currentPage >= totalPages - 1} style={{ ...styles.pageNavBtn, borderColor: chrome.border, backgroundColor: chrome.btnBg, color: chrome.text }}>›</button>
+            {/* The slider duplicates the arrows and the bottom nav; page count
+                is already shown twice. Dropped here. */}
+            {!minimalist && (
+              <input
+                type="range"
+                min={1}
+                max={totalPages}
+                value={currentPage + 1}
+                onChange={handleSliderChange}
+                style={styles.pageSlider}
+                aria-label="页面滑块"
+              />
+            )}
+          </div>
+        ) : (
+          <div className="reader-page-controls" style={styles.pageControls}>
+            <span style={{ ...styles.pageIndicator, color: chrome.textMuted }}>第 {currentSentence + 1} / {totalSentences} 句</span>
+          </div>
+        )}
+        <div className="reader-toolbar-right" style={styles.toolbarRight}>
+          <div className="reader-view-toggle" style={{ ...styles.viewToggle, borderColor: chrome.border }}>
+            <button onClick={() => setViewMode('page')} style={{ ...styles.viewToggleBtn, backgroundColor: viewMode === 'page' ? '#5B5BD6' : chrome.btnBg, color: viewMode === 'page' ? '#fff' : chrome.text }}>文章</button>
+            {/* 句子 mode is dropped in 极简模式: three ways to read the same text
+                is a choice the reader shouldn't have to make. */}
+            {!minimalist && (
+              <button onClick={() => setViewMode('sentence')} style={{ ...styles.viewToggleBtn, backgroundColor: viewMode === 'sentence' ? '#5B5BD6' : chrome.btnBg, color: viewMode === 'sentence' ? '#fff' : chrome.text }}>句子</button>
+            )}
+            <button onClick={() => setViewMode('zen')} style={{ ...styles.viewToggleBtn, backgroundColor: chrome.btnBg, color: chrome.text }}>沉浸</button>
+          </div>
+          {hasMultiSelect && (
+            <button onClick={handleCreatePhrase} style={styles.phraseBtn}>创建词组</button>
+          )}
+          <button
+            type="button"
+            className={`reader-mobile-phrase-toggle${mobilePhraseMode ? ' is-active' : ''}`}
+            onClick={toggleMobilePhraseMode}
+            aria-pressed={mobilePhraseMode}
+          >
+            {mobilePhraseMode ? '取消选词' : '选择词组'}
+          </button>
+          {/* AI phrase scan is a study tool, not a reading one — it also injects
+              a suggestions panel above the text. Out of the way in 极简模式. */}
+          {!minimalist && (
+            <button
+              onClick={() => onScanPhrases?.()}
+              disabled={scanning}
+              style={{ ...styles.toolBtn, borderColor: chrome.border, backgroundColor: chrome.btnBg, color: chrome.text, ...(scanning ? { opacity: 0.5 } : {}) }}
+              title="AI 扫描整篇文章词组"
+            >
+              {scanning ? '⏳' : '🔍'}
+            </button>
+          )}
+          <button onClick={viewMode === 'page' ? handleSpeakPage : handleSpeakSentence} style={{ ...styles.toolBtn, borderColor: chrome.border, backgroundColor: chrome.btnBg, color: chrome.text }} title="朗读">🔊</button>
+          <div style={{ position: 'relative' }}>
+            <button
+              onClick={() => setShowAppearance((v) => !v)}
+              style={{
+                ...styles.toolBtn,
+                borderColor: chrome.border,
+                backgroundColor: chrome.btnBg,
+                color: chrome.text,
+                ...(showAppearance ? { background: dark ? 'rgba(91,91,214,0.2)' : '#EDEDFC', borderColor: '#5B5BD6', color: dark ? '#9090F0' : '#5B5BD6' } : {}),
+              }}
+              title="外观设置（主题 / 字体 / 高亮）"
+              aria-expanded={showAppearance}
+            >
+              Aa
+            </button>
+            {showAppearance && (
+              <AppearancePanel
+                appearance={appearance}
+                onAppearanceChange={setAppearance}
+                typography={typography}
+                onTypographyChange={setTypography}
+                onClose={() => setShowAppearance(false)}
+              />
+            )}
+          </div>
+          <button
+            onClick={handleReadAlong}
+            style={{ ...styles.toolBtn, borderColor: chrome.border, backgroundColor: chrome.btnBg, color: chrome.text, ...(isReadingAlong ? { background: '#4a9eff', color: '#fff', borderColor: '#4a9eff' } : {}) }}
+            title="跟读"
+          >
+            {isReadingAlong ? '⏹' : '▶'}
+          </button>
+        </div>
+      </div>
+      {mobilePhraseMode && (
+        <div className="reader-mobile-selection-hint" role="status">
+          {selectionStart === null ? '先点词组的第一个词' : '再点最后一个词'}
+        </div>
+      )}
+
+      {/* Progress bar (page view). The top bar already shows overall progress
+          and the new-word count, so this band is redundant in 极简模式. */}
+      {viewMode === 'page' && !minimalist && (
+        <div style={{ ...styles.pageProgressContainer, backgroundColor: chrome.bg, borderBottomColor: chrome.border }}>
+          <div style={{ ...styles.pageProgressBar, backgroundColor: dark ? '#35353A' : '#eee' }}>
+            <div style={{ ...styles.pageProgressFill, width: `${completedPages.has(currentPage) ? 100 : 0}%` }} />
+          </div>
+          <span style={{ ...styles.pageProgressText, color: chrome.textMuted }}>
+            {pageBlueWords.length > 0 ? `${pageBlueWords.length} 个新词` : '本页已完成'}
+          </span>
+        </div>
+      )}
+
+      {/* AI Suggested Phrases Panel */}
+      {((suggestedPhrases && suggestedPhrases.length > 0) || (suggestedNouns && suggestedNouns.length > 0)) && viewMode === 'page' && !minimalist && (
+        <div style={{ ...styles.suggestionsPanel, backgroundColor: dark ? '#2A2820' : '#fffef5', borderBottomColor: dark ? '#3A3628' : '#eee' }}>
+          {/* Proper nouns */}
+          {suggestedNouns && suggestedNouns.length > 0 && (
+            <>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+                <span style={styles.suggestionsTitle}>👤 专有名词（人名/地名）</span>
+                <button onClick={onIgnoreAllNouns} style={{ padding: '4px 10px', fontSize: '12px', border: '1px solid #e57373', borderRadius: '4px', background: chrome.btnBg, color: '#e57373', cursor: 'pointer', fontWeight: '600', whiteSpace: 'nowrap' }} title="全部标记为忽略">全部忽略</button>
+              </div>
+              <div style={{ ...styles.suggestionsList, marginBottom: '10px' }}>
+                {suggestedNouns.map((n) => (
+                  <div key={n.text} style={styles.suggestionItem}>
+                    <span style={styles.suggestionText}>
+                      <strong>{n.text}</strong>
+                      <span style={styles.suggestionMeaning}>{n.type === 'person' ? '人名' : n.type === 'place' ? '地名' : '专有'}</span>
+                    </span>
+                    <button onClick={() => onIgnoreNoun?.(n.text)} style={styles.suggestionDismissBtn} title="忽略">-</button>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+          {/* Phrases */}
+          {suggestedPhrases && suggestedPhrases.length > 0 && (
+            <>
+              <span style={styles.suggestionsTitle}>🔍 AI 推荐词组</span>
+              <div style={styles.suggestionsList}>
+                {suggestedPhrases.map((s) => (
+                  <div key={s.text} style={styles.suggestionItem}>
+                    <div style={styles.suggestionText}>
+                      <strong>{s.text}</strong>
+                      <span style={styles.suggestionMeaning}>{s.meaning}</span>
+                    </div>
+                    <div style={styles.suggestionActions}>
+                      <button onClick={() => onAcceptSuggestion?.(s)} style={styles.suggestionAcceptBtn} title="添加为词组">✓</button>
+                      <button onClick={() => onDismissSuggestion?.(s.text)} style={styles.suggestionDismissBtn} title="忽略">✕</button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {/* Content area */}
+      {viewMode === 'page' ? (
+        <div
+          className="reader-text-area"
+          onClick={() => onDeselect?.()}
+          style={{
+            ...styles.textArea,
+            ...(minimalist ? styles.textAreaMinimal : {}),
+            opacity: fadeClass === 'out' ? 0 : 1,
+            transition: 'opacity 0.15s ease, background-color 0.2s ease',
+            backgroundColor: paper.bg,
+            color: paper.text,
+            // 极简模式 scales the type up so the text, not the chrome, carries
+            // the page. The reader's own font-size choice is still respected.
+            fontSize: minimalist
+              ? `${Math.round(typography.fontSize * MINIMAL_FONT_SCALE)}px`
+              : `${typography.fontSize}px`,
+            fontFamily: fontStack,
+            // Suppress the browser's own text selection so it doesn't compete
+            // with our token-level selection highlight while dragging
+            userSelect: isDragging ? 'none' : undefined,
+          }}
+        >
+          <div style={minimalist ? styles.textColumnMinimal : styles.textColumn}>
+            {minimalist
+              ? /* Prose flow: sentences run together into paragraphs, no
+                   per-sentence rows and no leading dashes. */
+                visibleParagraphs.map((para) => (
+                  <p
+                    key={`para-${para.key}`}
+                    style={{ ...styles.paragraph, lineHeight: MINIMAL_LINE_HEIGHT }}
+                  >
+                    {para.sentences.map(({ sentenceIndex, tokens: sentTokens }) => (
+                      <Fragment key={`sent-${sentenceIndex}`}>
+                        {sentencePrompt?.sentenceIndex === sentenceIndex && (
+                          <SentencePrompt
+                            onEnter={() => enterSentenceMode(sentenceIndex)}
+                            onCreatePhrase={() => {
+                              setSentencePrompt(null);
+                              handleCreatePhrase();
+                            }}
+                            onDismiss={() => {
+                              setSentencePrompt(null);
+                              clearSelection();
+                            }}
+                          />
+                        )}
+                        {sentTokens.map((token, i) => {
+                          const globalIndex = tokenIndexByPosition.get(token.position) ?? -1;
+                          const localIndex = visibleIndexByPosition.get(token.position) ?? -1;
+                          // Space before every word except the very first of
+                          // the paragraph, so sentences don't collide.
+                          const leadingSpace = joinSep === ' ' ? !(i === 0 && sentenceIndex === para.sentences[0].sentenceIndex) : false;
+                          return renderToken(token, globalIndex, `${token.position}-${i}`, localIndex, leadingSpace);
+                        })}
+                      </Fragment>
+                    ))}
+                  </p>
+                ))
+              : visiblePageSentences.map(({ sentenceIndex, tokens: sentTokens }) => (
+                  <div
+                    key={`sent-row-${sentenceIndex}`}
+                    style={{
+                      ...styles.sentenceRow,
+                      lineHeight: typography.lineHeight,
+                    }}
+                  >
+                    <span style={{ ...styles.sentenceMarker, color: paper.marker }} aria-hidden="true">–</span>
+                    <span style={styles.sentenceBody}>
+                      {sentencePrompt?.sentenceIndex === sentenceIndex && (
+                        <SentencePrompt
+                          onEnter={() => enterSentenceMode(sentenceIndex)}
+                          onCreatePhrase={() => {
+                            setSentencePrompt(null);
+                            handleCreatePhrase();
+                          }}
+                          onDismiss={() => {
+                            setSentencePrompt(null);
+                            clearSelection();
+                          }}
+                        />
+                      )}
+                      {sentTokens.map((token, i) => {
+                        const globalIndex = tokenIndexByPosition.get(token.position) ?? -1;
+                        const localIndex = visibleIndexByPosition.get(token.position) ?? -1;
+                        // German/Italian/Korean need a real space between words now
+                        // that unhighlighted tokens no longer carry a margin.
+                        const leadingSpace = joinSep === ' ' && i > 0;
+                        return renderToken(token, globalIndex, `${token.position}-${i}`, localIndex, leadingSpace);
+                      })}
+                    </span>
+                  </div>
+                ))}
+          </div>
+        </div>
+      ) : (
+        /* Sentence view */
+        <div className="reader-sentence-view" style={{ ...styles.sentenceViewContainer, backgroundColor: chrome.bg }}>
+          <button onClick={handlePrevSentence} disabled={currentSentence === 0} style={{ ...styles.sentenceNavBtn, borderColor: chrome.border, backgroundColor: chrome.btnBg, color: chrome.text, opacity: currentSentence === 0 ? 0.3 : 1 }} aria-label="上一句">‹</button>
+          <div style={{ ...styles.sentenceContent, opacity: fadeClass === 'out' ? 0 : 1, transition: 'opacity 0.15s ease', color: chrome.text }}>
+            <div style={styles.sentenceText}>
+              {currentSentenceTokens.map((token, i) => {
+                const globalIndex = tokenIndexByPosition.get(token.position) ?? -1;
+                const leadingSpace = joinSep === ' ' && i > 0;
+                return renderToken(token, globalIndex, `sent-${token.position}`, i, leadingSpace);
+              })}
+            </div>
+            <div style={styles.sentenceActions}>
+              <button onClick={handleSpeakSentence} style={{ ...styles.sentenceSpeakBtn, borderColor: chrome.border, backgroundColor: chrome.btnBg, color: chrome.text }}>🔊 朗读</button>
+              <button onClick={handleTranslateSentence} disabled={translating} style={{ ...styles.sentenceSpeakBtn, borderColor: chrome.border, backgroundColor: chrome.btnBg, color: chrome.text }}>
+                {translating ? '翻译中...' : '🌐 翻译'}
+              </button>
+            </div>
+            {sentenceTranslation && <div style={{ ...styles.sentenceTranslation, color: chrome.textMuted }}>{sentenceTranslation}</div>}
+          </div>
+          <button onClick={handleNextSentence} disabled={currentSentence >= totalSentences - 1} style={{ ...styles.sentenceNavBtn, borderColor: chrome.border, backgroundColor: chrome.btnBg, color: chrome.text, opacity: currentSentence >= totalSentences - 1 ? 0.3 : 1 }} aria-label="下一句">›</button>
+        </div>
+      )}
+
+      {/* Bottom page nav (page view) */}
+      {viewMode === 'page' && (
+        <div className="reader-bottom-nav" style={{ ...styles.bottomNav, ...(minimalist ? styles.bottomNavMinimal : {}), backgroundColor: chrome.bg, borderTopColor: chrome.border }}>
+          <button onClick={handlePrevPage} disabled={currentPage <= 0} style={{ ...styles.bottomNavBtn, borderColor: chrome.border, backgroundColor: chrome.btnBg, color: chrome.text }}>← 上一页</button>
+          <span style={{ ...styles.bottomPageInfo, color: chrome.textMuted }}>第 {currentPage + 1} 页 / 共 {totalPages} 页</span>
+          <button className="reader-desktop-next" onClick={handleNextPage} disabled={currentPage >= totalPages - 1} style={{ ...styles.bottomNavBtn, borderColor: chrome.border, backgroundColor: chrome.btnBg, color: chrome.text }}>下一页 →</button>
+          <button
+            className={`reader-mobile-next${mobileTurnArmed ? ' is-armed' : ''}`}
+            onClick={handleMobileNextPage}
+            disabled={currentPage >= totalPages - 1}
+            style={{ ...styles.bottomNavBtn, borderColor: chrome.border, backgroundColor: chrome.btnBg, color: chrome.text }}
+          >
+            {mobileTurnArmed ? '确认翻页' : '下一页 →'}
+          </button>
+          {mobileTurnArmed && pageBlueWords.length > 0 && (
+            <span className="reader-mobile-turn-warning" role="status">
+              翻页会将本页 {pageBlueWords.length} 个蓝词标为已知
+            </span>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Floating prompt shown when a drag selection covers a whole sentence.
+ * Offers sentence mode as the primary action, with phrase creation as a fallback
+ * in case the user really did mean to save the sentence as a phrase.
+ */
+function SentencePrompt({
+  onEnter,
+  onCreatePhrase,
+  onDismiss,
+}: {
+  onEnter: () => void;
+  onCreatePhrase: () => void;
+  onDismiss: () => void;
+}) {
+  return (
+    <span
+      style={promptStyles.wrap}
+      onClick={(e) => e.stopPropagation()}
+      onMouseDown={(e) => e.stopPropagation()}
+      role="dialog"
+      aria-label="已选中整句"
+    >
+      <span style={promptStyles.label}>已选中整句</span>
+      <button onClick={onEnter} style={promptStyles.primaryBtn}>进入句子模式</button>
+      <button onClick={onCreatePhrase} style={promptStyles.secondaryBtn}>创建词组</button>
+      <button onClick={onDismiss} style={promptStyles.closeBtn} aria-label="取消">×</button>
+    </span>
+  );
+}
+
+const promptStyles: Record<string, React.CSSProperties> = {
+  wrap: {
+    position: 'absolute',
+    zIndex: 60,
+    transform: 'translateY(-100%)',
+    marginTop: '-6px',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px',
+    padding: '6px 8px',
+    borderRadius: '10px',
+    border: '1px solid #E4E4E7',
+    backgroundColor: '#FFFFFF',
+    boxShadow: '0 4px 16px rgba(0,0,0,0.12)',
+    fontSize: '12px',
+    lineHeight: 1.4,
+    whiteSpace: 'nowrap',
+    userSelect: 'none',
+  },
+  label: {
+    color: '#8B8D98',
+    fontSize: '11px',
+    paddingLeft: '2px',
+  },
+  primaryBtn: {
+    padding: '4px 10px',
+    borderRadius: '6px',
+    border: 'none',
+    backgroundColor: '#5B5BD6',
+    color: '#FFFFFF',
+    fontSize: '12px',
+    fontWeight: 600,
+    cursor: 'pointer',
+  },
+  secondaryBtn: {
+    padding: '4px 10px',
+    borderRadius: '6px',
+    border: '1px solid #E4E4E7',
+    backgroundColor: '#FFFFFF',
+    color: '#1C2024',
+    fontSize: '12px',
+    cursor: 'pointer',
+  },
+  closeBtn: {
+    width: '20px',
+    height: '20px',
+    borderRadius: '50%',
+    border: 'none',
+    backgroundColor: 'transparent',
+    color: '#8B8D98',
+    fontSize: '14px',
+    cursor: 'pointer',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+};
+
+const styles: Record<string, React.CSSProperties> = {
+  container: {
+    flex: 7,
+    display: 'flex',
+    flexDirection: 'column',
+    borderRight: '1px solid #e0e0e0',
+    overflow: 'hidden',
+  },
+  toolbar: {
+    padding: '8px 16px',
+    borderBottom: '1px solid #eee',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    fontSize: '14px',
+    backgroundColor: '#fafafa',
+    flexShrink: 0,
+  },
+  pageControls: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '10px',
+    flex: 1,
+  },
+  pageNavBtn: {
+    width: '28px',
+    height: '28px',
+    border: '1px solid #ddd',
+    borderRadius: '6px',
+    background: '#fff',
+    fontSize: '16px',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    color: '#555',
+  },
+  pageIndicator: {
+    fontSize: '13px',
+    color: '#666',
+    minWidth: '60px',
+    textAlign: 'center',
+    whiteSpace: 'nowrap',
+  },
+  pageSlider: {
+    flex: 1,
+    maxWidth: '160px',
+    height: '4px',
+    cursor: 'pointer',
+    accentColor: '#5B5BD6',
+  },
+  toolbarRight: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+  },
+  viewToggle: {
+    display: 'flex',
+    border: '1px solid #ddd',
+    borderRadius: '6px',
+    overflow: 'hidden',
+  },
+  viewToggleBtn: {
+    padding: '5px 10px',
+    fontSize: '12px',
+    border: 'none',
+    background: '#fff',
+    color: '#666',
+    cursor: 'pointer',
+    borderRight: '1px solid #eee',
+  },
+  viewToggleBtnActive: {
+    background: '#5B5BD6',
+    color: '#fff',
+    fontWeight: 'bold',
+  },
+
+  phraseBtn: {
+    padding: '5px 12px',
+    fontSize: '12px',
+    border: 'none',
+    borderRadius: '4px',
+    background: '#ff9800',
+    color: '#fff',
+    cursor: 'pointer',
+    fontWeight: 'bold',
+  },
+  toolBtn: {
+    width: '30px',
+    height: '30px',
+    border: '1px solid #ddd',
+    borderRadius: '6px',
+    background: '#fff',
+    fontSize: '14px',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // 极简模式: the toolbar recedes — no fill, no hard rule under it.
+  toolbarMinimal: {
+    background: 'transparent',
+    borderBottom: 'none',
+  },
+  pageProgressContainer: {
+    padding: '6px 16px',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '10px',
+    borderBottom: '1px solid #eee',
+    flexShrink: 0,
+  },
+  pageProgressBar: {
+    flex: 1,
+    height: '4px',
+    backgroundColor: '#e0e0e0',
+    borderRadius: '2px',
+    overflow: 'hidden',
+  },
+  pageProgressFill: {
+    height: '100%',
+    backgroundColor: '#4caf50',
+    borderRadius: '2px',
+    transition: 'width 0.4s ease',
+  },
+  pageProgressText: {
+    fontSize: '12px',
+    color: '#888',
+    whiteSpace: 'nowrap',
+  },
+  textArea: {
+    flex: 1,
+    padding: '16px 24px 28px',
+    overflowY: 'auto',
+    fontSize: '18px',
+  },
+  // 极简模式: generous breathing room around a centred reading canvas.
+  textAreaMinimal: {
+    padding: '64px 32px 88px',
+  },
+  textColumnMinimal: {
+    maxWidth: MINIMAL_MEASURE,
+    margin: '0 auto',
+    // Prose flow — no flex column, no per-sentence rows.
+    display: 'block',
+  },
+  paragraph: {
+    margin: '0 0 1.5em',
+    // Hanging punctuation and justified text both hurt CJK readability here,
+    // so keep it ragged-right.
+    textAlign: 'left',
+  },
+  textColumn: {
+    maxWidth: '680px',
+    margin: '0 auto',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '1px',
+  },
+  sentenceRow: {
+    display: 'flex',
+    alignItems: 'flex-start',
+    gap: '10px',
+    position: 'relative',
+  },
+  sentenceMarker: {
+    flexShrink: 0,
+    color: '#C8CAD0',
+    userSelect: 'none',
+    fontSize: '16px',
+  },
+  sentenceBody: {
+    flex: 1,
+    minWidth: 0,
+  },
+  word: {
+    display: 'inline',
+    padding: '1px 1px',
+    borderRadius: '2px',
+    transition: 'background-color 0.15s ease',
+    margin: '0px',
+    verticalAlign: 'baseline',
+  },
+  knownWord: {
+    display: 'inline',
+    padding: '1px 1px',
+    borderRadius: '0',
+    margin: '0px',
+    verticalAlign: 'baseline',
+  },
+
+  // Suggestions panel
+  suggestionsPanel: {
+    padding: '10px 16px',
+    borderBottom: '1px solid #eee',
+    backgroundColor: '#fffef5',
+    flexShrink: 0,
+    maxHeight: '220px',
+    overflowY: 'auto',
+  },
+  suggestionsTitle: {
+    fontSize: '12px',
+    color: '#8B7E6A',
+    fontWeight: '600',
+    marginBottom: '6px',
+    display: 'block',
+  },
+  suggestionsList: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '4px',
+  },
+  suggestionItem: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: '4px 8px',
+    borderRadius: '6px',
+    border: '1px dashed #e0dcd4',
+    backgroundColor: '#fff',
+  },
+  suggestionText: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    fontSize: '13px',
+    color: '#333',
+  },
+  suggestionMeaning: {
+    fontSize: '12px',
+    color: '#888',
+  },
+  suggestionActions: {
+    display: 'flex',
+    gap: '4px',
+  },
+  suggestionAcceptBtn: {
+    width: '24px',
+    height: '24px',
+    border: '1px solid #4caf50',
+    borderRadius: '4px',
+    background: '#e8f5e9',
+    color: '#2e7d32',
+    fontSize: '13px',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  suggestionDismissBtn: {
+    width: '24px',
+    height: '24px',
+    border: '1px solid #ddd',
+    borderRadius: '4px',
+    background: '#fafafa',
+    color: '#999',
+    fontSize: '13px',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  // 极简模式: page nav floats on the paper instead of sitting in a grey bar.
+  bottomNavMinimal: {
+    background: 'transparent',
+    borderTop: 'none',
+  },
+  // Bottom nav
+  bottomNav: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: '10px 20px',
+    borderTop: '1px solid #eee',
+    backgroundColor: '#fafafa',
+    flexShrink: 0,
+  },
+  bottomNavBtn: {
+    padding: '8px 16px',
+    border: '1px solid #ddd',
+    borderRadius: '8px',
+    background: '#fff',
+    fontSize: '13px',
+    cursor: 'pointer',
+    color: '#555',
+    fontWeight: '500',
+    transition: 'all 0.12s ease',
+  },
+  bottomPageInfo: {
+    fontSize: '13px',
+    color: '#888',
+  },
+  // Sentence view
+  sentenceViewContainer: {
+    flex: 1,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: '20px',
+    gap: '16px',
+  },
+  sentenceNavBtn: {
+    width: '44px',
+    height: '44px',
+    borderRadius: '50%',
+    border: '1px solid #ddd',
+    background: '#fff',
+    fontSize: '24px',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    color: '#666',
+    flexShrink: 0,
+  },
+  sentenceContent: {
+    flex: 1,
+    maxWidth: '700px',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: '24px',
+  },
+  sentenceText: {
+    fontSize: '28px',
+    lineHeight: 2.2,
+    textAlign: 'center',
+    // Inline flow (not flex): flex items don't share a common baseline, which
+    // made highlighted tokens (inline-block with padding) sit at a different
+    // height than plain ones like numbers. Normal inline layout honours
+    // verticalAlign: baseline so every token lines up.
+    display: 'block',
+    // Parent is a centering flex column, so stretch to full width and let
+    // textAlign do the horizontal centering instead
+    alignSelf: 'stretch',
+  },
+  sentenceActions: {
+    display: 'flex',
+    gap: '12px',
+  },
+  sentenceSpeakBtn: {
+    padding: '8px 20px',
+    fontSize: '14px',
+    border: '1px solid #5B5BD6',
+    borderRadius: '20px',
+    background: '#fff',
+    color: '#5B5BD6',
+    cursor: 'pointer',
+  },
+  sentenceTranslation: {
+    fontSize: '16px',
+    color: '#666',
+    fontStyle: 'italic',
+    padding: '12px 20px',
+    backgroundColor: '#f5f5f5',
+    borderRadius: '8px',
+    maxWidth: '600px',
+    textAlign: 'center',
+    lineHeight: '1.6',
+  },
+
+  // Zen (immersive) mode
+  zenContainer: {
+    flex: 1,
+    display: 'flex',
+    flexDirection: 'column',
+    backgroundColor: '#FFFDF7',
+    overflow: 'hidden',
+  },
+  zenToolbar: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: '10px 20px',
+    borderBottom: '1px solid #f0ece4',
+    backgroundColor: '#FFFDF7',
+    flexShrink: 0,
+  },
+  zenBackBtn: {
+    padding: '6px 14px',
+    border: '1px solid #e0dcd4',
+    borderRadius: '6px',
+    background: 'transparent',
+    fontSize: '13px',
+    cursor: 'pointer',
+    color: '#8B7E6A',
+  },
+  zenControls: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+  },
+  zenSelect: {
+    padding: '4px 10px',
+    border: '1px solid #e0dcd4',
+    borderRadius: '6px',
+    fontSize: '12px',
+    backgroundColor: '#FFFDF7',
+    color: '#5A5040',
+    cursor: 'pointer',
+  },
+  zenFontBtn: {
+    width: '28px',
+    height: '28px',
+    border: '1px solid #e0dcd4',
+    borderRadius: '6px',
+    background: '#FFFDF7',
+    fontSize: '12px',
+    cursor: 'pointer',
+    color: '#5A5040',
+    fontWeight: '600',
+  },
+  zenFontLabel: {
+    fontSize: '12px',
+    color: '#8B7E6A',
+    minWidth: '36px',
+    textAlign: 'center',
+  },
+  zenPageNav: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+  },
+  zenNavBtn: {
+    width: '28px',
+    height: '28px',
+    border: '1px solid #e0dcd4',
+    borderRadius: '6px',
+    background: '#FFFDF7',
+    fontSize: '16px',
+    cursor: 'pointer',
+    color: '#5A5040',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  zenPageInfo: {
+    fontSize: '12px',
+    color: '#8B7E6A',
+  },
+  zenContent: {
+    flex: 1,
+    padding: '48px 60px',
+    overflowY: 'auto',
+    lineHeight: '2.6',
+    color: '#2C2416',
+    maxWidth: '760px',
+    margin: '0 auto',
+    width: '100%',
+    wordSpacing: '0.05em',
+  },
+  zenToken: {
+    display: 'inline',
+  },
+  zenParagraph: {
+    margin: '0 0 1.4em',
+    textAlign: 'left',
+  },
+  zenBottomNav: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: '12px 40px',
+    borderTop: '1px solid #f0ece4',
+    backgroundColor: '#FFFDF7',
+    flexShrink: 0,
+  },
+  zenBottomBtn: {
+    padding: '8px 20px',
+    border: '1px solid #e0dcd4',
+    borderRadius: '8px',
+    background: 'transparent',
+    fontSize: '13px',
+    cursor: 'pointer',
+    color: '#5A5040',
+    fontWeight: '500',
+  },
+  zenBottomInfo: {
+    fontSize: '13px',
+    color: '#8B7E6A',
+  },
+};

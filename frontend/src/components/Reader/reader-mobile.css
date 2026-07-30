@@ -1,0 +1,688 @@
+/*
+ * Mobile reader: a quiet text canvas with task surfaces that rise from the
+ * bottom. Desktop keeps the existing three-column workspace.
+ */
+
+.reader-card-shell {
+  display: flex;
+  flex: 2.5 1 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.reader-card-shell > .reader-sheet-surface {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.reader-card-shell.is-zen {
+  display: none;
+}
+
+.reader-sheet-backdrop,
+.reader-word-list-backdrop,
+.reader-sheet-handle,
+.reader-word-list-mobile-head,
+.reader-aids-mobile-head,
+.reader-mobile-phrase-toggle,
+.reader-mobile-selection-hint,
+.reader-mobile-next,
+.reader-mobile-turn-warning {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .reader-page {
+    position: relative;
+    width: 100%;
+    height: 100dvh !important;
+    min-height: 100dvh;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .reader-layout {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden !important;
+  }
+
+  /* Compact, single-line lesson chrome. */
+  .reader-topbar {
+    height: calc(56px + env(safe-area-inset-top, 0px)) !important;
+    min-height: calc(56px + env(safe-area-inset-top, 0px));
+    gap: 8px !important;
+    padding: env(safe-area-inset-top, 0px) 10px 0 !important;
+  }
+
+  .reader-topbar-left {
+    gap: 8px !important;
+    flex: 1 1 auto !important;
+  }
+
+  .reader-topbar-back,
+  .reader-topbar-words {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 14px !important;
+  }
+
+  .reader-topbar-title {
+    max-width: none;
+    font-size: 14px !important;
+    font-weight: 650 !important;
+  }
+
+  .reader-topbar-brand,
+  .reader-topbar-divider,
+  .reader-topbar-stats,
+  .reader-topbar-language,
+  .reader-topbar-simplify,
+  .reader-topbar-minimal,
+  .reader-topbar-review {
+    display: none !important;
+  }
+
+  .reader-topbar-progress {
+    flex: 0 0 54px !important;
+    gap: 5px !important;
+  }
+
+  .reader-topbar-progress > div {
+    display: none;
+  }
+
+  .reader-topbar-progress > span {
+    width: 100%;
+    min-width: 0 !important;
+    padding: 4px 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, currentColor 9%, transparent);
+    text-align: center !important;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .reader-topbar-actions {
+    gap: 0 !important;
+  }
+
+  .reader-article,
+  .reader-zen {
+    flex: 1 1 100% !important;
+    min-width: 0;
+    width: 100%;
+    border-right: 0 !important;
+  }
+
+  /* A horizontal tool rail preserves every reading action without crushing it. */
+  .reader-toolbar {
+    min-height: 54px;
+    padding: 5px 10px !important;
+    gap: 10px;
+    justify-content: flex-start !important;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+
+  .reader-toolbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .reader-page-controls {
+    flex: 0 0 auto !important;
+    min-width: 48px;
+  }
+
+  .reader-page-controls input,
+  .reader-desktop-page-nav {
+    display: none !important;
+  }
+
+  .reader-toolbar-right {
+    flex: 0 0 auto;
+    gap: 6px !important;
+  }
+
+  .reader-toolbar button,
+  .reader-sentence-view button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .reader-view-toggle button {
+    min-width: 52px;
+    height: 44px;
+    padding: 0 10px !important;
+  }
+
+  .reader-mobile-phrase-toggle {
+    display: inline-flex;
+    min-width: 88px !important;
+    min-height: 44px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px;
+    border: 1px solid #d78b28;
+    border-radius: 12px;
+    background: #fff8ea;
+    color: #9b5d08;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .reader-mobile-phrase-toggle.is-active {
+    border-color: #e08a14;
+    background: #e08a14;
+    color: #fff;
+    box-shadow: 0 6px 18px rgb(173 96 0 / 20%);
+  }
+
+  .reader-mobile-selection-hint {
+    display: block;
+    flex: 0 0 auto;
+    padding: 7px 14px;
+    border-bottom: 1px solid rgb(224 138 20 / 25%);
+    background: #fff7e8;
+    color: #85500b;
+    font-size: 12px;
+    font-weight: 650;
+    text-align: center;
+  }
+
+  .reader-token.is-phrase-picking {
+    cursor: crosshair !important;
+  }
+
+  .reader-text-area {
+    padding: 22px 16px 108px !important;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    scroll-padding-bottom: 120px;
+    touch-action: pan-y;
+    contain: layout paint;
+  }
+
+  .reader-text-area > div {
+    max-width: 42rem !important;
+  }
+
+  .reader-text-area [class] {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .reader-sentence-view {
+    padding: 14px 8px 92px !important;
+    gap: 6px !important;
+  }
+
+  .reader-sentence-view > button {
+    width: 44px !important;
+    height: 44px !important;
+  }
+
+  .reader-sentence-view > div {
+    min-width: 0;
+    gap: 18px !important;
+  }
+
+  .reader-sentence-view > div > div:first-child {
+    font-size: clamp(22px, 6vw, 28px) !important;
+    line-height: 2 !important;
+  }
+
+  /* Page turns live only at the bottom; there is deliberately no swipe nav. */
+  .reader-bottom-nav {
+    position: absolute;
+    z-index: 15;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    min-height: calc(64px + env(safe-area-inset-bottom, 0px));
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+    gap: 8px;
+    border-top: 1px solid rgb(127 127 127 / 14%);
+    box-shadow: none;
+  }
+
+  .reader-bottom-nav > button {
+    min-width: 96px;
+    min-height: 44px;
+    padding: 8px 12px !important;
+    border-radius: 13px !important;
+  }
+
+  .reader-bottom-nav > span:not(.reader-mobile-turn-warning) {
+    font-size: 11px !important;
+    text-align: center;
+  }
+
+  .reader-desktop-next {
+    display: none !important;
+  }
+
+  .reader-mobile-next {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .reader-mobile-next.is-armed {
+    border-color: #d97706 !important;
+    background: #d97706 !important;
+    color: #fff !important;
+    font-weight: 750 !important;
+  }
+
+  .reader-mobile-turn-warning {
+    display: block;
+    position: absolute;
+    right: 12px;
+    bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+    max-width: min(86vw, 320px);
+    padding: 8px 11px;
+    border: 1px solid #f2c173;
+    border-radius: 10px;
+    background: #fff9eb;
+    color: #8b5305;
+    box-shadow: 0 8px 28px rgb(99 57 0 / 16%);
+    font-size: 11px;
+    line-height: 1.4;
+    text-align: right;
+  }
+
+  /* Immersive mode has the same task rail and safe page-turn contract. */
+  .reader-zen-toolbar {
+    min-height: calc(58px + env(safe-area-inset-top, 0px));
+    padding: env(safe-area-inset-top, 0px) 10px 0 !important;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .reader-zen-back {
+    min-width: 72px;
+    min-height: 44px;
+    padding: 6px 10px !important;
+  }
+
+  .reader-zen-type-controls {
+    flex: 0 0 auto;
+    gap: 5px !important;
+  }
+
+  .reader-zen-type-controls select,
+  .reader-zen-type-controls button {
+    min-height: 44px;
+  }
+
+  .reader-zen-type-controls select {
+    max-width: 88px;
+    font-size: 16px !important;
+  }
+
+  .reader-zen-type-controls button {
+    width: 44px !important;
+  }
+
+  .reader-zen-type-controls span {
+    display: none;
+  }
+
+  .reader-zen-page-nav {
+    flex: 0 0 auto;
+  }
+
+  .reader-zen-content {
+    box-sizing: border-box;
+    width: 100% !important;
+    max-width: 42rem !important;
+    padding: 30px 18px 112px !important;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-y: contain;
+    touch-action: pan-y;
+    contain: layout paint;
+  }
+
+  .reader-zen-bottom-nav {
+    position: absolute !important;
+    background: #fffdf7 !important;
+  }
+
+  /* Word details rise as a bottom workbench, including from immersive mode. */
+  .reader-card-shell,
+  .reader-card-shell.is-zen {
+    display: none;
+  }
+
+  .reader-card-shell.is-open,
+  .reader-card-shell.is-open.is-zen {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    overflow: visible;
+  }
+
+  .reader-sheet-backdrop {
+    display: block;
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: rgb(11 13 18 / 44%);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .reader-card-shell > .reader-sheet-surface {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    height: min(68dvh, 660px);
+    min-height: 310px;
+    padding-top: 19px;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    border-radius: 24px 24px 0 0;
+    overflow: hidden;
+    background: #fafafa;
+    box-shadow: 0 -12px 32px rgb(8 10 14 / 22%);
+    animation: reader-sheet-up 180ms cubic-bezier(.2, .8, .2, 1);
+  }
+
+  .reader-card-shell .reader-sheet-handle {
+    display: block;
+    position: absolute;
+    z-index: 2;
+    top: 7px;
+    left: 50%;
+    width: 42px;
+    height: 5px;
+    border-radius: 999px;
+    background: #aeb0b7;
+    transform: translateX(-50%);
+  }
+
+  .reader-card-area {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 10px 16px 20px !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .reader-card-area.is-empty {
+    display: none;
+  }
+
+  .reader-card-area button,
+  .reader-card-area a,
+  .reader-card-area input,
+  .reader-card-area select {
+    min-height: 44px;
+  }
+
+  .reader-card-area button,
+  .reader-card-area a {
+    min-width: 44px;
+  }
+
+  .reader-card-area a {
+    display: inline-flex;
+    align-items: center;
+    touch-action: manipulation;
+  }
+
+  .reader-card-area .reader-card-close {
+    width: 44px !important;
+    height: 44px !important;
+    flex: 0 0 44px;
+  }
+
+  .reader-card-area input,
+  .reader-card-area select {
+    font-size: 16px !important;
+  }
+
+  .reader-card-area button[aria-label*="关闭"],
+  .reader-card-area button:last-child {
+    touch-action: manipulation;
+  }
+
+  /* The vocabulary panel is a separate bottom sheet, never a squeezed column. */
+  .reader-word-list-backdrop {
+    display: block;
+    position: fixed;
+    z-index: 1250;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: rgb(11 13 18 / 38%);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .reader-word-list {
+    position: fixed;
+    z-index: 1260;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    box-sizing: border-box;
+    width: 100% !important;
+    height: min(72dvh, 680px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    border: 0 !important;
+    border-radius: 24px 24px 0 0;
+    box-shadow: 0 -12px 32px rgb(8 10 14 / 22%);
+    animation: reader-sheet-up 180ms cubic-bezier(.2, .8, .2, 1);
+  }
+
+  .reader-word-list-mobile-head,
+  .reader-aids-mobile-head {
+    position: relative;
+    display: flex;
+    flex: 0 0 58px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px 4px 16px;
+    font-size: 15px;
+  }
+
+  .reader-word-list-mobile-head .reader-sheet-handle,
+  .reader-aids-mobile-head .reader-sheet-handle {
+    display: block;
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    width: 42px;
+    height: 5px;
+    border-radius: 999px;
+    background: #aeb0b7;
+    transform: translateX(-50%);
+  }
+
+  .reader-word-list-mobile-head button,
+  .reader-aids-mobile-head button {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 14px;
+    background: rgb(127 127 127 / 12%);
+    color: inherit;
+    font-size: 23px;
+  }
+
+  .reader-word-list input {
+    min-height: 44px;
+    font-size: 16px !important;
+  }
+
+  .reader-word-list-row {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 50px;
+  }
+
+  .reader-word-list [role="tab"],
+  .reader-word-list > div:nth-last-child(2) button {
+    min-height: 44px;
+  }
+
+  .reader-word-list [role="tab"] {
+    min-height: 48px;
+  }
+
+  /* Appearance and reading aids use the same bottom-drawer grammar. */
+  .reader-appearance-panel,
+  .reader-typography-panel {
+    position: fixed !important;
+    z-index: 1350 !important;
+    top: auto !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    box-sizing: border-box;
+    width: 100% !important;
+    max-height: min(78dvh, 720px) !important;
+    padding: 20px 18px calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+    border-radius: 24px 24px 0 0 !important;
+    overflow-y: auto;
+    animation: reader-sheet-up 180ms cubic-bezier(.2, .8, .2, 1);
+  }
+
+  .reader-appearance-panel button,
+  .reader-appearance-panel input,
+  .reader-appearance-panel select,
+  .reader-typography-panel button,
+  .reader-typography-panel input,
+  .reader-typography-panel select {
+    min-height: 44px;
+  }
+
+  .reader-appearance-panel select,
+  .reader-typography-panel select {
+    font-size: 16px !important;
+  }
+
+  .reader-aids-panel {
+    top: auto !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0 !important;
+    max-height: min(58dvh, 520px);
+    padding: 0 18px calc(18px + env(safe-area-inset-bottom, 0px)) !important;
+    border-radius: 24px 24px 0 0 !important;
+    overflow-y: auto;
+    box-shadow: 0 -12px 32px rgb(8 10 14 / 20%) !important;
+    animation: reader-sheet-up 180ms cubic-bezier(.2, .8, .2, 1);
+  }
+
+  .reader-aids-panel button[role="switch"] {
+    width: 52px !important;
+    height: 30px !important;
+    min-height: 44px;
+    background-clip: content-box;
+    padding-block: 7px !important;
+  }
+
+  .reader-aids-collapsed {
+    top: auto !important;
+    right: 14px !important;
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px)) !important;
+    width: 48px !important;
+    height: 48px !important;
+    border-radius: 16px !important;
+  }
+
+  html[data-theme="dark"] .reader-card-shell > .reader-sheet-surface {
+    background: #1e1e22;
+  }
+
+  html[data-theme="dark"] .reader-card-shell .reader-sheet-handle,
+  html[data-theme="dark"] .reader-word-list-mobile-head .reader-sheet-handle,
+  html[data-theme="dark"] .reader-aids-mobile-head .reader-sheet-handle {
+    background: #5d5f68;
+  }
+
+  html[data-theme="dark"] .reader-mobile-selection-hint {
+    border-bottom-color: rgb(224 138 20 / 35%);
+    background: #332719;
+    color: #f2be75;
+  }
+
+  html[data-theme="dark"] .reader-mobile-phrase-toggle {
+    border-color: #8d6127;
+    background: #332719;
+    color: #f2be75;
+  }
+
+  html[data-theme="dark"] .reader-mobile-phrase-toggle.is-active {
+    border-color: #dc8b22;
+    background: #b96b0c;
+    color: #fff;
+  }
+
+  html[data-theme="dark"] .reader-mobile-turn-warning {
+    border-color: #765326;
+    background: #2f261a;
+    color: #f1c27e;
+  }
+
+  @keyframes reader-sheet-up {
+    from {
+      transform: translateY(18px);
+      opacity: .7;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+}
+
+@media (max-width: 389px) {
+  .reader-topbar-progress {
+    display: none !important;
+  }
+
+  .reader-toolbar {
+    padding-inline: 8px !important;
+  }
+
+  .reader-text-area {
+    padding-inline: 12px !important;
+  }
+
+  .reader-bottom-nav > button {
+    min-width: 88px;
+    padding-inline: 9px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reader-card-shell > .reader-sheet-surface,
+  .reader-word-list,
+  .reader-appearance-panel,
+  .reader-typography-panel,
+  .reader-aids-panel {
+    animation: none !important;
+  }
+}

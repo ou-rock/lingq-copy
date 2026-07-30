@@ -1,0 +1,119 @@
+-- LingQ Language Learner Database Schema
+
+-- 用户表（v3.0 多用户）
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  username TEXT NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('admin', 'member')),
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'disabled')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 会话表（token 只存 SHA256 摘要，明文只出现在 HttpOnly Cookie 中）
+CREATE TABLE IF NOT EXISTS sessions (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  expires_at TEXT NOT NULL,
+  revoked_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+
+-- 课程表
+CREATE TABLE IF NOT EXISTS lessons (
+  id TEXT PRIMARY KEY,
+  user_id TEXT,
+  title TEXT NOT NULL,
+  language TEXT NOT NULL,
+  content TEXT NOT NULL,
+  imported_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 分词结果表
+CREATE TABLE IF NOT EXISTS lesson_tokens (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  lesson_id TEXT NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
+  text TEXT NOT NULL,
+  position INTEGER NOT NULL,
+  sentence_index INTEGER NOT NULL,
+  reading TEXT,
+  part_of_speech TEXT,
+  base_form TEXT
+);
+
+  UNIQUE(text, language) 约束已迁移为由代码在 migration 中创建的
+  idx_words_unique(user_id, text, language),见 database.ts
+-- 词汇表（按用户隔离的词汇库，跨文章共享）
+CREATE TABLE IF NOT EXISTS words (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id TEXT,
+  text TEXT NOT NULL,
+  language TEXT NOT NULL,
+  level INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 词汇释义表
+CREATE TABLE IF NOT EXISTS word_definitions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id TEXT,
+  word_text TEXT NOT NULL,
+  language TEXT NOT NULL,
+  definition TEXT NOT NULL,
+  is_immersion INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 上下文例句表
+CREATE TABLE IF NOT EXISTS word_contexts (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id TEXT,
+  word_text TEXT NOT NULL,
+  language TEXT NOT NULL,
+  lesson_id TEXT NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
+  sentence TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 复习记录表
+CREATE TABLE IF NOT EXISTS review_records (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id TEXT,
+  word_text TEXT NOT NULL,
+  language TEXT NOT NULL,
+  next_review_date TEXT,
+  consecutive_correct INTEGER NOT NULL DEFAULT 0,
+  consecutive_wrong INTEGER NOT NULL DEFAULT 0,
+  last_reviewed_at TEXT
+);
+
+-- 词组表
+CREATE TABLE IF NOT EXISTS phrases (
+  id TEXT PRIMARY KEY,
+  user_id TEXT,
+  text TEXT NOT NULL,
+  language TEXT NOT NULL,
+  lesson_id TEXT NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
+  start_position INTEGER NOT NULL,
+  end_position INTEGER NOT NULL,
+  level INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 用户设置表（按用户隔离）
+CREATE TABLE IF NOT EXISTS settings (
+  user_id TEXT,
+  key TEXT NOT NULL,
+  value TEXT NOT NULL,
+  PRIMARY KEY (user_id, key)
+);
+
+-- 索引
+CREATE INDEX IF NOT EXISTS idx_words_language ON words(language);
+CREATE INDEX IF NOT EXISTS idx_words_level ON words(language, level);
+CREATE INDEX IF NOT EXISTS idx_lesson_tokens_lesson ON lesson_tokens(lesson_id);
+CREATE INDEX IF NOT EXISTS idx_review_next ON review_records(language, next_review_date);
+CREATE INDEX IF NOT EXISTS idx_word_definitions_lookup ON word_definitions(word_text, language);

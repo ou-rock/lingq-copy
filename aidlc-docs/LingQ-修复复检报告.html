@@ -1,0 +1,116 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<title>LingQ 语言学习器 — 缺陷修复复检报告</title><style>
+@page { size: A4; margin: 16mm 14mm; }
+* { box-sizing: border-box; }
+body { font-family: "Microsoft YaHei", "Segoe UI", sans-serif; font-size: 10pt;
+       line-height: 1.55; color: #23282e; margin: 0; }
+h1 { font-size: 20pt; margin: 0 0 4px; }
+h2 { font-size: 13pt; margin: 22px 0 8px; padding-bottom: 4px;
+     border-bottom: 2px solid #2f6feb; }
+h3 { font-size: 11pt; margin: 14px 0 6px; }
+.sub { color: #5b6570; font-size: 9pt; margin-bottom: 2px; }
+.meta { background: #f4f6f9; border: 1px solid #dfe4ea; border-radius: 4px;
+        padding: 10px 12px; margin: 12px 0 4px; font-size: 9pt; }
+.meta table { width: 100%; border-collapse: collapse; }
+.meta td { padding: 2px 6px; vertical-align: top; }
+.meta td:first-child { width: 88px; color: #5b6570; white-space: nowrap; }
+table.grid { width: 100%; border-collapse: collapse; margin: 8px 0 4px; font-size: 8.6pt; }
+table.grid th { background: #eef2f7; text-align: left; font-weight: 600;
+                border: 1px solid #d3dae2; padding: 5px 6px; }
+table.grid td { border: 1px solid #d3dae2; padding: 5px 6px; vertical-align: top; }
+code { font-family: Consolas, monospace; font-size: 8.2pt; background: #f1f3f6;
+       padding: 1px 3px; border-radius: 2px; }
+.pass { color: #1c7c3c; font-weight: 600; white-space: nowrap; }
+.fail { color: #b3261e; font-weight: 600; white-space: nowrap; }
+.warn { color: #9a6400; font-weight: 600; white-space: nowrap; }
+.sev { color: #fff; padding: 1px 6px; border-radius: 3px; font-size: 8pt; white-space: nowrap; }
+.sev-P1 { background: #b3261e; } .sev-P2 { background: #c76b00; }
+.sev-P3 { background: #6b7684; } .sev-ENV { background: #6b7684; }
+.cards { display: flex; gap: 8px; margin: 10px 0; }
+.card { flex: 1; border: 1px solid #dfe4ea; border-radius: 4px; padding: 8px 10px; text-align: center; }
+.card .n { font-size: 17pt; font-weight: 700; display: block; }
+.card .l { font-size: 8pt; color: #5b6570; }
+.finding { border: 1px solid #dfe4ea; border-left: 4px solid #b3261e; border-radius: 3px;
+           padding: 9px 12px; margin: 10px 0; page-break-inside: avoid; }
+.finding.P2 { border-left-color: #c76b00; }
+.finding.P3, .finding.ENV { border-left-color: #6b7684; }
+.finding h4 { margin: 0 0 6px; font-size: 10.5pt; }
+.finding dt { font-weight: 600; color: #5b6570; font-size: 8.5pt; margin-top: 5px; }
+.finding dd { margin: 1px 0 0; font-size: 9pt; }
+.note { background: #fff8e6; border: 1px solid #ecd9a4; border-radius: 3px;
+        padding: 8px 11px; font-size: 9pt; margin: 10px 0; }
+footer { margin-top: 20px; padding-top: 8px; border-top: 1px solid #dfe4ea;
+         font-size: 8pt; color: #7a8492; }
+.pb { page-break-before: always; }
+</style></head><body>
+<h1>LingQ 语言学习器 — 缺陷修复复检报告</h1>
+<div class="sub">Post-fix Verification Audit · browser-act 驱动</div>
+<div class="meta"><table><tr><td>点检方式</td><td>browser-act 浏览器自动化 + 后端 API 交叉核对 + SQLite 数据核对</td></tr><tr><td>被测环境</td><td>前端 localhost:5173 / 后端 localhost:3001</td></tr><tr><td>回归测试</td><td>backend 29 文件 / 468 用例全通过；frontend 构建通过</td></tr><tr><td>本轮目标</td><td>验证上轮点检确认的 5 项缺陷是否真实修复，并确认无回归</td></tr><tr><td>点检日期</td><td>2026-07-26</td></tr></table></div>
+<h2>一、结论摘要</h2>
+<div class="cards"><div class="card"><span class="n">14</span><span class="l">点检项</span></div><div class="card"><span class="n" style="color:#1c7c3c">14</span><span class="l">通过</span></div><div class="card"><span class="n" style="color:#b3261e">0</span><span class="l">未通过</span></div><div class="card"><span class="n" style="color:#9a6400">0</span><span class="l">部分/受限</span></div></div>
+<p>上轮点检确认的 5 项缺陷全部修复并通过浏览器端复验：复习排期、进度单位、粤拼标注、沉浸门槛、词组去重。此前定性待复验的德语与意大利语词素拆分同步修复。</p>
+<p>所有修复均在真实浏览器中确认到页面层面，而非仅接口返回值。例如进度百分比从全页 0%/1% 变为真实的 2%~80%，粤拼从零标注变为页面实际渲染出「地铁 dei6tit3」这类注音。</p>
+<p>同步补充 28 个回归测试锁定修复点，其中包含两张静态查表的完整性守卫，避免今后新增条目时再次出现「配置了但永不生效」的死条目。</p>
+<div class="note">本轮另修正了点检脚本自身的一处判据缺陷：沉浸门槛检查原先以「后端字段名是否为前端所读字段名」判定，该判据在前端改为读取正确字段后即过时，已改为以页面渲染值与真实词数是否一致来判定，不再随任一侧改名而失效。</div>
+<h2>二、点检明细</h2>
+<h3>F-01 复习排期</h3>
+<table class="grid"><tr><th style="width:26px">#</th><th style="width:120px">功能点</th><th>点检步骤</th><th style="width:150px">期望结果</th><th style="width:52px">结果</th><th style="width:130px">实际</th></tr>
+<tr><td>1</td><td>存量词回填</td><td>重启后端触发迁移，逐语种调复习队列接口，并直查 review_records 表</td><td>59 个 Level 2-3 词全部获得排期记录</td><td class="pass">通过</td><td>59 条记录对应 59 个词，未排期数为 0；7 张已到期，其余按 updated_at + 间隔排在未来</td></tr>
+<tr><td>2</td><td>新词实时排期</td><td>调 POST /api/words/:word/definition 定义一个新词，再查 review_records</td><td>定义后立即生成排期记录，按 Level 2 的 3 天间隔</td><td class="pass">通过</td><td>记录即时生成，next_review_date 为 3 天后，确认非仅迁移生效</td></tr>
+</table>
+<h3>F-02 进度单位</h3>
+<table class="grid"><tr><th style="width:26px">#</th><th style="width:120px">功能点</th><th>点检步骤</th><th style="width:150px">期望结果</th><th style="width:52px">结果</th><th style="width:130px">实际</th></tr>
+<tr><td>3</td><td>接口单位统一</td><td>在 /lessons 同时读列表接口与统计接口的 progress，并抓取卡片渲染值</td><td>两接口同为 0-100 百分比，scaleRatio 为 1</td><td class="pass">通过</td><td>两者均为 79.59，unitsAgree=true，scaleRatio=1</td></tr>
+<tr><td>4</td><td>页面渲染值</td><td>读取课程列表卡片实际显示的百分比</td><td>显示真实进度而非全 0</td><td class="pass">通过</td><td>渲染为 [2,19,45,40,73,80,24,38,73]%，修复前为 [0,0,0,0,1,1,0,0,1]%</td></tr>
+</table>
+<h3>F-03 粤拼标注</h3>
+<table class="grid"><tr><th style="width:26px">#</th><th style="width:120px">功能点</th><th>点检步骤</th><th style="width:150px">期望结果</th><th style="width:52px">结果</th><th style="width:130px">实际</th></tr>
+<tr><td>5</td><td>简繁归一化</td><td>直接调 lookupJyutping 比对简繁字形，并统计粤语课全词覆盖率</td><td>简体输入解析出与繁体一致的读音</td><td class="pass">通过</td><td>饭→faan6（原 null）；粤语课 48/48 词全部解析，缺字数 0</td></tr>
+<tr><td>6</td><td>存量 reading 回填与页面渲染</td><td>运行 backfill-token-readings 脚本，再进沉浸模式统计 ruby 元素</td><td>辅助命中数大于 0 且页面真实渲染注音</td><td class="pass">通过</td><td>jyutping 命中 11（原 0）；页面渲染 11 个 ruby，样本「旺角 wong6gok3」「地铁 dei6tit3」「听日 ting1jat6」</td></tr>
+</table>
+<h3>F-04 沉浸门槛</h3>
+<table class="grid"><tr><th style="width:26px">#</th><th style="width:120px">功能点</th><th>点检步骤</th><th style="width:150px">期望结果</th><th style="width:52px">结果</th><th style="width:130px">实际</th></tr>
+<tr><td>7</td><td>门槛进度显示</td><td>在 /settings 读取五语种页面渲染值，与独立统计的 Level 3+ 词数比对</td><td>页面显示真实词数而非 0</td><td class="pass">通过</td><td>渲染 37/41/38/44/45，与真实词数逐一吻合；修复前五语种一律显示 0 / 50</td></tr>
+</table>
+<h3>F-07 词组去重</h3>
+<table class="grid"><tr><th style="width:26px">#</th><th style="width:120px">功能点</th><th>点检步骤</th><th style="width:150px">期望结果</th><th style="width:52px">结果</th><th style="width:130px">实际</th></tr>
+<tr><td>8</td><td>存量重复清理</td><td>迁移执行后读取该课程词组列表</td><td>同文本同位置只保留一行</td><td class="pass">通过</td><td>行数由 5 降为 4，distinct 与 stored 相等，重复项归零</td></tr>
+<tr><td>9</td><td>写入幂等</td><td>对同一 span 连续三次调 POST /api/phrases，再统计行数</td><td>三次均成功返回但只落库一行</td><td class="pass">通过</td><td>三次均返回 201，行数由 4 变 5（非 4 变 7），唯一约束与 upsert 生效</td></tr>
+</table>
+<h3>F-05 词素拆分</h3>
+<table class="grid"><tr><th style="width:26px">#</th><th style="width:120px">功能点</th><th>点检步骤</th><th style="width:150px">期望结果</th><th style="width:52px">结果</th><th style="width:130px">实际</th></tr>
+<tr><td>10</td><td>德语与意大利语命中</td><td>补充词表后对两语种代表课程请求 morpheme 辅助</td><td>命中数大于 0</td><td class="pass">通过</td><td>德语 2 命中、意大利语 9 命中，均由 0 转为有输出；词表由 30 条扩充至 84 条</td></tr>
+</table>
+<h3>回归</h3>
+<table class="grid"><tr><th style="width:26px">#</th><th style="width:120px">功能点</th><th>点检步骤</th><th style="width:150px">期望结果</th><th style="width:52px">结果</th><th style="width:130px">实际</th></tr>
+<tr><td>11</td><td>阅读器渲染</td><td>导航至课程页统计正文 token 与视图控件</td><td>token 数与接口一致，控件齐全</td><td class="pass">通过</td><td>无 problems，视图控件与工具栏完整</td></tr>
+<tr><td>12</td><td>统计一致性 / 语音覆盖 / 词汇落库</td><td>分别执行统计一致性、TTS 语音、词汇落库三项检查</td><td>全部通过</td><td class="pass">通过</td><td>统计分布自洽；五语种语音齐全；词汇释义与等级正确</td></tr>
+<tr><td>13</td><td>导入与清理闭环</td><td>文本导入建课后执行清理，二次确认</td><td>导入分词成功，临时数据清理干净</td><td class="pass">通过</td><td>tokenCount=10；清理后 matched=0，课程数回到 10</td></tr>
+<tr><td>14</td><td>自动化测试与构建</td><td>backend npm test + tsc --noEmit；frontend npm run build</td><td>全部通过</td><td class="pass">通过</td><td>29 文件 / 468 用例通过（新增 28）；类型检查无错误；前端构建通过</td></tr>
+</table>
+<h2 class="pb">三、缺陷清单</h2>
+<div class="finding P3">
+<h4><span class="sev sev-P3">P3</span> R-01 · 既存过时测试：改写截断标记已无法由导入路径触发</h4>
+<dl>
+<dt>点检步骤</dt><dd>修复后运行全量测试，rewrite-service 的截断用例失败；探测导入后实际存储长度</dd>
+<dt>期望结果</dt><dd>8000 字符文章触发 truncated 标记</dd>
+<dt>实际结果</dt><dd>导入侧新增 5000 字符自动拆分，8000 字符被拆为 4999 + 2999 两篇，单篇再也超不过 6000 字符上限，标记恒为 false</dd>
+<dt>根因</dt><dd>该测试自导入拆分功能上线起即已失效，与本轮修复无关；rewrite-service 注释本已说明截断仅作为「拆分上线前导入课程」的兜底，测试未同步</dd>
+<dt>修复方向</dt><dd>已修：测试改为直接写入超长内容以验证兜底路径，不再依赖导入产生超长课程</dd>
+</dl></div>
+<div class="finding P3">
+<h4><span class="sev sev-P3">P3</span> R-02 · 粤拼简繁映射中存在永不命中的死条目</h4>
+<dl>
+<dt>点检步骤</dt><dd>审读 SIMPLIFIED_TO_TRADITIONAL 映射表</dd>
+<dt>期望结果</dt><dd>所有条目均可被单字归一化函数命中</dd>
+<dt>实际结果</dt><dd>存在双字条目「边界: 邊界」，而归一化函数按单字调用，该条目永不生效</dd>
+<dt>根因</dt><dd>映射表用于逐字归一，混入词级条目属笔误</dd>
+<dt>修复方向</dt><dd>已删除该条目，并补充查表完整性测试防止同类死条目再次出现</dd>
+</dl></div>
+<h2>四、点检方法与局限</h2>
+<p>AI 词组扫描与认知极简改写未纳入本轮复检：两者为真实模型调用，耗时且消耗额度，且本轮修复未触及其代码路径</p>
+<p>ASS 与 EPUB 导入仍仅由单元测试覆盖，未做端到端验证</p>
+<p>词素与粤拼两张静态表现已覆盖当前课程语料，新增课程若含表外词汇仍会零标注；这是静态查表方案的固有上限，非缺陷</p>
+<p>语音合成仅核对语音存在性与语言标签匹配，未验证朗读与跟读高亮的同步精度</p>
+<p>未覆盖多浏览器兼容性与无障碍专项</p>
+<footer>LingQ 语言学习器 · 缺陷修复复检报告 · browser-act 自动化验证</footer></body></html>

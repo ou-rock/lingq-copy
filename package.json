@@ -1,0 +1,19 @@
+{
+  "name": "lingq-language-learner",
+  "version": "1.0.0",
+  "private": true,
+  "description": "个人自托管语言学习平台，基于可理解性输入理论",
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "dev:backend": "npm run dev --workspace=backend",
+    "dev:frontend": "npm run dev --workspace=frontend",
+    "build:backend": "npm run build --workspace=backend",
+    "build:frontend": "npm run build --workspace=frontend",
+    "test:backend": "npm run test --workspace=backend",
+    "test:frontend": "npm run test --workspace=frontend",
+    "test": "npm run test:backend && npm run test:frontend"
+  }
+}
