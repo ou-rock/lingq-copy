@@ -1,0 +1,49 @@
+/**
+ * Live-server authorization boundary regression tests.
+ *
+ * These exercise the actual server wiring rather than individual routers: a
+ * service method accepting an optional user id must never become a public API
+ * simply because a route forgot to add its own middleware.
+ */
+
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import request from 'supertest';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { closeDatabase, getDatabase } from './db/database';
+import { createSession, createUser } from './services/auth-service';
+import app from './server';
+
+describe('authenticated data boundary', () => {
+  let directory = '';
+
+  beforeEach(() => {
+    directory = fs.mkdtempSync(path.join(os.tmpdir(), 'lingq-auth-boundary-'));
+    getDatabase(path.join(directory, 'test.db'));
+  });
+
+  afterEach(() => {
+    closeDatabase();
+    fs.rmSync(directory, { recursive: true, force: true });
+  });
+
+  it('does not expose lessons when an account exists but the request has no session', async () => {
+    createUser('boundary_admin', 'password123', 'admin');
+    const response = await request(app).get('/api/lessons');
+
+    expect(response.status).toBe(401);
+  });
+
+  it('rejects a state-changing cross-origin cookie request', async () => {
+    const user = createUser('boundary_owner', 'password123', 'admin');
+    const token = createSession(user.id);
+    const response = await request(app)
+      .post('/api/lessons')
+      .set('Cookie', `lingq_session=${token}`)
+      .set('Origin', 'https://attacker.invalid')
+      .send({ format: 'txt', language: 'german', text: 'Sicherer Text.' });
+
+    expect(response.status).toBe(403);
+  });
+});

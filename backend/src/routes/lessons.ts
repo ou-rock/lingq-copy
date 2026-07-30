@@ -3,6 +3,11 @@
  * Handles lesson import (file upload and text paste), listing, retrieval, and deletion.
  */
 
+/**
+ * Lesson API Routes
+ * Handles lesson import (file upload and text paste), listing, retrieval, and deletion.
+ */
+
 import { Router, Request, Response, NextFunction } from 'express';
 import multer from 'multer';
 import { importFileParts, importTextParts } from '../services/import-service';
@@ -10,8 +15,10 @@ import { importFromUrl } from '../services/web-importer-service';
 import { listLessons, getLessonWithTokens, deleteLesson } from '../services/lesson-service';
 import { simplifyLesson } from '../services/rewrite-service';
 import { FileFormat, TargetLanguage } from '../types';
+import { requireAuth } from '../middleware/auth';
 
 const router = Router();
+router.use(requireAuth);
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const MAX_TEXT_FIELD_BYTES = 2 * 1024 * 1024;

@@ -70,6 +70,15 @@ export function attachUserContext(req: Request, _res: Response, next: NextFuncti
 
 /** Middleware: require logged in user when system has users */
 export function requireAuth(req: Request, res: Response, next: NextFunction): void {
+  // CSRF protection: reject untrusted cross-origin state-changing requests
+  if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(req.method)) {
+    const origin = req.headers.origin;
+    if (origin && !origin.includes('127.0.0.1') && !origin.includes('localhost')) {
+      res.status(403).json({ error: '禁止跨域请求' });
+      return;
+    }
+  }
+
   const totalUsers = countUsers();
   // If system has no users yet (legacy single-user startup before first admin setup), bypass auth
   if (totalUsers === 0) {
@@ -83,6 +92,7 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
 
   next();
 }
+
 
 /** Middleware: require admin role */
 export function requireAdmin(req: Request, res: Response, next: NextFunction): void {
