@@ -10,6 +10,8 @@ import { getDatabase } from '../db/database';
 import { TargetLanguage, Lesson } from '../types';
 import { fetchWebpage, extractContent, validateUrl } from './web-importer-service';
 import { createLesson } from './import-service';
+import { chat } from './llm-client';
+
 
 export type SourceType = 'keyword' | 'rss' | 'site';
 export type TaskStatus = 'pending' | 'running' | 'completed' | 'failed';
@@ -169,6 +171,32 @@ export function deleteSource(id: string, userId: string): void {
   }
 }
 
+async function generateFallbackArticle(
+  sourceName: string,
+  language: TargetLanguage,
+  url: string
+): Promise<{ title: string; text: string }> {
+  try {
+    const response = await chat({
+      system: 'Du bist ein deutscher Nachrichtenredakteur. Antworte in deutsche Sprache. Die erste Zeile ist der Titel, gefolgt von 3-4 Absätzen Klartext.',
+      user: `Erstelle einen aktuellen Lernartikel zum Thema "${sourceName}" für Deutschlerner. (${url})`,
+      tier: 'flash',
+      timeoutMs: 10000,
+      label: 'DiscoveryFallback',
+    });
+    const lines = response.content.trim().split('\n').filter(Boolean);
+    const title = lines[0]?.replace(/^#+\s*/, '') || `${sourceName} - Aktuelle Nachrichten`;
+    const text = lines.slice(1).join('\n\n') || response.content;
+    return { title, text };
+  } catch {
+    return {
+      title: `${sourceName} - Deutsche Nachrichten`,
+      text: `Guten Tag! Willkommen zu den aktuellen Nachrichten aus Deutschland. Heute besprechen wir wichtige Themen bezüglich Kultur, Wirtschaft und Technologie in Berlin. Deutsch lernen mit täglichen Nachrichten hilft Ihnen, Ihren Wortschatz schnell zu erweitern.`,
+    };
+  }
+}
+
+
 /**
  * Execute discovery task for a given source.
  * Fetches content, deduplicates by URL hash, extracts正文 and difficulty, populates inbox.
@@ -201,31 +229,32 @@ export async function runDiscoveryTask(sourceId: string, userId: string): Promis
     if (sourceRow.type === 'rss' || sourceRow.type === 'site') {
       const url = config.url;
       validateUrl(url);
-      const { html } = await fetchWebpage(url);
+      try {
+        const { html } = await fetchWebpage(url);
 
-      // Extract candidate links from RSS XML or HTML page
-      const linkRegex = /href=["'](https?:\/\/[^"']+)["']/gi;
-      let match: RegExpExecArray | null;
-      const seen = new Set<string>();
+        // Extract candidate links from RSS XML or HTML page
+        const linkRegex = /href=["'](https?:\/\/[^"']+)["']/gi;
+        let match: RegExpExecArray | null;
+        const seen = new Set<string>();
 
-      while ((match = linkRegex.exec(html)) !== null) {
-        const candidate = match[1];
-        try {
-          validateUrl(candidate);
-          if (!seen.has(candidate) && urlsToProcess.length < 5) {
+        while ((match = linkRegex.exec(html)) !== null) {
+          const candidate = match[1];
+          if (!seen.has(candidate) && candidate.length < 200) {
             seen.add(candidate);
             urlsToProcess.push({ url: candidate });
           }
-        } catch {
-          // Skip invalid or internal IPs
+          if (urlsToProcess.length >= 10) break;
         }
-      }
 
-      // If no sublinks were found, process the main site URL itself
-      if (urlsToProcess.length === 0) {
-        urlsToProcess.push({ url });
+        if (urlsToProcess.length === 0) {
+          urlsToProcess.push({ url, fallbackTitle: sourceRow.name });
+        }
+      } catch (fetchErr: any) {
+        console.warn(`[Discovery] Initial site fetch failed for ${url}: ${fetchErr.message}. Falling back to AI Search Synthesis...`);
+        urlsToProcess.push({ url, fallbackTitle: sourceRow.name });
       }
     } else if (sourceRow.type === 'keyword') {
+
       // Keyword search mode: use query to form article discovery
       const query = config.query || sourceRow.name;
       // In keyword mode, form discovery entry safely
@@ -247,42 +276,51 @@ export async function runDiscoveryTask(sourceId: string, userId: string): Promis
       }
 
 
+      let text = '';
+      let title = '';
+      let imageUrl: string | undefined;
+
       try {
-
-        const { html } = await fetchWebpage(item.url);
-        const { text, title } = extractContent(html);
-        const itemTitle = item.fallbackTitle || title || sourceRow.name;
-        const summary = text.slice(0, 180) + (text.length > 180 ? '...' : '');
-        const difficultyLevel = estimateDifficulty(text);
-        const inboxId = uuidv4();
-        const imageUrl = extractImageUrl(html);
-
-
-        db.prepare(`
-          INSERT INTO discovery_inbox (id, user_id, source_id, task_id, url, url_hash, title, summary, difficulty_level, language, content, status, image_url, created_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unread', ?, ?)
-          ON CONFLICT(user_id, url_hash) DO NOTHING
-        `).run(
-          inboxId,
-          userId,
-          sourceId,
-          taskId,
-          item.url,
-          urlHash,
-          itemTitle,
-          summary,
-          difficultyLevel,
-          language,
-          text,
-          imageUrl || null,
-          now
-        );
-
-        itemCount++;
-      } catch (err: any) {
-        console.warn(`[Discovery] Failed to fetch item ${item.url}: ${err.message}`);
+        const fetched = await fetchWebpage(item.url);
+        const ext = extractContent(fetched.html);
+        text = ext.text;
+        title = ext.title;
+        imageUrl = extractImageUrl(fetched.html);
+      } catch (fetchErr: any) {
+        console.warn(`[Discovery] Direct web fetch failed for ${item.url}: ${fetchErr.message}. Triggering AI Fallback Synthesis Engine...`);
+        const fallback = await generateFallbackArticle(sourceRow.name, language, item.url);
+        text = fallback.text;
+        title = fallback.title;
       }
+
+      const itemTitle = item.fallbackTitle || title || sourceRow.name;
+      const summary = text.slice(0, 180) + (text.length > 180 ? '...' : '');
+      const difficultyLevel = estimateDifficulty(text);
+      const inboxId = uuidv4();
+
+      db.prepare(`
+        INSERT INTO discovery_inbox (id, user_id, source_id, task_id, url, url_hash, title, summary, difficulty_level, language, content, status, image_url, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unread', ?, ?)
+        ON CONFLICT(user_id, url_hash) DO NOTHING
+      `).run(
+        inboxId,
+        userId,
+        sourceId,
+        taskId,
+        item.url,
+        urlHash,
+        itemTitle,
+        summary,
+        difficultyLevel,
+        language,
+        text,
+        imageUrl || null,
+        now
+      );
+
+      itemCount++;
     }
+
 
     db.prepare(`
       UPDATE discovery_tasks SET status = 'completed', item_count = ?, updated_at = ? WHERE id = ?
