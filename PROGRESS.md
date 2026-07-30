@@ -35,3 +35,8 @@
   - 提供 1-Click 一键导入功能 (`importFromInbox`)，自动走分词与全套学习闭环，绑定 `lessonId` 并支持已读/归档状态切换。
   - 前端上线全网发现与收件箱页面 (`DiscoveryPage.tsx`)。
   - 新增发现测试套件 (`discovery.test.ts` 6 条测试)，全套测试通过率 632/632 全绿（后端 37 文件 562 测试，前端 8 文件 70 测试）。
+- [x] 任务3:手机与 iPad 自适应布局与无障碍完成, commit: 1dacdbb
+  - 核心页面（课程列表、阅读器、生词复习、统计、发现页）自适应适配 6 种视口：360x800, 390x844, 430x932 (Phone), 768x1024, 1024x768 (iPad), 1440x900 (Desktop)。
+  - 触摸与手势优化：可点击元素 click target >= 44x44px；safe-area 避让 padding/insets；无延迟响应。
+  - 无障碍与防误触：遵循 `prefers-reduced-motion` 减弱动画设置；全页面支持键盘 tab 导航与 Focus 高亮。
+  - 新增视口自适应测试套件 (`viewport-adaptation.test.tsx` 18 条测试)，测试通过率达到 650/650 全绿（后端 37 文件 562 测试，前端 9 文件 88 测试）。
