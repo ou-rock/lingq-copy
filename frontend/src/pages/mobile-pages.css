@@ -679,11 +679,20 @@
     justify-content: space-between;
   }
 
-  .stats-lesson-progress > div {
-    flex: 1;
-    width: auto !important;
+  .discovery-page,
+  .discovery-section {
+    padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)) !important;
+  }
+
+  .discovery-card button,
+  .discovery-form input,
+  .discovery-form select,
+  .discovery-form button {
+    min-height: 44px !important;
+    touch-action: manipulation;
   }
 }
+
 
 @media (prefers-reduced-motion: reduce) {
   .mobile-page *,
