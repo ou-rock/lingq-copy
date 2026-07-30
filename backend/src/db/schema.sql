@@ -43,8 +43,9 @@ CREATE TABLE IF NOT EXISTS lesson_tokens (
   base_form TEXT
 );
 
-  UNIQUE(text, language) 约束已迁移为由代码在 migration 中创建的
-  idx_words_unique(user_id, text, language),见 database.ts
+-- UNIQUE(text, language) 约束已迁移为由代码在 migration 中创建的
+-- idx_words_unique(user_id, text, language),见 database.ts
+
 -- 词汇表（按用户隔离的词汇库，跨文章共享）
 CREATE TABLE IF NOT EXISTS words (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

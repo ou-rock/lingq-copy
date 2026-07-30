@@ -15,8 +15,8 @@ const router = Router();
 router.get('/:language', (req: Request, res: Response) => {
   try {
     const language = req.params.language as TargetLanguage;
-    const distribution = getVocabularyDistribution(language);
-    const knownWordsCount = getKnownWordsCount(language);
+    const distribution = getVocabularyDistribution(language, req.user?.id);
+    const knownWordsCount = getKnownWordsCount(language, req.user?.id);
 
     return res.json({
       distribution,
@@ -27,17 +27,15 @@ router.get('/:language', (req: Request, res: Response) => {
   }
 });
 
-/**
- * GET /api/stats/lessons/:lessonId — Get lesson progress
- */
 router.get('/lessons/:lessonId', (req: Request, res: Response) => {
   try {
     const lessonId = req.params.lessonId as string;
-    const progress = getLessonProgress(lessonId);
+    const progress = getLessonProgress(lessonId, req.user?.id);
     return res.json(progress);
   } catch (error: any) {
     return res.status(500).json({ error: '获取课程进度失败: ' + (error.message || '未知错误') });
   }
 });
+
 
 export default router;

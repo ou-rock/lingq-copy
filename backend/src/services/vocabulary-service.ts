@@ -13,11 +13,27 @@ import { ensureReviewRecord } from './review-service';
  * Get the current word status for a given word and language.
  * Returns null if the word has not been encountered yet.
  */
-export function getWordStatus(text: string, language: TargetLanguage): WordStatus | null {
+export function getWordStatus(
+  text: string,
+  language: TargetLanguage,
+  userId?: string
+): WordStatus | null {
   const db = getDatabase();
-  const row = db.prepare(
-    'SELECT text, language, level, created_at, updated_at FROM words WHERE text = ? AND language = ?'
-  ).get(text, language) as { text: string; language: string; level: number; created_at: string; updated_at: string } | undefined;
+  let query = 'SELECT text, language, level, created_at, updated_at FROM words WHERE text = ? AND language = ?';
+  const params: any[] = [text, language];
+
+  if (userId) {
+    query += ' AND user_id = ?';
+    params.push(userId);
+  }
+
+  const row = db.prepare(query).get(...params) as {
+    text: string;
+    language: string;
+    level: number;
+    created_at: string;
+    updated_at: string;
+  } | undefined;
 
   if (!row) {
     return null;
@@ -32,13 +48,12 @@ export function getWordStatus(text: string, language: TargetLanguage): WordStatu
   };
 }
 
-/**
- * Set the word level directly (idempotent).
- * Creates the word at the specified level if it doesn't exist.
- * Updates updated_at timestamp on change.
- */
-export function updateWordStatus(text: string, language: TargetLanguage, level: WordLevel): WordStatus {
-  // Don't track pure punctuation as vocabulary
+export function updateWordStatus(
+  text: string,
+  language: TargetLanguage,
+  level: WordLevel,
+  userId?: string
+): WordStatus {
   if (isPunctuationOnly(text)) {
     return { text, language, level, createdAt: '', updatedAt: '' };
   }
@@ -46,87 +61,106 @@ export function updateWordStatus(text: string, language: TargetLanguage, level: 
   const db = getDatabase();
   const now = new Date().toISOString().replace('T', ' ').replace('Z', '').slice(0, 19);
 
-  // Insert or update using INSERT ... ON CONFLICT
-  db.prepare(`
-    INSERT INTO words (text, language, level, created_at, updated_at)
-    VALUES (?, ?, ?, ?, ?)
-    ON CONFLICT(text, language) DO UPDATE SET level = excluded.level, updated_at = excluded.updated_at
-  `).run(text, language, level, now, now);
+  const u = userId || null;
+  const existing = db.prepare(
+    'SELECT id FROM words WHERE text = ? AND language = ? AND COALESCE(user_id, \'\') = COALESCE(?, \'\')'
+  ).get(text, language, u) as { id: number } | undefined;
 
-  // Levels 2 and 3 are the flashcard range, so a word landing there needs a
-  // review record or it would never surface in the review queue.
-  if (level === 2 || level === 3) {
-    ensureReviewRecord(text, language, level);
+  if (existing) {
+    db.prepare('UPDATE words SET level = ?, updated_at = ? WHERE id = ?').run(level, now, existing.id);
+  } else {
+    db.prepare(
+      'INSERT INTO words (user_id, text, language, level, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
+    ).run(u, text, language, level, now, now);
   }
 
-  return getWordStatus(text, language)!;
+  if (level === 2 || level === 3) {
+    ensureReviewRecord(text, language, level, userId);
+  }
+
+  return getWordStatus(text, language, userId)!;
 }
 
-/**
- * Add a definition for a word.
- * If the word is at Level 1, promotes it to Level 2.
- * If the word doesn't exist, creates it at Level 1 first, then promotes to Level 2.
- * Words at Level 2+ are not changed in level.
- */
-export function addDefinition(text: string, language: TargetLanguage, definition: string): void {
+export function addDefinition(
+  text: string,
+  language: TargetLanguage,
+  definition: string,
+  userId?: string
+): void {
   const db = getDatabase();
   const now = new Date().toISOString().replace('T', ' ').replace('Z', '').slice(0, 19);
 
-  // Ensure the word exists (initialize at Level 1 if new)
-  db.prepare(`
-    INSERT INTO words (text, language, level, created_at, updated_at)
-    VALUES (?, ?, 1, ?, ?)
-    ON CONFLICT(text, language) DO NOTHING
-  `).run(text, language, now, now);
+  const u = userId || null;
+  const existing = db.prepare(
+    'SELECT id FROM words WHERE text = ? AND language = ? AND COALESCE(user_id, \'\') = COALESCE(?, \'\')'
+  ).get(text, language, u);
 
-  // Add the definition
-  db.prepare(`
-    INSERT INTO word_definitions (word_text, language, definition, is_immersion, created_at)
-    VALUES (?, ?, ?, 0, ?)
-  `).run(text, language, definition, now);
+  if (!existing) {
+    db.prepare(
+      'INSERT INTO words (user_id, text, language, level, created_at, updated_at) VALUES (?, ?, ?, 1, ?, ?)'
+    ).run(u, text, language, now, now);
+  }
 
-  // Promote Level 1 → Level 2 (only if currently at Level 1)
   db.prepare(`
-    UPDATE words SET level = 2, updated_at = ?
-    WHERE text = ? AND language = ? AND level = 1
-  `).run(now, text, language);
+    INSERT INTO word_definitions (user_id, word_text, language, definition, is_immersion, created_at)
+    VALUES (?, ?, ?, ?, 0, ?)
+  `).run(u, text, language, definition, now);
 
-  // Schedule the word for review. Defining a word is the main way it enters the
-  // flashcard range, so without this the review queue stays permanently empty.
-  const current = getWordStatus(text, language);
+  let updateSql = 'UPDATE words SET level = 2, updated_at = ? WHERE text = ? AND language = ? AND level = 1';
+  const updateParams: any[] = [now, text, language];
+  if (userId) {
+    updateSql += ' AND user_id = ?';
+    updateParams.push(userId);
+  }
+  db.prepare(updateSql).run(...updateParams);
+
+  const current = getWordStatus(text, language, userId);
   if (current && (current.level === 2 || current.level === 3)) {
-    ensureReviewRecord(text, language, current.level);
+    ensureReviewRecord(text, language, current.level, userId);
   }
 }
 
-/**
- * Get all definitions for a word.
- */
-export function getDefinitions(text: string, language: TargetLanguage): string[] {
-  const db = getDatabase();
-  const rows = db.prepare(
-    'SELECT definition FROM word_definitions WHERE word_text = ? AND language = ?'
-  ).all(text, language) as { definition: string }[];
 
-  return rows.map(r => r.definition);
+export function getDefinitions(text: string, language: TargetLanguage, userId?: string): string[] {
+  const db = getDatabase();
+  let query = 'SELECT definition FROM word_definitions WHERE word_text = ? AND language = ?';
+  const params: any[] = [text, language];
+
+  if (userId) {
+    query += ' AND user_id = ?';
+    params.push(userId);
+  }
+
+  const rows = db.prepare(query).all(...params) as { definition: string }[];
+  return rows.map((r) => r.definition);
 }
 
-/**
- * Get all word statuses for tokens in a lesson.
- * Returns WordStatus for each unique token that exists in the words table.
- */
-export function getWordsForLesson(lessonId: string): WordStatus[] {
+export function getWordsForLesson(lessonId: string, userId?: string): WordStatus[] {
   const db = getDatabase();
 
-  const rows = db.prepare(`
+  let query = `
     SELECT DISTINCT w.text, w.language, w.level, w.created_at, w.updated_at
     FROM lesson_tokens lt
     JOIN words w ON lt.text = w.text
     JOIN lessons l ON lt.lesson_id = l.id AND w.language = l.language
     WHERE lt.lesson_id = ?
-  `).all(lessonId) as { text: string; language: string; level: number; created_at: string; updated_at: string }[];
+  `;
+  const params: any[] = [lessonId];
 
-  return rows.map(row => ({
+  if (userId) {
+    query += ' AND w.user_id = ? AND l.user_id = ?';
+    params.push(userId, userId);
+  }
+
+  const rows = db.prepare(query).all(...params) as {
+    text: string;
+    language: string;
+    level: number;
+    created_at: string;
+    updated_at: string;
+  }[];
+
+  return rows.map((row) => ({
     text: row.text,
     language: row.language as TargetLanguage,
     level: row.level as WordLevel,
@@ -135,9 +169,7 @@ export function getWordsForLesson(lessonId: string): WordStatus[] {
   }));
 }
 
-/**
- * Mark a word as known (Level 4) directly, regardless of current level.
- */
-export function markAsKnown(text: string, language: TargetLanguage): WordStatus {
-  return updateWordStatus(text, language, 4);
+export function markAsKnown(text: string, language: TargetLanguage, userId?: string): WordStatus {
+  return updateWordStatus(text, language, 4, userId);
 }
+

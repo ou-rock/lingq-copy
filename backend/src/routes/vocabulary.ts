@@ -32,11 +32,20 @@ router.get('/vocabulary/:language', (req: Request, res: Response) => {
     const filter = (req.query.filter as string) || 'all';
     const search = (req.query.search as string) || '';
     const sort = (req.query.sort as string) || 'newest';
+    const userId = req.user?.id;
     const db = getDatabase();
 
     let baseQuery: string;
     let countQuery: string;
     const params: any[] = [language];
+
+    if (userId) {
+      params.push(userId);
+    }
+
+    const userCond = userId ? ' AND user_id = ?' : '';
+    const pUserCond = userId ? ' AND p.user_id = ?' : '';
+    const wUserCond = userId ? ' AND w.user_id = ?' : '';
 
     if (filter === 'phrases') {
       baseQuery = `
@@ -44,27 +53,27 @@ router.get('/vocabulary/:language', (req: Request, res: Response) => {
           (SELECT lt.part_of_speech FROM lesson_tokens lt WHERE lt.text = p.text AND lt.lesson_id = p.lesson_id LIMIT 1) as part_of_speech,
           (SELECT lt.reading FROM lesson_tokens lt WHERE lt.text = p.text AND lt.lesson_id = p.lesson_id LIMIT 1) as reading
         FROM phrases p
-        WHERE p.language = ?
+        WHERE p.language = ?${pUserCond}
       `;
-      countQuery = `SELECT COUNT(*) as total FROM phrases p WHERE p.language = ?`;
+      countQuery = `SELECT COUNT(*) as total FROM phrases p WHERE p.language = ?${pUserCond}`;
     } else if (filter === 'review') {
       baseQuery = `
         SELECT w.text, w.level, w.created_at, w.updated_at,
           (SELECT lt.part_of_speech FROM lesson_tokens lt WHERE lt.text = w.text LIMIT 1) as part_of_speech,
           (SELECT lt.reading FROM lesson_tokens lt WHERE lt.text = w.text LIMIT 1) as reading
         FROM words w
-        WHERE w.language = ? AND w.level IN (2, 3)
+        WHERE w.language = ? AND w.level IN (2, 3)${wUserCond}
       `;
-      countQuery = `SELECT COUNT(*) as total FROM words w WHERE w.language = ? AND w.level IN (2, 3)`;
+      countQuery = `SELECT COUNT(*) as total FROM words w WHERE w.language = ? AND w.level IN (2, 3)${wUserCond}`;
     } else {
       baseQuery = `
         SELECT w.text, w.level, w.created_at, w.updated_at,
           (SELECT lt.part_of_speech FROM lesson_tokens lt WHERE lt.text = w.text LIMIT 1) as part_of_speech,
           (SELECT lt.reading FROM lesson_tokens lt WHERE lt.text = w.text LIMIT 1) as reading
         FROM words w
-        WHERE w.language = ? AND w.level >= 2
+        WHERE w.language = ? AND w.level >= 2${wUserCond}
       `;
-      countQuery = `SELECT COUNT(*) as total FROM words w WHERE w.language = ? AND w.level >= 2`;
+      countQuery = `SELECT COUNT(*) as total FROM words w WHERE w.language = ? AND w.level >= 2${wUserCond}`;
     }
 
     if (search) {
@@ -77,7 +86,6 @@ router.get('/vocabulary/:language', (req: Request, res: Response) => {
     const totalRow = db.prepare(countQuery).get(...params) as { total: number };
     const total = totalRow.total;
 
-    // Determine ORDER BY based on sort parameter
     let orderClause: string;
     if (sort === 'stale') {
       orderClause = 'ORDER BY updated_at ASC';
@@ -98,15 +106,24 @@ router.get('/vocabulary/:language', (req: Request, res: Response) => {
       reading: string | null;
     }[];
 
-    // Enrich each word with definitions and context
     const words = rows.map(row => {
-      const defs = db.prepare(
-        'SELECT definition FROM word_definitions WHERE word_text = ? AND language = ? LIMIT 3'
-      ).all(row.text, language) as { definition: string }[];
+      let defSql = 'SELECT definition FROM word_definitions WHERE word_text = ? AND language = ?';
+      const defParams: any[] = [row.text, language];
+      if (userId) {
+        defSql += ' AND user_id = ?';
+        defParams.push(userId);
+      }
+      defSql += ' LIMIT 3';
+      const defs = db.prepare(defSql).all(...defParams) as { definition: string }[];
 
-      const ctx = db.prepare(
-        'SELECT sentence FROM word_contexts WHERE word_text = ? AND language = ? LIMIT 1'
-      ).get(row.text, language) as { sentence: string } | undefined;
+      let ctxSql = 'SELECT sentence FROM word_contexts WHERE word_text = ? AND language = ?';
+      const ctxParams: any[] = [row.text, language];
+      if (userId) {
+        ctxSql += ' AND user_id = ?';
+        ctxParams.push(userId);
+      }
+      ctxSql += ' LIMIT 1';
+      const ctx = db.prepare(ctxSql).get(...ctxParams) as { sentence: string } | undefined;
 
       return {
         text: row.text,
@@ -126,23 +143,29 @@ router.get('/vocabulary/:language', (req: Request, res: Response) => {
   }
 });
 
-/**
- * GET /api/words/:language — Get all words with their statuses for a language
- */
 router.get('/words/:language', (req: Request, res: Response) => {
   try {
     const language = req.params.language as TargetLanguage;
+    const userId = req.user?.id;
     const db = getDatabase();
 
-    const rows = db.prepare(
-      'SELECT text, language, level, created_at, updated_at FROM words WHERE language = ?'
-    ).all(language) as { text: string; language: string; level: number; created_at: string; updated_at: string }[];
+    let wordsSql = 'SELECT text, language, level, created_at, updated_at FROM words WHERE language = ?';
+    const wordsParams: any[] = [language];
+    if (userId) {
+      wordsSql += ' AND user_id = ?';
+      wordsParams.push(userId);
+    }
+
+    const rows = db.prepare(wordsSql).all(...wordsParams) as { text: string; language: string; level: number; created_at: string; updated_at: string }[];
 
     const words = rows.map(row => {
-      // Fetch definitions for this word
-      const defs = db.prepare(
-        'SELECT definition FROM word_definitions WHERE word_text = ? AND language = ?'
-      ).all(row.text, language) as { definition: string }[];
+      let defSql = 'SELECT definition FROM word_definitions WHERE word_text = ? AND language = ?';
+      const defParams: any[] = [row.text, language];
+      if (userId) {
+        defSql += ' AND user_id = ?';
+        defParams.push(userId);
+      }
+      const defs = db.prepare(defSql).all(...defParams) as { definition: string }[];
 
       return {
         text: row.text,
@@ -160,10 +183,6 @@ router.get('/words/:language', (req: Request, res: Response) => {
   }
 });
 
-/**
- * PUT /api/words/:word/status — Update word status
- * Body: { language, level }
- */
 router.put('/words/:word/status', (req: Request, res: Response) => {
   try {
     const word = decodeURIComponent(req.params.word as string);
@@ -177,17 +196,13 @@ router.put('/words/:word/status', (req: Request, res: Response) => {
       return res.status(400).json({ error: '等级无效，必须为 1-5 (level)' });
     }
 
-    const result = updateWordStatus(word, language as TargetLanguage, level as WordLevel);
+    const result = updateWordStatus(word, language as TargetLanguage, level as WordLevel, req.user?.id);
     return res.json(result);
   } catch (error: any) {
     return res.status(500).json({ error: '更新词汇状态失败: ' + (error.message || '未知错误') });
   }
 });
 
-/**
- * POST /api/words/:word/definition — Add definition
- * Body: { language, definition }
- */
 router.post('/words/:word/definition', (req: Request, res: Response) => {
   try {
     const word = decodeURIComponent(req.params.word as string);
@@ -201,17 +216,13 @@ router.post('/words/:word/definition', (req: Request, res: Response) => {
       return res.status(400).json({ error: '缺少释义 (definition)' });
     }
 
-    addDefinition(word, language as TargetLanguage, definition);
+    addDefinition(word, language as TargetLanguage, definition, req.user?.id);
     return res.status(201).json({ success: true });
   } catch (error: any) {
     return res.status(500).json({ error: '添加释义失败: ' + (error.message || '未知错误') });
   }
 });
 
-/**
- * POST /api/phrases — Create phrase
- * Body: { lessonId, startPosition, endPosition, language }
- */
 router.post('/phrases', (req: Request, res: Response) => {
   try {
     const { lessonId, startPosition, endPosition, language } = req.body;
@@ -220,7 +231,7 @@ router.post('/phrases', (req: Request, res: Response) => {
       return res.status(400).json({ error: '缺少必要参数: lessonId, startPosition, endPosition, language' });
     }
 
-    const phrase = createPhrase(lessonId, startPosition, endPosition, language as TargetLanguage);
+    const phrase = createPhrase(lessonId, startPosition, endPosition, language as TargetLanguage, req.user?.id);
     return res.status(201).json(phrase);
   } catch (error: any) {
     if (error.message?.includes('No tokens found')) {
@@ -230,23 +241,16 @@ router.post('/phrases', (req: Request, res: Response) => {
   }
 });
 
-/**
- * GET /api/phrases/:lessonId — Get all phrases for a lesson
- */
 router.get('/phrases/:lessonId', (req: Request, res: Response) => {
   try {
     const lessonId = req.params.lessonId as string;
-    const phrases = getPhrasesByLesson(lessonId);
+    const phrases = getPhrasesByLesson(lessonId, req.user?.id);
     return res.json(phrases);
   } catch (error: any) {
     return res.status(500).json({ error: '获取词组失败: ' + (error.message || '未知错误') });
   }
 });
 
-/**
- * POST /api/phrases/scan — AI-powered phrase detection + proper noun identification
- * Body: { tokens: string[], language: string }
- */
 router.post('/phrases/scan', async (req: Request, res: Response) => {
   try {
     const { tokens, language } = req.body;
@@ -263,13 +267,10 @@ router.post('/phrases/scan', async (req: Request, res: Response) => {
   }
 });
 
-/**
- * DELETE /api/phrases/:phraseId — Delete a phrase
- */
 router.delete('/phrases/:phraseId', (req: Request, res: Response) => {
   try {
     const phraseId = req.params.phraseId as string;
-    deletePhrase(phraseId);
+    deletePhrase(phraseId, req.user?.id);
     return res.json({ success: true });
   } catch (error: any) {
     if (error.message?.includes('not found')) {
@@ -279,10 +280,6 @@ router.delete('/phrases/:phraseId', (req: Request, res: Response) => {
   }
 });
 
-/**
- * PUT /api/words/:word/known — Mark word as known (Level 4)
- * Body: { language }
- */
 router.put('/words/:word/known', (req: Request, res: Response) => {
   try {
     const word = decodeURIComponent(req.params.word as string);
@@ -292,12 +289,13 @@ router.put('/words/:word/known', (req: Request, res: Response) => {
       return res.status(400).json({ error: '缺少语言参数 (language)' });
     }
 
-    const result = markAsKnown(word, language as TargetLanguage);
+    const result = markAsKnown(word, language as TargetLanguage, req.user?.id);
     return res.json(result);
   } catch (error: any) {
     return res.status(500).json({ error: '标记已知失败: ' + (error.message || '未知错误') });
   }
 });
+
 
 /**
  * GET /api/dictionary/:language/:word — Lookup word in external dictionaries

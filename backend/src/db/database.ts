@@ -223,7 +223,8 @@ function runMigration(database: Database.Database, dbPath: string): void {
 
   // Per-user uniqueness + lookup indexes (created only after user_id exists).
   database.exec(`
-    CREATE UNIQUE INDEX IF NOT EXISTS idx_words_unique ON words(user_id, text, language);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_words_unique ON words(COALESCE(user_id, ''), text, language);
+
     CREATE INDEX IF NOT EXISTS idx_lessons_user ON lessons(user_id);
     CREATE INDEX IF NOT EXISTS idx_word_definitions_user ON word_definitions(user_id, word_text, language);
     CREATE INDEX IF NOT EXISTS idx_word_contexts_user ON word_contexts(user_id, word_text, language);

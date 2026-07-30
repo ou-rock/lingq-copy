@@ -17,11 +17,19 @@ export function createPhrase(
   lessonId: string,
   startPosition: number,
   endPosition: number,
-  language: TargetLanguage
+  language: TargetLanguage,
+  userId?: string
 ): Phrase {
   const db = getDatabase();
 
-  // Fetch tokens between startPosition and endPosition for the given lesson
+  if (userId) {
+    const lesson = db.prepare('SELECT id FROM lessons WHERE id = ? AND user_id = ?').get(lessonId, userId);
+    if (!lesson) {
+      throw new Error(`Lesson not found: ${lessonId}`);
+    }
+  }
+
+
   const tokens = db
     .prepare(
       `SELECT text FROM lesson_tokens
@@ -36,21 +44,18 @@ export function createPhrase(
     );
   }
 
-  // Concatenate token texts to form the phrase text.
-  // Space-separated languages (German, Italian, Korean) join with a space;
-  // character-based languages (Cantonese/Chinese, Japanese) join without separator.
   const usesSpaces = language === 'german' || language === 'italian' || language === 'korean';
   const separator = usesSpaces ? ' ' : '';
   const phraseText = tokens.map((t) => t.text).join(separator);
 
-  // Saving the same span twice is a no-op rather than an error: the user may
-  // re-accept a scanned phrase, and a unique index guards the table.
-  const existing = db
-    .prepare(
-      `SELECT id, level FROM phrases
-       WHERE lesson_id = ? AND text = ? AND start_position = ? AND end_position = ?`
-    )
-    .get(lessonId, phraseText, startPosition, endPosition) as
+  let checkSql = `SELECT id, level FROM phrases WHERE lesson_id = ? AND text = ? AND start_position = ? AND end_position = ?`;
+  const checkParams: any[] = [lessonId, phraseText, startPosition, endPosition];
+  if (userId) {
+    checkSql += ' AND user_id = ?';
+    checkParams.push(userId);
+  }
+
+  const existing = db.prepare(checkSql).get(...checkParams) as
     | { id: string; level: number }
     | undefined;
 
@@ -69,10 +74,10 @@ export function createPhrase(
   const id = uuidv4();
 
   db.prepare(
-    `INSERT INTO phrases (id, text, language, lesson_id, start_position, end_position, level)
-     VALUES (?, ?, ?, ?, ?, ?, ?)
+    `INSERT INTO phrases (id, user_id, text, language, lesson_id, start_position, end_position, level)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(lesson_id, text, start_position, end_position) DO NOTHING`
-  ).run(id, phraseText, language, lessonId, startPosition, endPosition, 1);
+  ).run(id, userId || null, phraseText, language, lessonId, startPosition, endPosition, 1);
 
   return {
     id,
@@ -85,18 +90,17 @@ export function createPhrase(
   };
 }
 
-/**
- * Get all phrases for a given lesson.
- */
-export function getPhrasesByLesson(lessonId: string): Phrase[] {
+export function getPhrasesByLesson(lessonId: string, userId?: string): Phrase[] {
   const db = getDatabase();
 
-  const rows = db
-    .prepare(
-      `SELECT id, text, language, lesson_id, start_position, end_position, level
-       FROM phrases WHERE lesson_id = ?`
-    )
-    .all(lessonId) as {
+  let query = `SELECT id, text, language, lesson_id, start_position, end_position, level FROM phrases WHERE lesson_id = ?`;
+  const params: any[] = [lessonId];
+  if (userId) {
+    query += ' AND user_id = ?';
+    params.push(userId);
+  }
+
+  const rows = db.prepare(query).all(...params) as {
     id: string;
     text: string;
     language: string;
@@ -117,26 +121,30 @@ export function getPhrasesByLesson(lessonId: string): Phrase[] {
   }));
 }
 
-/**
- * Update the mastery level of a phrase.
- */
-export function updatePhraseLevel(phraseId: string, level: WordLevel): Phrase {
+export function updatePhraseLevel(phraseId: string, level: WordLevel, userId?: string): Phrase {
   const db = getDatabase();
 
-  const result = db
-    .prepare(`UPDATE phrases SET level = ? WHERE id = ?`)
-    .run(level, phraseId);
+  let updateSql = `UPDATE phrases SET level = ? WHERE id = ?`;
+  const updateParams: any[] = [level, phraseId];
+  if (userId) {
+    updateSql += ' AND user_id = ?';
+    updateParams.push(userId);
+  }
+
+  const result = db.prepare(updateSql).run(...updateParams);
 
   if (result.changes === 0) {
     throw new Error(`Phrase not found: ${phraseId}`);
   }
 
-  const row = db
-    .prepare(
-      `SELECT id, text, language, lesson_id, start_position, end_position, level
-       FROM phrases WHERE id = ?`
-    )
-    .get(phraseId) as {
+  let getSql = `SELECT id, text, language, lesson_id, start_position, end_position, level FROM phrases WHERE id = ?`;
+  const getParams: any[] = [phraseId];
+  if (userId) {
+    getSql += ' AND user_id = ?';
+    getParams.push(userId);
+  }
+
+  const row = db.prepare(getSql).get(...getParams) as {
     id: string;
     text: string;
     language: string;
@@ -157,15 +165,20 @@ export function updatePhraseLevel(phraseId: string, level: WordLevel): Phrase {
   };
 }
 
-/**
- * Delete a phrase by id.
- */
-export function deletePhrase(phraseId: string): void {
+export function deletePhrase(phraseId: string, userId?: string): void {
   const db = getDatabase();
 
-  const result = db.prepare(`DELETE FROM phrases WHERE id = ?`).run(phraseId);
+  let deleteSql = `DELETE FROM phrases WHERE id = ?`;
+  const deleteParams: any[] = [phraseId];
+  if (userId) {
+    deleteSql += ' AND user_id = ?';
+    deleteParams.push(userId);
+  }
+
+  const result = db.prepare(deleteSql).run(...deleteParams);
 
   if (result.changes === 0) {
     throw new Error(`Phrase not found: ${phraseId}`);
   }
 }
+

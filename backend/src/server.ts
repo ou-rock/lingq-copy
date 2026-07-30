@@ -12,6 +12,8 @@ import statisticsRouter from './routes/statistics';
 import settingsRouter from './routes/settings';
 import readingAidsRouter from './routes/reading-aids';
 import ttsRouter from './routes/tts';
+import authRouter from './routes/auth';
+import { attachUserContext } from './middleware/auth';
 
 const app = express();
 
@@ -27,6 +29,7 @@ app.use((_req, res, next) => {
   next();
 });
 app.use(express.json({ limit: '1mb' }));
+app.use(attachUserContext);
 
 // Health check
 app.get('/health', (_req, res) => {
@@ -34,6 +37,7 @@ app.get('/health', (_req, res) => {
 });
 
 // API Routes
+app.use('/api/auth', authRouter);
 app.use('/api/lessons', lessonsRouter);
 app.use('/api', vocabularyRouter);
 app.use('/api/review', reviewRouter);

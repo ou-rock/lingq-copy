@@ -30,7 +30,7 @@ router.get('/immersion/:language/definition', async (req: Request, res: Response
       return res.status(400).json({ error: '缺少词汇 (word)', message: '缺少词汇 (word)' });
     }
 
-    const definition = await getOrCreateImmersionDefinition(word, language);
+    const definition = await getOrCreateImmersionDefinition(word, language, req.user?.id);
     return res.json({ word, language, definition });
   } catch (error: any) {
     const msg = '获取沉浸式释义失败: ' + (error.message || '未知错误');
@@ -38,14 +38,11 @@ router.get('/immersion/:language/definition', async (req: Request, res: Response
   }
 });
 
-/**
- * GET /api/settings/immersion/:language — Get immersion settings
- */
 router.get('/immersion/:language', (req: Request, res: Response) => {
   try {
     const language = req.params.language as TargetLanguage;
-    const settings = getImmersionSettings(language);
-    const eligibility = checkImmersionEligibility(language);
+    const settings = getImmersionSettings(language, req.user?.id);
+    const eligibility = checkImmersionEligibility(language, req.user?.id);
 
     return res.json({ ...settings, ...eligibility });
   } catch (error: any) {
@@ -53,10 +50,6 @@ router.get('/immersion/:language', (req: Request, res: Response) => {
   }
 });
 
-/**
- * PUT /api/settings/immersion/:language — Update immersion settings
- * Body: { enabled, threshold }
- */
 router.put('/immersion/:language', (req: Request, res: Response) => {
   try {
     const language = req.params.language as TargetLanguage;
@@ -70,15 +63,16 @@ router.put('/immersion/:language', (req: Request, res: Response) => {
       return res.status(400).json({ error: '阈值无效，必须为 0-100 的数字 (threshold)' });
     }
 
-    const result = setImmersionSettings(language, enabled, threshold);
+    const result = setImmersionSettings(language, enabled, threshold, req.user?.id);
     if (!result.success) {
       return res.status(400).json({ error: result.error, gap: result.gap });
     }
-    const settings = getImmersionSettings(language);
+    const settings = getImmersionSettings(language, req.user?.id);
     return res.json(settings);
   } catch (error: any) {
     return res.status(500).json({ error: '更新沉浸模式设置失败: ' + (error.message || '未知错误') });
   }
 });
+
 
 export default router;

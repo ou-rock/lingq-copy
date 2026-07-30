@@ -10,27 +10,33 @@ import { TargetLanguage, LessonProgress, VocabDistribution } from '../types';
  * Get the count of known words (Level 4) for a given language.
  * Returns 0 if no words exist for the language.
  */
-export function getKnownWordsCount(language: TargetLanguage): number {
+export function getKnownWordsCount(language: TargetLanguage, userId?: string): number {
   const db = getDatabase();
-  const row = db.prepare(
-    'SELECT COUNT(*) as count FROM words WHERE language = ? AND level = 4'
-  ).get(language) as { count: number };
+  let query = 'SELECT COUNT(*) as count FROM words WHERE language = ? AND level = 4';
+  const params: any[] = [language];
 
+  if (userId) {
+    query += ' AND user_id = ?';
+    params.push(userId);
+  }
+
+  const row = db.prepare(query).get(...params) as { count: number };
   return row.count;
 }
 
-/**
- * Get lesson progress: percentage of known words (Level 4) out of total unique words in the lesson.
- * Returns progress with totalWords, knownWords, and progress percentage.
- * If a lesson has no tokens, totalWords is 0 and progress is 0.
- */
-export function getLessonProgress(lessonId: string): LessonProgress {
+export function getLessonProgress(lessonId: string, userId?: string): LessonProgress {
   const db = getDatabase();
 
-  // Get lesson metadata
-  const lesson = db.prepare(
-    'SELECT id, title, language FROM lessons WHERE id = ?'
-  ).get(lessonId) as { id: string; title: string; language: string } | undefined;
+  let lessonQuery = 'SELECT id, title, language FROM lessons WHERE id = ?';
+  const lessonParams: any[] = [lessonId];
+  if (userId) {
+    lessonQuery += ' AND user_id = ?';
+    lessonParams.push(userId);
+  }
+
+  const lesson = db.prepare(lessonQuery).get(...lessonParams) as
+    | { id: string; title: string; language: string }
+    | undefined;
 
   if (!lesson) {
     return {
@@ -43,7 +49,6 @@ export function getLessonProgress(lessonId: string): LessonProgress {
     };
   }
 
-  // Count total unique words in the lesson
   const totalRow = db.prepare(
     'SELECT COUNT(DISTINCT text) as count FROM lesson_tokens WHERE lesson_id = ?'
   ).get(lessonId) as { count: number };
@@ -61,13 +66,19 @@ export function getLessonProgress(lessonId: string): LessonProgress {
     };
   }
 
-  // Count unique words in the lesson that are at Level 4 (known)
-  const knownRow = db.prepare(`
+  let knownSql = `
     SELECT COUNT(DISTINCT lt.text) as count
     FROM lesson_tokens lt
     JOIN words w ON lt.text = w.text AND w.language = ?
     WHERE lt.lesson_id = ? AND w.level = 4
-  `).get(lesson.language, lessonId) as { count: number };
+  `;
+  const knownParams: any[] = [lesson.language, lessonId];
+  if (userId) {
+    knownSql += ' AND w.user_id = ?';
+    knownParams.push(userId);
+  }
+
+  const knownRow = db.prepare(knownSql).get(...knownParams) as { count: number };
 
   const knownWords = knownRow.count;
   const progress = (knownWords / totalWords) * 100;
@@ -82,17 +93,23 @@ export function getLessonProgress(lessonId: string): LessonProgress {
   };
 }
 
-/**
- * Get vocabulary distribution across levels for a given language.
- * Returns counts of words at each level (1, 2, 3, 4) and the total.
- * Returns all zeros if no words exist for the language.
- */
-export function getVocabularyDistribution(language: TargetLanguage): VocabDistribution {
+export function getVocabularyDistribution(
+  language: TargetLanguage,
+  userId?: string
+): VocabDistribution {
   const db = getDatabase();
 
-  const rows = db.prepare(
-    'SELECT level, COUNT(*) as count FROM words WHERE language = ? GROUP BY level'
-  ).all(language) as { level: number; count: number }[];
+  let query = 'SELECT level, COUNT(*) as count FROM words WHERE language = ?';
+  const params: any[] = [language];
+
+  if (userId) {
+    query += ' AND user_id = ?';
+    params.push(userId);
+  }
+
+  query += ' GROUP BY level';
+
+  const rows = db.prepare(query).all(...params) as { level: number; count: number }[];
 
   const distribution: VocabDistribution = {
     level1: 0,
@@ -119,7 +136,9 @@ export function getVocabularyDistribution(language: TargetLanguage): VocabDistri
     }
   }
 
-  distribution.total = distribution.level1 + distribution.level2 + distribution.level3 + distribution.level4;
+  distribution.total =
+    distribution.level1 + distribution.level2 + distribution.level3 + distribution.level4;
 
   return distribution;
 }
+

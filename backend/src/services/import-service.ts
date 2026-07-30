@@ -143,45 +143,20 @@ export async function importFile(
   file: Buffer,
   format: FileFormat,
   language: TargetLanguage,
-  title?: string
+  title?: string,
+  userId?: string
 ): Promise<Lesson> {
   // Step 1: Validate format
   validateFormat(format);
 
-  // Step 2: Parse file content based on format
-  let text: string;
-
-  switch (format) {
-    case 'srt': {
-      const content = file.toString('utf-8');
-      const entries = srtParser.parse(content);
-      text = entries.map((e) => e.text).join('\n');
-      break;
-    }
-    case 'ass': {
-      const content = file.toString('utf-8');
-      const entries = assParser.parse(content);
-      text = entries.map((e) => e.text).join('\n');
-      break;
-    }
-    case 'txt': {
-      text = file.toString('utf-8');
-      break;
-    }
-    case 'epub': {
-      text = await parseEpub(file);
-      break;
-    }
-  }
+  let text: string = await extractText(file, format);
 
   // Validate that content is not empty after parsing
   if (!text || text.trim().length === 0) {
     throw new Error('文件内容为空，无法创建课程');
   }
 
-  // Step 3-7: Create lesson(s). Long files split into parts so each one stays
-  // small enough to be AI-simplified in full.
-  const lessons = createLessons(text, language, title);
+  const lessons = createLessons(text, language, title, userId);
   return lessons[0];
 }
 
@@ -193,11 +168,12 @@ export async function importFileParts(
   file: Buffer,
   format: FileFormat,
   language: TargetLanguage,
-  title?: string
+  title?: string,
+  userId?: string
 ): Promise<Lesson[]> {
   validateFormat(format);
   const text = await extractText(file, format);
-  return createLessons(text, language, title);
+  return createLessons(text, language, title, userId);
 }
 
 /** Parse a file buffer into plain text according to its format. */
@@ -231,38 +207,33 @@ async function extractText(file: Buffer, format: FileFormat): Promise<string> {
 
 /**
  * Import pasted text as a new lesson.
- * Orchestration flow:
- * 1. Validate text is not empty
- * 2. Tokenize text
- * 3. Save lesson to DB
- * 4. Save tokens to lesson_tokens table
- * 5. Initialize word statuses (Level 1 for new words)
- * 6. Return the created Lesson
  */
 export function importText(
   text: string,
   language: TargetLanguage,
-  title?: string
+  title?: string,
+  userId?: string
 ): Lesson {
-  // Validate that text is not empty
   if (!text || text.trim().length === 0) {
     throw new Error('文件内容为空，无法创建课程');
   }
 
-  return createLessons(text, language, title)[0];
+  return createLessons(text, language, title, userId)[0];
 }
 
 /** Import pasted text, returning every lesson created (split if long). */
 export function importTextParts(
   text: string,
   language: TargetLanguage,
-  title?: string
+  title?: string,
+  userId?: string
 ): Lesson[] {
   if (!text || text.trim().length === 0) {
     throw new Error('文件内容为空，无法创建课程');
   }
-  return createLessons(text, language, title);
+  return createLessons(text, language, title, userId);
 }
+
 
 /**
  * Create one lesson per chunk of the text.
@@ -275,12 +246,13 @@ export function importTextParts(
 export function createLessons(
   text: string,
   language: TargetLanguage,
-  title?: string
+  title?: string,
+  userId?: string
 ): Lesson[] {
   const chunks = splitTextIntoChunks(text);
 
   if (chunks.length <= 1) {
-    return [createLesson(chunks[0] ?? text, language, title)];
+    return [createLesson(chunks[0] ?? text, language, title, userId)];
   }
 
   const baseTitle = title || text.trim().slice(0, 20);
@@ -290,7 +262,7 @@ export function createLessons(
 
   return chunks.map((chunk, i) => {
     const partTitle = `${baseTitle} (${i + 1}/${chunks.length})`;
-    const lesson = createLesson(chunk, language, partTitle);
+    const lesson = createLesson(chunk, language, partTitle, userId);
     console.log(`[Import]   第 ${i + 1}/${chunks.length} 篇 ${chunk.length} 字符 → ${lesson.id}`);
     return lesson;
   });
@@ -314,7 +286,8 @@ function validateFormat(format: string): asserts format is FileFormat {
 export function createLesson(
   text: string,
   language: TargetLanguage,
-  title?: string
+  title?: string,
+  userId?: string
 ): Lesson {
   const db = getDatabase();
   const id = uuidv4();
@@ -326,8 +299,8 @@ export function createLesson(
 
   // Step 4: Save lesson to DB
   db.prepare(
-    'INSERT INTO lessons (id, title, language, content, imported_at) VALUES (?, ?, ?, ?, ?)'
-  ).run(id, lessonTitle, language, text, now);
+    'INSERT INTO lessons (id, user_id, title, language, content, imported_at) VALUES (?, ?, ?, ?, ?, ?)'
+  ).run(id, userId || null, lessonTitle, language, text, now);
 
   // Step 5: Save tokens to lesson_tokens table
   const insertToken = db.prepare(
@@ -357,21 +330,25 @@ export function createLesson(
       .map((t) => t.text)
       .filter((w) => !isPunctuationOnly(w))
   );
+
+  const u = userId || null;
+  const checkWord = db.prepare('SELECT id FROM words WHERE text = ? AND language = ? AND COALESCE(user_id, \'\') = COALESCE(?, \'\')');
   const insertWord = db.prepare(`
-    INSERT INTO words (text, language, level, created_at, updated_at)
-    VALUES (?, ?, 1, ?, ?)
-    ON CONFLICT(text, language) DO NOTHING
+    INSERT INTO words (user_id, text, language, level, created_at, updated_at)
+    VALUES (?, ?, ?, 1, ?, ?)
   `);
 
   const insertManyWords = db.transaction((words: string[]) => {
     for (const word of words) {
-      insertWord.run(word, language, now, now);
+      if (!checkWord.get(word, language, u)) {
+        insertWord.run(u, word, language, now, now);
+      }
     }
   });
 
+
   insertManyWords([...uniqueWords]);
 
-  // Step 7: Return the created Lesson
   return {
     id,
     title: lessonTitle,
@@ -379,4 +356,6 @@ export function createLesson(
     content: text,
     importedAt: now,
   };
+
 }
+

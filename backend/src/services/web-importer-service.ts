@@ -478,10 +478,12 @@ export function resolveTitle(
 export async function importFromUrl(
   url: string,
   language: TargetLanguage,
-  title?: string
+  title?: string,
+  userId?: string
 ): Promise<Lesson> {
   const { html } = await fetchWebpage(url);
   const { text, title: readabilityTitle } = extractContent(html);
   const resolvedTitle = resolveTitle(readabilityTitle, html, text, title);
-  return createLesson(text, language, resolvedTitle);
+  return createLesson(text, language, resolvedTitle, userId);
 }
+

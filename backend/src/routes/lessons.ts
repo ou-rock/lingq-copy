@@ -150,7 +150,7 @@ router.post('/import-url', async (req: Request, res: Response) => {
     const language = validateLanguage(req.body?.language);
     const title = validateTitle(req.body?.title);
 
-    const lesson = await importFromUrl(url, language, title);
+    const lesson = await importFromUrl(url, language, title, req.user?.id);
     return res.status(201).json(lesson);
   } catch (error: any) {
     return res.status(400).json({ error: error.message || '导入失败' });
@@ -169,6 +169,7 @@ router.post('/', receiveSingleFile, async (req: Request, res: Response) => {
     const language = validateLanguage(req.body?.language);
     const title = validateTitle(req.body?.title);
     const text = readStringField(req.body?.text);
+    const userId = req.user?.id;
 
     // File upload mode
     if (req.file) {
@@ -177,7 +178,8 @@ router.post('/', receiveSingleFile, async (req: Request, res: Response) => {
         req.file.buffer,
         format,
         language,
-        title
+        title,
+        userId
       );
       // Long imports are split into parts. The first lesson is returned as
       // before for compatibility, with the split reported alongside it.
@@ -189,7 +191,7 @@ router.post('/', receiveSingleFile, async (req: Request, res: Response) => {
       if (format !== 'txt') {
         return res.status(400).json({ error: '粘贴文本仅支持 txt 格式' });
       }
-      const lessons = importTextParts(text, language, title);
+      const lessons = importTextParts(text, language, title, userId);
       return res.status(201).json({ ...lessons[0], partCount: lessons.length });
     }
 
@@ -210,29 +212,22 @@ router.post('/', receiveSingleFile, async (req: Request, res: Response) => {
   }
 });
 
-/**
- * GET /api/lessons — List lessons
- * Query params: language (optional), sort (optional: date|progress)
- */
 router.get('/', (req: Request, res: Response) => {
   try {
     const language = req.query.language as TargetLanguage | undefined;
     const sort = req.query.sort as 'date' | 'progress' | undefined;
 
-    const lessons = listLessons(language, sort);
+    const lessons = listLessons(language, sort, req.user?.id);
     return res.json(lessons);
   } catch (error: any) {
     return res.status(500).json({ error: '获取课程列表失败: ' + (error.message || '未知错误') });
   }
 });
 
-/**
- * GET /api/lessons/:id — Get single lesson with tokens for reader
- */
 router.get('/:id', (req: Request, res: Response) => {
   try {
     const id = req.params.id as string;
-    const lesson = getLessonWithTokens(id);
+    const lesson = getLessonWithTokens(id, req.user?.id);
     if (!lesson) {
       return res.status(404).json({ error: '课程未找到' });
     }
@@ -242,16 +237,10 @@ router.get('/:id', (req: Request, res: Response) => {
   }
 });
 
-/**
- * POST /api/lessons/:id/simplify — 认知极简: AI-rewrite a lesson at the
- * learner's level and save the result as a NEW lesson. The original is kept.
- * Returns the created lesson plus rewrite metadata.
- */
 router.post('/:id/simplify', async (req: Request, res: Response) => {
   try {
     const id = req.params.id as string;
-    const result = await simplifyLesson(id);
-    // 200 when an existing version was reused, 201 when one was created.
+    const result = await simplifyLesson(id, req.user?.id);
     return res.status(result.reused ? 200 : 201).json({
       ...result.lesson,
       knownWordCount: result.knownWordCount,
@@ -263,8 +252,6 @@ router.post('/:id/simplify', async (req: Request, res: Response) => {
   } catch (error: any) {
     const status = error?.status || 500;
     const message = error?.message || '未知错误';
-    // Both keys: routes here use `error`, while the frontend api client reads
-    // `message`. Sending both keeps the real reason visible to the user.
     return res.status(status).json({
       error: status === 500 ? 'AI 改写失败: ' + message : message,
       message: status === 500 ? 'AI 改写失败: ' + message : message,
@@ -272,13 +259,10 @@ router.post('/:id/simplify', async (req: Request, res: Response) => {
   }
 });
 
-/**
- * DELETE /api/lessons/:id — Delete a lesson
- */
 router.delete('/:id', (req: Request, res: Response) => {
   try {
     const id = req.params.id as string;
-    const deleted = deleteLesson(id);
+    const deleted = deleteLesson(id, req.user?.id);
     if (!deleted) {
       return res.status(404).json({ error: '课程未找到' });
     }

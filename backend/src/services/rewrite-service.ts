@@ -163,11 +163,20 @@ Output rules:
  *
  * Longer words first — those carry the most meaning, and the list gets truncated.
  */
-export function getKnownWords(language: TargetLanguage, limit = MAX_KNOWN_WORDS): string[] {
+export function getKnownWords(
+  language: TargetLanguage,
+  limit = MAX_KNOWN_WORDS,
+  userId?: string
+): string[] {
   const db = getDatabase();
-  const rows = db.prepare(
-    'SELECT text FROM words WHERE language = ? AND level >= 3'
-  ).all(language) as { text: string }[];
+  let query = 'SELECT text FROM words WHERE language = ? AND level >= 3';
+  const params: any[] = [language];
+  if (userId) {
+    query += ' AND user_id = ?';
+    params.push(userId);
+  }
+
+  const rows = db.prepare(query).all(...params) as { text: string }[];
 
   return rows
     .map((r) => r.text)
@@ -187,10 +196,6 @@ export function cleanRewriteOutput(raw: string): string {
   // Model echoing the tags back
   text = text.replace(/<\/?article>/g, '').replace(/<\/?known>/g, '');
 
-  // Drop a leading meta line ("Here is the rewritten text:", "改写后：" …).
-  // Kept deliberately narrow: the line must be short, end in a colon, and
-  // contain no sentence punctuation. Real prose can also end in a colon, and a
-  // clause-heavy sentence would otherwise be mistaken for a header and deleted.
   const lines = text.split('\n');
   if (lines.length > 1) {
     const first = lines[0].trim();
@@ -201,25 +206,15 @@ export function cleanRewriteOutput(raw: string): string {
     }
   }
 
-  // Collapse 3+ blank lines to a paragraph break
   return text.replace(/\n{3,}/g, '\n\n').trim();
 }
 
-/**
- * Send the rewrite request through the shared LLM client, which fails over from
- * DeepSeek to Volcengine Ark automatically.
- *
- * Rewriting a whole article is reasoning-heavy, so it uses the pro tier.
- */
 async function callModel(system: string, user: string) {
   return chat({
     system,
     user,
     tier: 'pro',
-    // Rewriting is roughly length-preserving, so allow room for the whole article.
     maxTokens: 4000,
-    // Slightly above the extraction tasks: rewriting needs some freedom to
-    // rephrase, but not enough to start inventing content.
     temperature: 0.3,
     timeoutMs: REQUEST_TIMEOUT,
     label: 'Rewrite',
@@ -228,33 +223,28 @@ async function callModel(system: string, user: string) {
 
 export interface RewriteResult {
   lesson: Lesson;
-  /** How many known words were offered to the model — useful for the UI. */
   knownWordCount: number;
-  /** True when the source was truncated to stay within the request budget. */
   truncated: boolean;
-  /** True when an existing simplified version was returned instead of a new call. */
   reused: boolean;
-  /** Output/input character ratio; low values mean the model summarized. */
   outputRatio: number;
-  /** Null when reused, since no API call was made. */
   usage: { promptTokens: number; completionTokens: number; totalTokens: number; cachedTokens: number } | null;
 }
 
-/**
- * Find an existing simplified version of a lesson, if one was already made.
- *
- * Titles are the link: a simplified lesson is always "<原标题>（认知极简版）".
- * Checking this before calling the API is what keeps a second click from
- * spending quota and creating a duplicate lesson.
- */
 export function findExistingSimplified(
   title: string,
-  language: TargetLanguage
+  language: TargetLanguage,
+  userId?: string
 ): Lesson | null {
   const db = getDatabase();
-  const row = db.prepare(
-    'SELECT id, title, language, content, imported_at FROM lessons WHERE title = ? AND language = ? ORDER BY imported_at DESC LIMIT 1'
-  ).get(`${title}${TITLE_SUFFIX}`, language) as
+  let query = 'SELECT id, title, language, content, imported_at FROM lessons WHERE title = ? AND language = ?';
+  const params: any[] = [`${title}${TITLE_SUFFIX}`, language];
+  if (userId) {
+    query += ' AND user_id = ?';
+    params.push(userId);
+  }
+  query += ' ORDER BY imported_at DESC LIMIT 1';
+
+  const row = db.prepare(query).get(...params) as
     | { id: string; title: string; language: string; content: string; imported_at: string }
     | undefined;
 
@@ -268,12 +258,8 @@ export function findExistingSimplified(
   };
 }
 
-/**
- * Rewrite a lesson at the learner's level and save it as a new lesson.
- * The original is left untouched so the two can be compared.
- */
-export async function simplifyLesson(lessonId: string): Promise<RewriteResult> {
-  const lesson = getLessonWithTokens(lessonId);
+export async function simplifyLesson(lessonId: string, userId?: string): Promise<RewriteResult> {
+  const lesson = getLessonWithTokens(lessonId, userId);
   if (!lesson) {
     throw Object.assign(new Error('课程未找到'), { status: 404 });
   }
@@ -283,8 +269,6 @@ export async function simplifyLesson(lessonId: string): Promise<RewriteResult> {
     throw Object.assign(new Error('课程内容为空，无法改写'), { status: 400 });
   }
 
-  // Guard against re-simplifying an already simplified lesson, which would
-  // compound rewrites and drift further from the original meaning each time.
   if (lesson.title.includes(TITLE_SUFFIX)) {
     throw Object.assign(
       new Error('这已经是认知极简版课程，无需再次改写'),
@@ -292,16 +276,14 @@ export async function simplifyLesson(lessonId: string): Promise<RewriteResult> {
     );
   }
 
-  // Already simplified once? Hand back the existing version rather than
-  // spending quota again and littering the list with duplicates.
-  const existing = findExistingSimplified(lesson.title, lesson.language);
+  const existing = findExistingSimplified(lesson.title, lesson.language, userId);
   if (existing) {
     console.log(
       `[Rewrite] ⏭  「${lesson.title}」已有极简版（${existing.id}，${existing.content.length} 字符），跳过 AI 调用`
     );
     return {
       lesson: existing,
-      knownWordCount: getKnownWords(lesson.language).length,
+      knownWordCount: getKnownWords(lesson.language, MAX_KNOWN_WORDS, userId).length,
       truncated: false,
       reused: true,
       outputRatio: existing.content.length / source.length,
@@ -312,7 +294,7 @@ export async function simplifyLesson(lessonId: string): Promise<RewriteResult> {
   const truncated = source.length > MAX_INPUT_CHARS;
   const content = truncated ? source.slice(0, MAX_INPUT_CHARS) : source;
 
-  const knownWords = getKnownWords(lesson.language);
+  const knownWords = getKnownWords(lesson.language, MAX_KNOWN_WORDS, userId);
   const prompt = PROMPTS[lesson.language] || FALLBACK_PROMPT;
 
   console.log(
@@ -347,8 +329,6 @@ export async function simplifyLesson(lessonId: string): Promise<RewriteResult> {
   console.log(`[Rewrite]    改写结果预览：${JSON.stringify(rewritten.slice(0, 120))}`);
 
   if (outputRatio < SUSPICIOUS_OUTPUT_RATIO) {
-    // Not an error — the text legitimately gets shorter — but this much loss
-    // means the model summarized rather than rewrote, so make it visible.
     console.warn(
       `[Rewrite] ⚠️  输出仅为输入的 ${Math.round(outputRatio * 100)}%，` +
       `低于 ${Math.round(SUSPICIOUS_OUTPUT_RATIO * 100)}% 阈值，` +
@@ -356,9 +336,7 @@ export async function simplifyLesson(lessonId: string): Promise<RewriteResult> {
     );
   }
 
-  // Save as a new lesson. importText tokenizes and registers vocabulary, so the
-  // rewritten version behaves like any other lesson from the first open.
-  const created = importText(rewritten, lesson.language, `${lesson.title}${TITLE_SUFFIX}`);
+  const created = importText(rewritten, lesson.language, `${lesson.title}${TITLE_SUFFIX}`, userId);
   console.log(`[Rewrite] 📄 已生成新课程 ${created.id}「${created.title}」`);
 
   return {
@@ -370,5 +348,6 @@ export async function simplifyLesson(lessonId: string): Promise<RewriteResult> {
     usage: call.usage,
   };
 }
+
 
 export { TITLE_SUFFIX };

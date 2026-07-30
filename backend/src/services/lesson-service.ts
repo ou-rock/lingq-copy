@@ -32,19 +32,26 @@ type SortBy = 'date' | 'progress';
  * The unit matches the statistics endpoint so the frontend can render either
  * response without rescaling.
  */
-export function listLessons(language?: TargetLanguage, sortBy?: SortBy): LessonWithProgress[] {
+export function listLessons(
+  language?: TargetLanguage,
+  sortBy?: SortBy,
+  userId?: string
+): LessonWithProgress[] {
   const db = getDatabase();
 
-  // Base query to fetch lessons
-  let query = 'SELECT id, title, language, content, imported_at FROM lessons';
-  const params: string[] = [];
+  let query = 'SELECT id, title, language, content, imported_at FROM lessons WHERE 1=1';
+  const params: any[] = [];
+
+  if (userId) {
+    query += ' AND user_id = ?';
+    params.push(userId);
+  }
 
   if (language) {
-    query += ' WHERE language = ?';
+    query += ' AND language = ?';
     params.push(language);
   }
 
-  // Always order by imported_at desc as default; progress sorting done in-memory
   query += ' ORDER BY imported_at DESC';
 
   const rows = db.prepare(query).all(...params) as {
@@ -55,9 +62,8 @@ export function listLessons(language?: TargetLanguage, sortBy?: SortBy): LessonW
     imported_at: string;
   }[];
 
-  // Calculate progress for each lesson
   const lessons: LessonWithProgress[] = rows.map((row) => {
-    const { totalWords, knownWords } = calculateLessonProgress(row.id, row.language);
+    const { totalWords, knownWords } = calculateLessonProgress(row.id, row.language, userId);
     const progress = totalWords === 0 ? 0 : (knownWords / totalWords) * 100;
 
     return {
@@ -72,24 +78,24 @@ export function listLessons(language?: TargetLanguage, sortBy?: SortBy): LessonW
     };
   });
 
-  // Sort by progress if requested
   if (sortBy === 'progress') {
     lessons.sort((a, b) => b.progress - a.progress);
   }
-  // 'date' sorting is already handled by SQL ORDER BY imported_at DESC
 
   return lessons;
 }
 
-/**
- * Get a single lesson by ID.
- * Returns null if the lesson does not exist.
- */
-export function getLesson(id: string): Lesson | null {
+export function getLesson(id: string, userId?: string): Lesson | null {
   const db = getDatabase();
-  const row = db.prepare(
-    'SELECT id, title, language, content, imported_at FROM lessons WHERE id = ?'
-  ).get(id) as {
+  let query = 'SELECT id, title, language, content, imported_at FROM lessons WHERE id = ?';
+  const params: any[] = [id];
+
+  if (userId) {
+    query += ' AND user_id = ?';
+    params.push(userId);
+  }
+
+  const row = db.prepare(query).get(...params) as {
     id: string;
     title: string;
     language: string;
@@ -110,39 +116,31 @@ export function getLesson(id: string): Lesson | null {
   };
 }
 
-/**
- * Delete a lesson by ID.
- * Removes the lesson row and its lesson_tokens (via CASCADE).
- * Does NOT delete entries from words, word_definitions, or word_contexts tables,
- * preserving all learned vocabulary data.
- *
- * Note: word_contexts has ON DELETE CASCADE for lesson_id FK, so those rows
- * will be automatically removed. However, the words and word_definitions
- * tables are NOT affected by lesson deletion.
- *
- * Returns true if a lesson was actually deleted, false if not found.
- */
-export function deleteLesson(id: string): boolean {
+export function deleteLesson(id: string, userId?: string): boolean {
   const db = getDatabase();
+  let query = 'DELETE FROM lessons WHERE id = ?';
+  const params: any[] = [id];
 
-  // The lessons table has ON DELETE CASCADE for lesson_tokens,
-  // so deleting the lesson automatically removes its tokens.
-  // words and word_definitions are preserved (no cascade from lesson deletion).
-  const result = db.prepare('DELETE FROM lessons WHERE id = ?').run(id);
+  if (userId) {
+    query += ' AND user_id = ?';
+    params.push(userId);
+  }
 
+  const result = db.prepare(query).run(...params);
   return result.changes > 0;
 }
 
-/**
- * Get a lesson with its tokenized content for the reader view.
- * Returns null if the lesson does not exist.
- */
-export function getLessonWithTokens(id: string): LessonWithTokens | null {
+export function getLessonWithTokens(id: string, userId?: string): LessonWithTokens | null {
   const db = getDatabase();
+  let query = 'SELECT id, title, language, content, imported_at FROM lessons WHERE id = ?';
+  const params: any[] = [id];
 
-  const lessonRow = db.prepare(
-    'SELECT id, title, language, content, imported_at FROM lessons WHERE id = ?'
-  ).get(id) as {
+  if (userId) {
+    query += ' AND user_id = ?';
+    params.push(userId);
+  }
+
+  const lessonRow = db.prepare(query).get(...params) as {
     id: string;
     title: string;
     language: string;
@@ -177,31 +175,37 @@ export function getLessonWithTokens(id: string): LessonWithTokens | null {
   };
 }
 
-/**
- * Calculate lesson progress: count unique words at Level 4 vs total unique words.
- * Uses lesson_tokens to find which words belong to the lesson, and
- * joins with the words table to check their levels.
- */
-function calculateLessonProgress(lessonId: string, language: string): { totalWords: number; knownWords: number } {
+function calculateLessonProgress(
+  lessonId: string,
+  language: string,
+  userId?: string
+): { totalWords: number; knownWords: number } {
   const db = getDatabase();
 
-  // Get total unique token texts in the lesson
   const totalRow = db.prepare(`
     SELECT COUNT(DISTINCT text) as total
     FROM lesson_tokens
     WHERE lesson_id = ?
   `).get(lessonId) as { total: number };
 
-  // Get count of unique tokens in the lesson that are Level 4
-  const knownRow = db.prepare(`
+  let knownSql = `
     SELECT COUNT(DISTINCT lt.text) as known
     FROM lesson_tokens lt
     JOIN words w ON lt.text = w.text AND w.language = ?
     WHERE lt.lesson_id = ? AND w.level = 4
-  `).get(language, lessonId) as { known: number };
+  `;
+  const knownParams: any[] = [language, lessonId];
+
+  if (userId) {
+    knownSql += ' AND w.user_id = ?';
+    knownParams.push(userId);
+  }
+
+  const knownRow = db.prepare(knownSql).get(...knownParams) as { known: number };
 
   return {
     totalWords: totalRow.total,
     knownWords: knownRow.known,
   };
 }
+

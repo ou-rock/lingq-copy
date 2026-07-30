@@ -22,47 +22,69 @@ export function calculateNextReviewDate(level: WordLevel, fromDate: Date = new D
  * Called when a word is promoted to Level 2 (e.g., via addDefinition).
  * Sets next_review_date = now + REVIEW_INTERVALS[level] days.
  */
-export function ensureReviewRecord(wordText: string, language: TargetLanguage, level: WordLevel): void {
+export function ensureReviewRecord(
+  wordText: string,
+  language: TargetLanguage,
+  level: WordLevel,
+  userId?: string
+): void {
   const db = getDatabase();
 
-  const existing = db.prepare(
-    'SELECT id FROM review_records WHERE word_text = ? AND language = ?'
-  ).get(wordText, language) as { id: number } | undefined;
+  let query = 'SELECT id FROM review_records WHERE word_text = ? AND language = ?';
+  const params: any[] = [wordText, language];
+  if (userId) {
+    query += ' AND user_id = ?';
+    params.push(userId);
+  }
+
+  const existing = db.prepare(query).get(...params) as { id: number } | undefined;
 
   if (!existing) {
     const nextReviewDate = calculateNextReviewDate(level);
     db.prepare(`
-      INSERT INTO review_records (word_text, language, next_review_date, consecutive_correct, consecutive_wrong, last_reviewed_at)
-      VALUES (?, ?, ?, 0, 0, NULL)
-    `).run(wordText, language, nextReviewDate);
+      INSERT INTO review_records (user_id, word_text, language, next_review_date, consecutive_correct, consecutive_wrong, last_reviewed_at)
+      VALUES (?, ?, ?, ?, 0, 0, NULL)
+    `).run(userId || null, wordText, language, nextReviewDate);
   }
 }
 
-/**
- * Get the flashcard queue for a given language.
- * Only includes Level 2 and Level 3 words that are due for review.
- */
-export function getDueCards(language: TargetLanguage): Flashcard[] {
+export function getDueCards(language: TargetLanguage, userId?: string): Flashcard[] {
   const db = getDatabase();
   const now = new Date().toISOString().replace('T', ' ').replace('Z', '').slice(0, 19);
 
-  const rows = db.prepare(`
+  let sql = `
     SELECT w.text AS word, w.language, w.level,
            COALESCE(
-             (SELECT wd.definition FROM word_definitions wd WHERE wd.word_text = w.text AND wd.language = w.language LIMIT 1),
+             (SELECT wd.definition FROM word_definitions wd WHERE wd.word_text = w.text AND wd.language = w.language ${
+               userId ? 'AND wd.user_id = ?' : ''
+             } LIMIT 1),
              ''
            ) AS definition,
            COALESCE(
-             (SELECT wc.sentence FROM word_contexts wc WHERE wc.word_text = w.text AND wc.language = w.language LIMIT 1),
+             (SELECT wc.sentence FROM word_contexts wc WHERE wc.word_text = w.text AND wc.language = w.language ${
+               userId ? 'AND wc.user_id = ?' : ''
+             } LIMIT 1),
              ''
            ) AS contextSentence,
            rr.next_review_date AS nextReviewDate
     FROM words w
-    INNER JOIN review_records rr ON rr.word_text = w.text AND rr.language = w.language
+    INNER JOIN review_records rr ON rr.word_text = w.text AND rr.language = w.language AND (rr.user_id = w.user_id OR (rr.user_id IS NULL AND w.user_id IS NULL))
     WHERE w.language = ?
       AND w.level IN (2, 3)
       AND rr.next_review_date <= ?
-  `).all(language, now) as Array<{
+  `;
+
+  const params: any[] = [];
+  if (userId) {
+    params.push(userId, userId);
+  }
+  params.push(language, now);
+  if (userId) {
+    sql += ' AND w.user_id = ?';
+    params.push(userId);
+  }
+
+  const rows = db.prepare(sql).all(...params) as Array<{
     word: string;
     language: string;
     level: number;
@@ -71,7 +93,7 @@ export function getDueCards(language: TargetLanguage): Flashcard[] {
     nextReviewDate: string;
   }>;
 
-  return rows.map(row => ({
+  return rows.map((row) => ({
     word: row.word,
     language: row.language as TargetLanguage,
     definition: row.definition,
@@ -81,29 +103,41 @@ export function getDueCards(language: TargetLanguage): Flashcard[] {
   }));
 }
 
-/**
- * Get all words in the flashcard queue (Level 2 and Level 3) for a language,
- * regardless of whether they are due.
- */
-export function getFlashcardQueue(language: TargetLanguage): Flashcard[] {
+export function getFlashcardQueue(language: TargetLanguage, userId?: string): Flashcard[] {
   const db = getDatabase();
 
-  const rows = db.prepare(`
+  let sql = `
     SELECT w.text AS word, w.language, w.level,
            COALESCE(
-             (SELECT wd.definition FROM word_definitions wd WHERE wd.word_text = w.text AND wd.language = w.language LIMIT 1),
+             (SELECT wd.definition FROM word_definitions wd WHERE wd.word_text = w.text AND wd.language = w.language ${
+               userId ? 'AND wd.user_id = ?' : ''
+             } LIMIT 1),
              ''
            ) AS definition,
            COALESCE(
-             (SELECT wc.sentence FROM word_contexts wc WHERE wc.word_text = w.text AND wc.language = w.language LIMIT 1),
+             (SELECT wc.sentence FROM word_contexts wc WHERE wc.word_text = w.text AND wc.language = w.language ${
+               userId ? 'AND wc.user_id = ?' : ''
+             } LIMIT 1),
              ''
            ) AS contextSentence,
            COALESCE(rr.next_review_date, '') AS nextReviewDate
     FROM words w
-    LEFT JOIN review_records rr ON rr.word_text = w.text AND rr.language = w.language
+    LEFT JOIN review_records rr ON rr.word_text = w.text AND rr.language = w.language AND (rr.user_id = w.user_id OR (rr.user_id IS NULL AND w.user_id IS NULL))
     WHERE w.language = ?
       AND w.level IN (2, 3)
-  `).all(language) as Array<{
+  `;
+
+  const params: any[] = [];
+  if (userId) {
+    params.push(userId, userId);
+  }
+  params.push(language);
+  if (userId) {
+    sql += ' AND w.user_id = ?';
+    params.push(userId);
+  }
+
+  const rows = db.prepare(sql).all(...params) as Array<{
     word: string;
     language: string;
     level: number;
@@ -112,7 +146,7 @@ export function getFlashcardQueue(language: TargetLanguage): Flashcard[] {
     nextReviewDate: string;
   }>;
 
-  return rows.map(row => ({
+  return rows.map((row) => ({
     word: row.word,
     language: row.language as TargetLanguage,
     definition: row.definition,
@@ -122,121 +156,139 @@ export function getFlashcardQueue(language: TargetLanguage): Flashcard[] {
   }));
 }
 
-/**
- * Get the count of words due for review in a language.
- */
-export function getQueueSize(language: TargetLanguage): number {
+export function getQueueSize(language: TargetLanguage, userId?: string): number {
   const db = getDatabase();
   const now = new Date().toISOString().replace('T', ' ').replace('Z', '').slice(0, 19);
 
-  const row = db.prepare(`
+  let sql = `
     SELECT COUNT(*) as count
     FROM words w
-    INNER JOIN review_records rr ON rr.word_text = w.text AND rr.language = w.language
+    INNER JOIN review_records rr ON rr.word_text = w.text AND rr.language = w.language AND (rr.user_id = w.user_id OR (rr.user_id IS NULL AND w.user_id IS NULL))
     WHERE w.language = ? AND w.level IN (2, 3) AND rr.next_review_date <= ?
-  `).get(language, now) as { count: number };
+  `;
+  const params: any[] = [language, now];
 
+  if (userId) {
+    sql += ' AND w.user_id = ?';
+    params.push(userId);
+  }
+
+  const row = db.prepare(sql).get(...params) as { count: number };
   return row.count;
 }
 
-/**
- * Process a review result for a word.
- * 
- * Business rules for consecutive results:
- * - 2× remembered (✅✅) → level +1 (max 4), reset consecutive counts, update next_review_date
- * - 2× forgotten (❌❌) → level -1 (floor at 1), reset consecutive counts, update next_review_date
- * - Mixed (❌✅ or ✅❌) → level unchanged, reset the opposite counter
- * 
- * When a word passes Level 4 (already at 4 and gets 2× remembered), remove from review queue
- * (set next_review_date to NULL so it won't appear in due cards).
- * 
- * Validates: Requirements 4.4, 4.5, 4.6
- */
-export function processReview(wordText: string, language: TargetLanguage, result: ReviewResult): void {
+export function processReview(
+  wordText: string,
+  language: TargetLanguage,
+  result: ReviewResult,
+  userId?: string
+): void {
   const db = getDatabase();
   const now = new Date().toISOString().replace('T', ' ').replace('Z', '').slice(0, 19);
 
-  // Ensure the review record exists for this word
-  const existing = db.prepare(
-    'SELECT id, consecutive_correct, consecutive_wrong FROM review_records WHERE word_text = ? AND language = ?'
-  ).get(wordText, language) as { id: number; consecutive_correct: number; consecutive_wrong: number } | undefined;
+  let recordSql = 'SELECT id, consecutive_correct, consecutive_wrong FROM review_records WHERE word_text = ? AND language = ?';
+  const recordParams: any[] = [wordText, language];
+  if (userId) {
+    recordSql += ' AND user_id = ?';
+    recordParams.push(userId);
+  }
+
+  const existing = db.prepare(recordSql).get(...recordParams) as
+    | { id: number; consecutive_correct: number; consecutive_wrong: number }
+    | undefined;
 
   if (!existing) {
-    // Create a new review record
     const consecutiveCorrect = result === 'remembered' ? 1 : 0;
     const consecutiveWrong = result === 'forgotten' ? 1 : 0;
 
-    // Get current word level
-    const word = db.prepare('SELECT level FROM words WHERE text = ? AND language = ?').get(wordText, language) as { level: number } | undefined;
+    let wordSql = 'SELECT level FROM words WHERE text = ? AND language = ?';
+    const wordParams: any[] = [wordText, language];
+    if (userId) {
+      wordSql += ' AND user_id = ?';
+      wordParams.push(userId);
+    }
+    const word = db.prepare(wordSql).get(...wordParams) as { level: number } | undefined;
     const currentLevel = (word?.level || 1) as WordLevel;
     const nextReview = calculateNextReviewDate(currentLevel);
 
     db.prepare(`
-      INSERT INTO review_records (word_text, language, consecutive_correct, consecutive_wrong, last_reviewed_at, next_review_date)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `).run(wordText, language, consecutiveCorrect, consecutiveWrong, now, nextReview);
+      INSERT INTO review_records (user_id, word_text, language, consecutive_correct, consecutive_wrong, last_reviewed_at, next_review_date)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).run(userId || null, wordText, language, consecutiveCorrect, consecutiveWrong, now, nextReview);
     return;
   }
 
-  // Update existing review record
   let consecutiveCorrect = existing.consecutive_correct;
   let consecutiveWrong = existing.consecutive_wrong;
 
   if (result === 'remembered') {
     consecutiveCorrect += 1;
-    consecutiveWrong = 0; // Reset opposite counter
+    consecutiveWrong = 0;
   } else {
     consecutiveWrong += 1;
-    consecutiveCorrect = 0; // Reset opposite counter
+    consecutiveCorrect = 0;
   }
 
-  // Get current word level
-  const word = db.prepare('SELECT level FROM words WHERE text = ? AND language = ?').get(wordText, language) as { level: number } | undefined;
+  let wordSql = 'SELECT level FROM words WHERE text = ? AND language = ?';
+  const wordParams: any[] = [wordText, language];
+  if (userId) {
+    wordSql += ' AND user_id = ?';
+    wordParams.push(userId);
+  }
+  const word = db.prepare(wordSql).get(...wordParams) as { level: number } | undefined;
   let currentLevel = (word?.level || 1) as WordLevel;
 
   let levelChanged = false;
 
-  // Check if we've hit 2 consecutive same results
   if (consecutiveCorrect >= 2) {
-    // 2× remembered → level +1
     if (currentLevel < 4) {
       currentLevel = (currentLevel + 1) as WordLevel;
       levelChanged = true;
     } else {
-      // Already at Level 4 with 2× remembered → remove from review queue
-      db.prepare(`
+      let removeSql = `
         UPDATE review_records SET consecutive_correct = 0, consecutive_wrong = 0, last_reviewed_at = ?, next_review_date = NULL
         WHERE word_text = ? AND language = ?
-      `).run(now, wordText, language);
+      `;
+      const removeParams: any[] = [now, wordText, language];
+      if (userId) {
+        removeSql += ' AND user_id = ?';
+        removeParams.push(userId);
+      }
+      db.prepare(removeSql).run(...removeParams);
       return;
     }
-    // Reset consecutive counts after level change
     consecutiveCorrect = 0;
     consecutiveWrong = 0;
   } else if (consecutiveWrong >= 2) {
-    // 2× forgotten → level -1 (floor at 1)
     if (currentLevel > 1) {
       currentLevel = (currentLevel - 1) as WordLevel;
       levelChanged = true;
     }
-    // Reset consecutive counts after level change (or attempted change at floor)
     consecutiveCorrect = 0;
     consecutiveWrong = 0;
   }
 
-  // Update word level in words table if it changed
   if (levelChanged) {
-    db.prepare(`
-      UPDATE words SET level = ?, updated_at = ? WHERE text = ? AND language = ?
-    `).run(currentLevel, now, wordText, language);
+    let updateWordSql = 'UPDATE words SET level = ?, updated_at = ? WHERE text = ? AND language = ?';
+    const updateWordParams: any[] = [currentLevel, now, wordText, language];
+    if (userId) {
+      updateWordSql += ' AND user_id = ?';
+      updateWordParams.push(userId);
+    }
+    db.prepare(updateWordSql).run(...updateWordParams);
   }
 
-  // Calculate next review date based on (potentially new) level
   const nextReview = calculateNextReviewDate(currentLevel);
 
-  // Update the review record
-  db.prepare(`
+  let updateRecSql = `
     UPDATE review_records SET consecutive_correct = ?, consecutive_wrong = ?, last_reviewed_at = ?, next_review_date = ?
     WHERE word_text = ? AND language = ?
-  `).run(consecutiveCorrect, consecutiveWrong, now, nextReview, wordText, language);
+  `;
+  const updateRecParams: any[] = [consecutiveCorrect, consecutiveWrong, now, nextReview, wordText, language];
+  if (userId) {
+    updateRecSql += ' AND user_id = ?';
+    updateRecParams.push(userId);
+  }
+  db.prepare(updateRecSql).run(...updateRecParams);
 }
+
