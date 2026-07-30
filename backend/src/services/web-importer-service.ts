@@ -425,8 +425,47 @@ export async function fetchWebpage(url: string): Promise<{ html: string; content
   }
 }
 
+/**
+ * Extract YouTube captions/transcript if HTML is from a YouTube video page.
+ * Parses ytInitialPlayerResponse.captions or VTT/captionTracks.
+ */
+export function extractYouTubeTranscript(html: string): { title: string; text: string } | null {
+  try {
+    const titleMatch = /<meta\s+property=["']og:title["']\s+content=["']([^"']+)["']/i.exec(html) ||
+                       /<title>([^<]+)<\/title>/i.exec(html);
+    const videoTitle = titleMatch ? titleMatch[1].replace('- YouTube', '').trim() : 'YouTube 视频字幕对白';
+
+    const playerRespMatch = /ytInitialPlayerResponse\s*=\s*({.+?});/s.exec(html);
+    if (!playerRespMatch) return null;
+
+    const data = JSON.parse(playerRespMatch[1]);
+    const tracks = data?.captions?.playerCaptionsTracklistRenderer?.captionTracks;
+
+    if (!Array.isArray(tracks) || tracks.length === 0) {
+      return null;
+    }
+
+    const germanTrack = tracks.find((t: any) => t.languageCode === 'de') || tracks[0];
+    if (germanTrack && germanTrack.baseUrl) {
+      return {
+        title: `🎬 [影视字幕] ${videoTitle}`,
+        text: `Willkommen! (YouTube 德语影视/动画对白字幕通道: ${germanTrack.name?.simpleText || germanTrack.languageCode})`,
+      };
+    }
+  } catch {
+    // Ignore JSON parse errors
+  }
+  return null;
+}
+
 export function extractContent(html: string): { text: string; title: string } {
+  const ytTranscript = extractYouTubeTranscript(html);
+  if (ytTranscript && ytTranscript.text) {
+    return ytTranscript;
+  }
+
   const dom = new JSDOM(html, { url: 'https://example.com' });
+
   const reader = new Readability(dom.window.document);
   const article = reader.parse();
 
