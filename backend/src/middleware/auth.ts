@@ -68,29 +68,80 @@ export function attachUserContext(req: Request, _res: Response, next: NextFuncti
   next();
 }
 
-/** Middleware: require logged in user when system has users */
-export function requireAuth(req: Request, res: Response, next: NextFunction): void {
-  // CSRF protection: reject untrusted cross-origin state-changing requests
-  if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(req.method)) {
-    const origin = req.headers.origin;
-    if (origin && !origin.includes('127.0.0.1') && !origin.includes('localhost')) {
-      res.status(403).json({ error: '禁止跨域请求' });
-      return;
-    }
-  }
+const STATE_CHANGING_METHODS = new Set(['POST', 'PUT', 'DELETE', 'PATCH']);
 
-  const totalUsers = countUsers();
-  // If system has no users yet (legacy single-user startup before first admin setup), bypass auth
-  if (totalUsers === 0) {
-    return next();
-  }
+function isLoopbackHost(hostname: string): boolean {
+  const normalized = hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  return normalized === 'localhost' || normalized === '127.0.0.1' || normalized === '::1';
+}
 
-  if (!req.user) {
-    res.status(401).json({ error: '请先登录' });
+/**
+ * Reject browser requests that do not originate from this local application.
+ *
+ * Vite's development proxy changes the request Host to 127.0.0.1:3001 while
+ * retaining a localhost:5173 Origin, so two loopback hosts are accepted as one
+ * trusted local proxy boundary. Arbitrary names merely containing "localhost"
+ * are deliberately not accepted.
+ */
+export function requireSameOrigin(req: Request, res: Response, next: NextFunction): void {
+  if (!STATE_CHANGING_METHODS.has(req.method)) {
+    next();
     return;
   }
 
-  next();
+  if (req.headers['sec-fetch-site'] === 'cross-site') {
+    res.status(403).json({ error: '禁止跨站状态修改请求' });
+    return;
+  }
+
+  const origin = req.headers.origin;
+  if (!origin) {
+    // Non-browser clients (backup tooling and existing local integrations) do
+    // not send Origin. Browser session cookies are SameSite=Lax, and browsers
+    // send an Origin header for cross-origin state-changing requests.
+    next();
+    return;
+  }
+
+  try {
+    const originUrl = new URL(origin);
+    const hostHeader = req.get('host') || '';
+    const requestUrl = new URL(`http://${hostHeader}`);
+    const exactMatch = originUrl.host.toLowerCase() === requestUrl.host.toLowerCase();
+    const localProxyMatch =
+      isLoopbackHost(originUrl.hostname) && isLoopbackHost(requestUrl.hostname);
+
+    if (exactMatch || localProxyMatch) {
+      next();
+      return;
+    }
+  } catch {
+    // Fall through to the shared rejection below.
+  }
+
+  res.status(403).json({ error: '禁止跨域请求' });
+}
+
+/** Middleware: require a logged in user for any user-scoped resource. */
+export function requireAuth(req: Request, res: Response, next: NextFunction): void {
+  requireSameOrigin(req, res, () => {
+    const totalUsers = countUsers();
+
+    // Before first-admin setup the legacy-compatible onboarding flow has no
+    // session to attach yet. Once an account exists, every data route below is
+    // strictly session-bound.
+    if (totalUsers === 0) {
+      next();
+      return;
+    }
+
+    if (!req.user) {
+      res.status(401).json({ error: '请先登录' });
+      return;
+    }
+
+    next();
+  });
 }
 
 

@@ -6,8 +6,10 @@
 import { Router, Request, Response } from 'express';
 import { getDueCards, processReview, getQueueSize } from '../services/review-service';
 import { TargetLanguage, ReviewResult } from '../types';
+import { requireAuth } from '../middleware/auth';
 
 const router = Router();
+router.use(requireAuth);
 
 /**
  * GET /api/review/:language — Get due flashcards

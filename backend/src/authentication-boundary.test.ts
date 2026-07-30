@@ -46,4 +46,22 @@ describe('authenticated data boundary', () => {
 
     expect(response.status).toBe(403);
   });
+
+  it('requires a session on every remaining user-scoped API surface', async () => {
+    createUser('boundary_all_routes', 'password123', 'admin');
+
+    const paths = [
+      '/api/vocabulary/german',
+      '/api/review/german',
+      '/api/stats/german',
+      '/api/settings/immersion/german',
+      '/api/lessons/not-owned/reading-aids',
+      '/api/tts/audio/not-owned.mp3',
+    ];
+
+    for (const url of paths) {
+      const response = await request(app).get(url);
+      expect(response.status, url).toBe(401);
+    }
+  });
 });

@@ -9,8 +9,10 @@ import { Router, Request, Response } from 'express';
 import fs from 'fs';
 import { synthesize, getCachedAudioPath } from '../services/tts-service';
 import { TargetLanguage } from '../types';
+import { requireAuth } from '../middleware/auth';
 
 const router = Router();
+router.use(requireAuth);
 
 /**
  * POST /api/tts — Synthesize text, returning an audio URL plus word timings.

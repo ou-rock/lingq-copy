@@ -6,8 +6,10 @@
 import { Router, Request, Response } from 'express';
 import { getKnownWordsCount, getLessonProgress, getVocabularyDistribution } from '../services/statistics-service';
 import { TargetLanguage } from '../types';
+import { requireAuth } from '../middleware/auth';
 
 const router = Router();
+router.use(requireAuth);
 
 /**
  * GET /api/stats/:language — Get vocabulary distribution and known words count

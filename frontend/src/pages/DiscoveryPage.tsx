@@ -25,18 +25,13 @@ interface InboxItem {
   language: TargetLanguage;
   status: 'unread' | 'imported' | 'archived';
   lessonId?: string;
+  imageUrl?: string;
   createdAt: string;
 }
 
-const LANG_NAMES: Record<TargetLanguage, string> = {
-  japanese: '日语',
-  cantonese: '粤语',
-  german: '德语',
-  italian: '意大利语',
-  korean: '韩语',
-};
 
 export default function DiscoveryPage() {
+
   const navigate = useNavigate();
   const dark = useDarkMode();
   const c = dark ? darkColors : colors;
@@ -178,6 +173,20 @@ export default function DiscoveryPage() {
     }
   };
 
+  const handleClearUnread = async () => {
+    if (!confirm('确定归档并清空未读的外部推荐内容吗？（已导入的正式课程不受影响）')) return;
+    try {
+      const res = await fetch('/api/discovery/inbox/clear-unread', { method: 'POST' });
+      if (res.ok) {
+        setMessage('🧹 已归档并清空未读推荐内容');
+        fetchInbox();
+      }
+    } catch (e) {
+      // ignore
+    }
+  };
+
+
   return (
     <div style={{ padding: spacing.xl, maxWidth: '1000px', margin: '0 auto', color: c.textPrimary }}>
       <header style={{ marginBottom: spacing.xl, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -199,7 +208,6 @@ export default function DiscoveryPage() {
         </div>
       </header>
 
-
       {message && (
         <div style={{
           padding: spacing.md,
@@ -216,7 +224,7 @@ export default function DiscoveryPage() {
       {/* Discovery Sources Section */}
       <section style={{ backgroundColor: c.bgSecondary, padding: spacing.lg, borderRadius: radius.lg, border: `1px solid ${c.border}`, marginBottom: spacing.xl }}>
         <h2 style={{ fontSize: typography.lg, fontWeight: typography.semibold, marginTop: 0, marginBottom: spacing.md }}>
-          📡 发现源设置 ({LANG_NAMES[language]})
+          📡 发现源设置 (德语)
         </h2>
 
         <form onSubmit={handleCreateSource} style={{ display: 'flex', gap: spacing.md, flexWrap: 'wrap', marginBottom: spacing.lg }}>
@@ -295,27 +303,50 @@ export default function DiscoveryPage() {
       {/* Discovery Inbox Section */}
       <section style={{ backgroundColor: c.bgSecondary, padding: spacing.lg, borderRadius: radius.lg, border: `1px solid ${c.border}` }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md }}>
-          <h2 style={{ fontSize: typography.lg, fontWeight: typography.semibold, margin: 0 }}>
-            📥 发现收件箱 (Inbox)
-          </h2>
-          <div style={{ display: 'flex', gap: spacing.xs }}>
-            {(['unread', 'imported', 'archived'] as const).map((tab) => (
+          <div>
+            <h2 style={{ fontSize: typography.lg, fontWeight: typography.semibold, margin: 0 }}>
+              📥 发现收件箱 (动态推荐)
+            </h2>
+            <p style={{ fontSize: typography.xs, color: c.textMuted, margin: `${spacing.xs} 0 0 0` }}>
+              外部推荐内容将定期更新，可一键导入为正式课程或一键归档清空
+            </p>
+          </div>
+          <div style={{ display: 'flex', gap: spacing.sm, alignItems: 'center' }}>
+            {inboxTab === 'unread' && inboxItems.length > 0 && (
               <button
-                key={tab}
-                onClick={() => setInboxTab(tab)}
+                onClick={handleClearUnread}
                 style={{
-                  padding: `${spacing.xs} ${spacing.md}`,
+                  padding: `${spacing.xs} ${spacing.sm}`,
                   borderRadius: radius.md,
-                  border: `1px solid ${inboxTab === tab ? c.primary : c.border}`,
-                  backgroundColor: inboxTab === tab ? c.primary : 'transparent',
-                  color: inboxTab === tab ? '#fff' : c.textSecondary,
+                  border: `1px solid ${c.border}`,
+                  backgroundColor: 'transparent',
+                  color: c.textMuted,
                   cursor: 'pointer',
-                  fontWeight: typography.medium,
+                  fontSize: typography.xs,
                 }}
               >
-                {tab === 'unread' ? '未读' : tab === 'imported' ? '已导入' : '归档'}
+                🧹 一键清空未读
               </button>
-            ))}
+            )}
+            <div style={{ display: 'flex', gap: spacing.xs }}>
+              {(['unread', 'imported', 'archived'] as const).map((tab) => (
+                <button
+                  key={tab}
+                  onClick={() => setInboxTab(tab)}
+                  style={{
+                    padding: `${spacing.xs} ${spacing.md}`,
+                    borderRadius: radius.md,
+                    border: `1px solid ${inboxTab === tab ? c.primary : c.border}`,
+                    backgroundColor: inboxTab === tab ? c.primary : 'transparent',
+                    color: inboxTab === tab ? '#fff' : c.textSecondary,
+                    cursor: 'pointer',
+                    fontWeight: typography.medium,
+                  }}
+                >
+                  {tab === 'unread' ? '未读' : tab === 'imported' ? '已导入' : '归档'}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -327,6 +358,13 @@ export default function DiscoveryPage() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: spacing.md }}>
             {inboxItems.map((item) => (
               <div key={item.id} style={{ padding: spacing.md, backgroundColor: c.bgPrimary, borderRadius: radius.md, border: `1px solid ${c.border}` }}>
+                {item.imageUrl && (
+                  <img
+                    src={item.imageUrl}
+                    alt={item.title}
+                    style={{ width: '100%', maxHeight: '180px', objectFit: 'cover', borderRadius: radius.md, marginBottom: spacing.sm }}
+                  />
+                )}
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: spacing.xs }}>
                   <h3 style={{ fontSize: typography.base, fontWeight: typography.bold, margin: 0 }}>
                     <a href={item.url} target="_blank" rel="noreferrer" style={{ color: c.primary, textDecoration: 'none' }}>
@@ -347,6 +385,7 @@ export default function DiscoveryPage() {
                 <p style={{ fontSize: typography.sm, color: c.textSecondary, margin: `${spacing.xs} 0 ${spacing.md} 0`, lineHeight: 1.5 }}>
                   {item.summary}
                 </p>
+
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ fontSize: typography.xs, color: c.textMuted }}>
                     {new Date(item.createdAt).toLocaleString()}

@@ -11,8 +11,10 @@ import { lookupWord } from '../services/dictionary-service';
 import { TargetLanguage, WordLevel } from '../types';
 import { getDatabase } from '../db/database';
 import { chat } from '../services/llm-client';
+import { requireAuth } from '../middleware/auth';
 
 const router = Router();
+router.use(requireAuth);
 const SENTENCE_TRANSLATION_SYSTEM_PROMPT = `你是一名专业翻译，负责把用户提供的句子翻译成自然、准确、适合语言学习的简体中文。
 
 输出要求：

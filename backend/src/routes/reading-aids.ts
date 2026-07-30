@@ -10,8 +10,10 @@ import { getWordsForLesson } from '../services/vocabulary-service';
 import { computeReadingAids } from '../services/reading-aid-service';
 import { getMorphemeLookup } from '../services/morpheme-lookup';
 import { ReadingAidType, WordLevel } from '../types';
+import { requireAuth } from '../middleware/auth';
 
 const router = Router();
+router.use(requireAuth);
 
 /** All valid reading aid types for filtering unknown values */
 const VALID_AID_TYPES: Set<string> = new Set([

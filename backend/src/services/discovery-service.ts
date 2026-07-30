@@ -51,8 +51,22 @@ export interface DiscoveryInboxItem {
   content: string;
   status: InboxStatus;
   lessonId?: string;
+  imageUrl?: string;
   createdAt: string;
 }
+
+/** Extract og:image or first <img src="..."> from webpage HTML */
+export function extractImageUrl(html: string): string | undefined {
+  const ogMatch = /<meta\s+property=["']og:image["']\s+content=["']([^"']+)["']/i.exec(html) ||
+                  /<meta\s+content=["']([^"']+)["']\s+property=["']og:image["']/i.exec(html);
+  if (ogMatch && ogMatch[1]) return ogMatch[1];
+
+  const imgMatch = /<img\s+[^>]*src=["'](https?:\/\/[^"']+\.(?:jpg|jpeg|png|webp|svg)[^"']*)["']/i.exec(html);
+  if (imgMatch && imgMatch[1]) return imgMatch[1];
+
+  return undefined;
+}
+
 
 /**
  * Normalize URL and return SHA-256 hash for deduplication.
@@ -228,22 +242,25 @@ export async function runDiscoveryTask(sourceId: string, userId: string): Promis
       const existing = db
         .prepare('SELECT id FROM discovery_inbox WHERE user_id = ? AND url_hash = ?')
         .get(userId, urlHash);
-
       if (existing) {
-        continue; // Deduplicated! Skip already discovered article
+        continue;
       }
 
+
       try {
+
         const { html } = await fetchWebpage(item.url);
         const { text, title } = extractContent(html);
         const itemTitle = item.fallbackTitle || title || sourceRow.name;
         const summary = text.slice(0, 180) + (text.length > 180 ? '...' : '');
         const difficultyLevel = estimateDifficulty(text);
         const inboxId = uuidv4();
+        const imageUrl = extractImageUrl(html);
+
 
         db.prepare(`
-          INSERT INTO discovery_inbox (id, user_id, source_id, task_id, url, url_hash, title, summary, difficulty_level, language, content, status, created_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unread', ?)
+          INSERT INTO discovery_inbox (id, user_id, source_id, task_id, url, url_hash, title, summary, difficulty_level, language, content, status, image_url, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unread', ?, ?)
           ON CONFLICT(user_id, url_hash) DO NOTHING
         `).run(
           inboxId,
@@ -257,6 +274,7 @@ export async function runDiscoveryTask(sourceId: string, userId: string): Promis
           difficultyLevel,
           language,
           text,
+          imageUrl || null,
           now
         );
 
@@ -323,9 +341,20 @@ export function listInbox(
     content: r.content,
     status: r.status as InboxStatus,
     lessonId: r.lesson_id || undefined,
+    imageUrl: r.image_url || undefined,
     createdAt: r.created_at,
   }));
 }
+
+/** Clear (archive) all unread discovery inbox items for user to prevent piling up */
+export function clearOldInboxItems(userId: string): number {
+  const db = getDatabase();
+  const info = db
+    .prepare("UPDATE discovery_inbox SET status = 'archived' WHERE user_id = ? AND status = 'unread'")
+    .run(userId);
+  return info.changes;
+}
+
 
 export function markInboxStatus(inboxId: string, userId: string, status: InboxStatus): void {
   const db = getDatabase();
@@ -352,7 +381,8 @@ export function importFromInbox(inboxId: string, userId: string): Lesson {
   }
 
   // Create formal lesson from inbox item content
-  const lesson = createLesson(item.content, item.language as TargetLanguage, item.title, userId);
+  const lesson = createLesson(item.content, item.language as TargetLanguage, item.title, userId, item.url);
+
 
   // Update inbox item status to 'imported' with lesson_id
   db.prepare(`

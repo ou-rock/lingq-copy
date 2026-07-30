@@ -39,7 +39,7 @@ export function listLessons(
 ): LessonWithProgress[] {
   const db = getDatabase();
 
-  let query = 'SELECT id, title, language, content, imported_at FROM lessons WHERE 1=1';
+  let query = 'SELECT id, title, language, content, imported_at, source_url FROM lessons WHERE 1=1';
   const params: any[] = [];
 
   if (userId) {
@@ -60,6 +60,7 @@ export function listLessons(
     language: string;
     content: string;
     imported_at: string;
+    source_url?: string | null;
   }[];
 
   const lessons: LessonWithProgress[] = rows.map((row) => {
@@ -72,11 +73,13 @@ export function listLessons(
       language: row.language as TargetLanguage,
       content: row.content,
       importedAt: row.imported_at,
+      sourceUrl: row.source_url || undefined,
       totalWords,
       knownWords,
       progress,
     };
   });
+
 
   if (sortBy === 'progress') {
     lessons.sort((a, b) => b.progress - a.progress);
@@ -87,7 +90,8 @@ export function listLessons(
 
 export function getLesson(id: string, userId?: string): Lesson | null {
   const db = getDatabase();
-  let query = 'SELECT id, title, language, content, imported_at FROM lessons WHERE id = ?';
+
+  let query = 'SELECT id, title, language, content, imported_at, source_url FROM lessons WHERE id = ?';
   const params: any[] = [id];
 
   if (userId) {
@@ -101,6 +105,7 @@ export function getLesson(id: string, userId?: string): Lesson | null {
     language: string;
     content: string;
     imported_at: string;
+    source_url?: string | null;
   } | undefined;
 
   if (!row) {
@@ -113,8 +118,10 @@ export function getLesson(id: string, userId?: string): Lesson | null {
     language: row.language as TargetLanguage,
     content: row.content,
     importedAt: row.imported_at,
+    sourceUrl: row.source_url || undefined,
   };
 }
+
 
 export function deleteLesson(id: string, userId?: string): boolean {
   const db = getDatabase();

@@ -20,7 +20,9 @@ interface LessonData {
   title: string;
   language: string;
   tokens: TokenData[];
+  sourceUrl?: string;
 }
+
 
 export default function ReaderPage() {
   const { id } = useParams<{ id: string }>();
@@ -581,18 +583,39 @@ export default function ReaderPage() {
     <div className={`reader-page${zenMode ? ' is-zen' : ''}`} style={styles.page}>
       {/* Top bar - hidden in zen mode */}
       {!zenMode && (
-        <ReaderTopBar
-          title={lesson.title}
-          language={lesson.language}
-          progress={progress}
-          stats={stats}
-          reviewCount={reviewCount}
-          panelOpen={wordPanelOpen}
-          onTogglePanel={() => setWordPanelOpen((v) => !v)}
-          onSimplify={handleSimplify}
-          simplifying={simplifying}
-        />
+        <>
+          <ReaderTopBar
+            title={lesson.title}
+            language={lesson.language}
+            progress={progress}
+            stats={stats}
+            reviewCount={reviewCount}
+            panelOpen={wordPanelOpen}
+            onTogglePanel={() => setWordPanelOpen((v) => !v)}
+            onSimplify={handleSimplify}
+            simplifying={simplifying}
+          />
+          {lesson.sourceUrl && (
+            <div style={{
+              padding: '6px 16px',
+              backgroundColor: '#eff6ff',
+              borderBottom: '1px solid #bfdbfe',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              fontSize: '13px',
+              color: '#1d4ed8',
+            }}>
+              <span>📡 外部全网推荐课程素材（抓取自：{lesson.sourceUrl.replace(/^https?:\/\//, '').split('/')[0]}）</span>
+              <a href={lesson.sourceUrl} target="_blank" rel="noreferrer" style={{ color: '#1d4ed8', fontWeight: 600, textDecoration: 'none' }}>
+                查看网页原文 ↗
+              </a>
+            </div>
+          )}
+
+        </>
       )}
+
 
       {/* Main content */}
       <div className="reader-layout" style={styles.content}>

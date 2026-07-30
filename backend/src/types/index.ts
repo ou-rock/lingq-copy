@@ -83,7 +83,9 @@ export interface Lesson {
   language: TargetLanguage;
   content: string;
   importedAt: string;
+  sourceUrl?: string;
 }
+
 
 /** A phrase created by selecting consecutive tokens */
 export interface Phrase {

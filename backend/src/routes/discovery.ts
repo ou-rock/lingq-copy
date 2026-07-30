@@ -12,7 +12,9 @@ import {
   listInbox,
   markInboxStatus,
   importFromInbox,
+  clearOldInboxItems,
   SourceType,
+
   InboxStatus,
 } from '../services/discovery-service';
 import { TargetLanguage } from '../types';
@@ -101,6 +103,20 @@ router.get('/inbox', (req: Request, res: Response) => {
     return res.status(500).json({ error: '获取收件箱失败: ' + (error.message || '未知错误') });
   }
 });
+
+/**
+ * POST /api/discovery/inbox/clear-unread — Archive all unread items for current user to prevent piling up
+ */
+router.post('/inbox/clear-unread', (req: Request, res: Response) => {
+  try {
+    const userId = req.user!.id;
+    const count = clearOldInboxItems(userId);
+    return res.json({ success: true, count });
+  } catch (error: any) {
+    return res.status(500).json({ error: '清空未读推荐失败: ' + (error.message || '未知错误') });
+  }
+});
+
 
 /**
  * PUT /api/discovery/inbox/:id/status — Mark inbox item status

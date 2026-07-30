@@ -159,6 +159,20 @@ function runMigration(database: Database.Database, dbPath: string): void {
     database.exec('ALTER TABLE lesson_tokens ADD COLUMN base_form TEXT');
   }
 
+  const lessonColumns = tableColumns(database, 'lessons');
+  if (!lessonColumns.includes('source_url')) {
+    database.exec('ALTER TABLE lessons ADD COLUMN source_url TEXT');
+  }
+
+  if (tableExists(database, 'discovery_inbox')) {
+    const inboxColumns = tableColumns(database, 'discovery_inbox');
+    if (!inboxColumns.includes('image_url')) {
+      database.exec('ALTER TABLE discovery_inbox ADD COLUMN image_url TEXT');
+    }
+  }
+
+
+
   // ─── v3.0 multi-user migration ───────────────────────────────────────────
   // Legacy databases predate the user_id column. The schema upgrade itself is
   // additive and transactional; ownership of existing rows is assigned later

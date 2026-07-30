@@ -11,8 +11,10 @@ import {
   getOrCreateImmersionDefinition,
 } from '../services/immersion-service';
 import { TargetLanguage } from '../types';
+import { requireAuth } from '../middleware/auth';
 
 const router = Router();
+router.use(requireAuth);
 
 /**
  * GET /api/settings/immersion/:language/definition?word=... — Target-language

@@ -14,7 +14,7 @@ import readingAidsRouter from './routes/reading-aids';
 import ttsRouter from './routes/tts';
 import authRouter from './routes/auth';
 import discoveryRouter from './routes/discovery';
-import { attachUserContext } from './middleware/auth';
+import { attachUserContext, requireSameOrigin } from './middleware/auth';
 
 const app = express();
 
@@ -27,6 +27,8 @@ app.use((_req, res, next) => {
 });
 app.use(express.json({ limit: '1mb' }));
 app.use(attachUserContext);
+// Covers public auth state changes as well as the resource routers below.
+app.use('/api', requireSameOrigin);
 
 // Health check
 app.get('/health', (_req, res) => {
@@ -45,4 +47,3 @@ app.use('/api/tts', ttsRouter);
 app.use('/api', readingAidsRouter);
 
 export default app;
-
