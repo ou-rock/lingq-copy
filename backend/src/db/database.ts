@@ -158,6 +158,13 @@ function runMigration(database: Database.Database, dbPath: string): void {
   if (!columnNames.includes('base_form')) {
     database.exec('ALTER TABLE lesson_tokens ADD COLUMN base_form TEXT');
   }
+  if (!columnNames.includes('start_time')) {
+    database.exec('ALTER TABLE lesson_tokens ADD COLUMN start_time REAL');
+  }
+  if (!columnNames.includes('end_time')) {
+    database.exec('ALTER TABLE lesson_tokens ADD COLUMN end_time REAL');
+  }
+
 
   const lessonColumns = tableColumns(database, 'lessons');
   if (!lessonColumns.includes('source_url')) {

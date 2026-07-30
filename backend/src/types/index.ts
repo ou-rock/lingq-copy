@@ -27,7 +27,10 @@ export interface Token {
   reading?: string;
   partOfSpeech?: string;
   baseForm?: string;
+  startTime?: number;
+  endTime?: number;
 }
+
 
 /** A single subtitle entry with timing and text */
 export interface SubtitleEntry {
