@@ -41,7 +41,8 @@ export default function DiscoveryPage() {
   const dark = useDarkMode();
   const c = dark ? darkColors : colors;
 
-  const [language, setLanguage] = useState<TargetLanguage>('german');
+  const language: TargetLanguage = 'german';
+
   const [inboxTab, setInboxTab] = useState<'unread' | 'imported' | 'archived'>('unread');
   const [sources, setSources] = useState<Source[]>([]);
   const [inboxItems, setInboxItems] = useState<InboxItem[]>([]);
@@ -185,23 +186,19 @@ export default function DiscoveryPage() {
 
           <p style={{ color: c.textSecondary, marginTop: spacing.xs }}>订阅发现源，持续自动捕获公开语言学习资源，一键进入课程闭环</p>
         </div>
-        <select
-          value={language}
-          onChange={(e) => setLanguage(e.target.value as TargetLanguage)}
-          style={{
-            padding: `${spacing.sm} ${spacing.md}`,
-            borderRadius: radius.md,
-            border: `1px solid ${c.border}`,
-            backgroundColor: c.bgSecondary,
-            color: c.textPrimary,
-            fontSize: typography.base,
-          }}
-        >
-          {Object.entries(LANG_NAMES).map(([code, name]) => (
-            <option key={code} value={code}>{name}</option>
-          ))}
-        </select>
+        <div style={{
+          padding: `${spacing.xs} ${spacing.md}`,
+          borderRadius: radius.md,
+          backgroundColor: c.primaryLight,
+          color: c.primary,
+          fontWeight: typography.bold,
+          fontSize: typography.base,
+          border: `1px solid ${c.primary}`,
+        }}>
+          🇩🇪 德语 (German) 首发上线
+        </div>
       </header>
+
 
       {message && (
         <div style={{
