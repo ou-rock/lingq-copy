@@ -26,8 +26,10 @@ interface InboxItem {
   status: 'unread' | 'imported' | 'archived';
   lessonId?: string;
   imageUrl?: string;
+  audioUrl?: string;
   createdAt: string;
 }
+
 
 
 export default function DiscoveryPage() {
@@ -371,17 +373,37 @@ export default function DiscoveryPage() {
                       {item.title} ↗
                     </a>
                   </h3>
-                  <span style={{
-                    fontSize: typography.xs,
-                    padding: `2px 8px`,
-                    borderRadius: radius.sm,
-                    backgroundColor: item.difficultyLevel === 'A1-A2' ? '#dcfce7' : item.difficultyLevel === 'B1-B2' ? '#fef3c7' : '#fee2e2',
-                    color: item.difficultyLevel === 'A1-A2' ? '#166534' : item.difficultyLevel === 'B1-B2' ? '#92400e' : '#991b1b',
-                    fontWeight: typography.semibold,
-                  }}>
-                    {item.difficultyLevel}
-                  </span>
+                  <div style={{ display: 'flex', gap: spacing.xs, alignItems: 'center' }}>
+                    {item.audioUrl && (
+                      <span style={{
+                        fontSize: typography.xs,
+                        padding: `2px 8px`,
+                        borderRadius: radius.sm,
+                        backgroundColor: '#dcfce7',
+                        color: '#15803d',
+                        fontWeight: typography.bold,
+                      }}>
+                        🎵 原声音频
+                      </span>
+                    )}
+                    <span style={{
+                      fontSize: typography.xs,
+                      padding: `2px 8px`,
+                      borderRadius: radius.sm,
+                      backgroundColor: item.difficultyLevel === 'A1-A2' ? '#dcfce7' : item.difficultyLevel === 'B1-B2' ? '#fef3c7' : '#fee2e2',
+                      color: item.difficultyLevel === 'A1-A2' ? '#166534' : item.difficultyLevel === 'B1-B2' ? '#92400e' : '#991b1b',
+                      fontWeight: typography.semibold,
+                    }}>
+                      {item.difficultyLevel}
+                    </span>
+                  </div>
                 </div>
+                {item.audioUrl && (
+                  <div style={{ margin: `${spacing.xs} 0`, padding: spacing.xs, backgroundColor: '#f0fdf4', borderRadius: radius.sm }}>
+                    <audio controls src={item.audioUrl} style={{ width: '100%', height: '32px' }} />
+                  </div>
+                )}
+
                 <p style={{ fontSize: typography.sm, color: c.textSecondary, margin: `${spacing.xs} 0 ${spacing.md} 0`, lineHeight: 1.5 }}>
                   {item.summary}
                 </p>
