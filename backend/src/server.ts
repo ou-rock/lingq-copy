@@ -13,14 +13,11 @@ import settingsRouter from './routes/settings';
 import readingAidsRouter from './routes/reading-aids';
 import ttsRouter from './routes/tts';
 import authRouter from './routes/auth';
+import discoveryRouter from './routes/discovery';
 import { attachUserContext } from './middleware/auth';
 
 const app = express();
 
-// Middleware
-// The browser reaches this API through Vite's same-origin /api proxy, so CORS
-// is intentionally disabled. Keeping the backend loopback-only by default
-// avoids exposing unauthenticated data-modifying endpoints to the LAN.
 app.disable('x-powered-by');
 app.use((_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -38,6 +35,7 @@ app.get('/health', (_req, res) => {
 
 // API Routes
 app.use('/api/auth', authRouter);
+app.use('/api/discovery', discoveryRouter);
 app.use('/api/lessons', lessonsRouter);
 app.use('/api', vocabularyRouter);
 app.use('/api/review', reviewRouter);
@@ -47,3 +45,4 @@ app.use('/api/tts', ttsRouter);
 app.use('/api', readingAidsRouter);
 
 export default app;
+

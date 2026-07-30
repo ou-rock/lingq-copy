@@ -6,6 +6,7 @@ import ReviewPage from './pages/ReviewPage';
 import StatsPage from './pages/StatsPage';
 import SettingsPage from './pages/SettingsPage';
 import VocabularyPage from './pages/VocabularyPage';
+import DiscoveryPage from './pages/DiscoveryPage';
 import GuidePage from './pages/GuidePage';
 import './pages/mobile-pages.css';
 
@@ -16,6 +17,7 @@ function App() {
         <Route element={<AppShell />}>
           <Route path="/" element={<Navigate to="/lessons" replace />} />
           <Route path="/lessons" element={<LessonListPage />} />
+          <Route path="/discovery" element={<DiscoveryPage />} />
           <Route path="/lessons/:id" element={<ReaderPage />} />
           <Route path="/review/:language" element={<ReviewPage />} />
           <Route path="/stats" element={<StatsPage />} />

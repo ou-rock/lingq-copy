@@ -112,9 +112,55 @@ CREATE TABLE IF NOT EXISTS settings (
   PRIMARY KEY (user_id, key)
 );
 
+-- 发现源表（网络内容发现）
+CREATE TABLE IF NOT EXISTS discovery_sources (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  type TEXT NOT NULL CHECK (type IN ('keyword', 'rss', 'site')),
+  name TEXT NOT NULL,
+  config TEXT NOT NULL,
+  language TEXT NOT NULL,
+  enabled INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 发现任务表
+CREATE TABLE IF NOT EXISTS discovery_tasks (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  source_id TEXT NOT NULL REFERENCES discovery_sources(id) ON DELETE CASCADE,
+  status TEXT NOT NULL CHECK (status IN ('pending', 'running', 'completed', 'failed')),
+  item_count INTEGER NOT NULL DEFAULT 0,
+  error_message TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+-- 发现收件箱表
+CREATE TABLE IF NOT EXISTS discovery_inbox (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  source_id TEXT NOT NULL REFERENCES discovery_sources(id) ON DELETE CASCADE,
+  task_id TEXT,
+  url TEXT NOT NULL,
+  url_hash TEXT NOT NULL,
+  title TEXT NOT NULL,
+  summary TEXT NOT NULL,
+  difficulty_level TEXT NOT NULL,
+  language TEXT NOT NULL,
+  content TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'unread' CHECK (status IN ('unread', 'imported', 'archived')),
+  lesson_id TEXT REFERENCES lessons(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- 索引
 CREATE INDEX IF NOT EXISTS idx_words_language ON words(language);
 CREATE INDEX IF NOT EXISTS idx_words_level ON words(language, level);
 CREATE INDEX IF NOT EXISTS idx_lesson_tokens_lesson ON lesson_tokens(lesson_id);
 CREATE INDEX IF NOT EXISTS idx_review_next ON review_records(language, next_review_date);
 CREATE INDEX IF NOT EXISTS idx_word_definitions_lookup ON word_definitions(word_text, language);
+CREATE INDEX IF NOT EXISTS idx_discovery_sources_user ON discovery_sources(user_id);
+CREATE INDEX IF NOT EXISTS idx_discovery_inbox_user ON discovery_inbox(user_id, language, status);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_discovery_inbox_dedup ON discovery_inbox(user_id, url_hash);
+

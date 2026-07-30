@@ -17,7 +17,11 @@ export const USER_SCOPED_TABLES = [
   'review_records',
   'phrases',
   'settings',
+  'discovery_sources',
+  'discovery_tasks',
+  'discovery_inbox',
 ] as const;
+
 
 /**
  * Get or create the SQLite database instance.

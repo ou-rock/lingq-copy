@@ -6,6 +6,7 @@ import { NAV_ITEMS } from './Sidebar';
 export default function MobileBottomNav() {
   const dark = useDarkMode();
   const c = dark ? darkColors : colors;
+  const mobileItems = NAV_ITEMS.filter((item) => item.path !== '/discovery');
 
   return (
     <nav
@@ -16,7 +17,8 @@ export default function MobileBottomNav() {
         borderTopColor: c.border,
       }}
     >
-      {NAV_ITEMS.map((item) => (
+      {mobileItems.map((item) => (
+
         <NavLink
           key={item.path}
           to={item.path}

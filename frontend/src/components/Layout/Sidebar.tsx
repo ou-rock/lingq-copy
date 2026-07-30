@@ -4,6 +4,7 @@ import { useDarkMode } from '../../hooks/useDarkMode';
 
 export const NAV_ITEMS = [
   { path: '/lessons', label: '课程', icon: '📚' },
+  { path: '/discovery', label: '发现', icon: '🔍' },
   { path: '/vocabulary', label: '词汇', icon: '📝' },
   { path: '/stats', label: '统计', icon: '📊' },
   { path: '/guide', label: '使用指南', icon: '🧭' },
@@ -16,6 +17,7 @@ export default function Sidebar() {
   const c = dark ? darkColors : colors;
 
   return (
+
     <aside className="app-sidebar" style={{ ...baseStyles.sidebar, backgroundColor: c.bgSidebar, borderRightColor: c.border }}>
       {/* Brand */}
       <div className="app-sidebar__brand" style={{ ...baseStyles.brand, borderBottomColor: c.border }}>
