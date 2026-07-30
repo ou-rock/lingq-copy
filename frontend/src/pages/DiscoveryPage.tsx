@@ -229,7 +229,50 @@ export default function DiscoveryPage() {
           📡 发现源设置 (德语)
         </h2>
 
+        <div style={{ display: 'flex', gap: spacing.sm, flexWrap: 'wrap', marginBottom: spacing.md }}>
+          <span style={{ fontSize: typography.xs, color: c.textMuted, alignSelf: 'center' }}>推荐优质原声预设:</span>
+          <button
+            type="button"
+            onClick={() => {
+              setSourceName('DW 慢速德语新闻 (原声)');
+              setSourceType('rss');
+              setSourceUrlOrQuery('https://rss.dw.com/xml/DKpodcast_lgn_de');
+            }}
+            style={{
+              padding: `${spacing.xs} ${spacing.sm}`,
+              fontSize: typography.xs,
+              borderRadius: radius.sm,
+              border: `1px solid ${c.primary}`,
+              backgroundColor: c.primaryLight,
+              color: c.primary,
+              cursor: 'pointer',
+            }}
+          >
+            📻 1秒填入: DW 慢速德语播客 (带原声 MP3)
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setSourceName('Slow German 文化播客 (原声)');
+              setSourceType('rss');
+              setSourceUrlOrQuery('https://slowgerman.com/feed/podcast/');
+            }}
+            style={{
+              padding: `${spacing.xs} ${spacing.sm}`,
+              fontSize: typography.xs,
+              borderRadius: radius.sm,
+              border: `1px solid ${c.border}`,
+              backgroundColor: c.bgPrimary,
+              color: c.textPrimary,
+              cursor: 'pointer',
+            }}
+          >
+            🎙️ 1秒填入: Slow German 慢速播客 (带原声)
+          </button>
+        </div>
+
         <form onSubmit={handleCreateSource} style={{ display: 'flex', gap: spacing.md, flexWrap: 'wrap', marginBottom: spacing.lg }}>
+
           <input
             type="text"
             placeholder="发现源名称 (如: 德国之声)"
