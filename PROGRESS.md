@@ -20,4 +20,12 @@
 
 ## 任务日志
 - [x] 任务0:基线全部相符,备份完成,基线 commit: b69014d
+- [x] 任务1:多用户鉴权、隔离与旧数据零损认领迁移完成, commit: dd4ceff
+  - 完成首位管理员初始化 (`/api/auth/register-first-admin`)，事务化认领旧数据 (`user_id IS NULL -> admin.id`)，迁移前自动生成备份数据库。
+  - 实现密码慢哈希与 HttpOnly Cookie (`lingq_session`) 会话。
+  - 核心服务及路由全部绑定 `req.user.id`，彻底忽略客户端提交的 `user_id`。
+  - 新增 19 条鉴权与跨用户越权隔离测试 (5 条 auth 测试 + 14 条 cross-user 越权隔离测试)，验证 404/403 及数据库零篡改。
+  - 测试通过率：626/626 全绿（后端 36 文件 556 测试，前端 8 文件 70 测试，0 skipped, 0 failed）。
+  - 构建检查：后端 `tsc` 零错误，前端 Vite 生产构建 0 错误。
+
 
