@@ -288,7 +288,8 @@ export function createLesson(
   language: TargetLanguage,
   title?: string,
   userId?: string,
-  sourceUrl?: string
+  sourceUrl?: string,
+  audioUrl?: string
 ): Lesson {
   const db = getDatabase();
   const id = uuidv4();
@@ -300,8 +301,9 @@ export function createLesson(
 
   // Step 4: Save lesson to DB
   db.prepare(
-    'INSERT INTO lessons (id, user_id, title, language, content, imported_at, source_url) VALUES (?, ?, ?, ?, ?, ?, ?)'
-  ).run(id, userId || null, lessonTitle, language, text, now, sourceUrl || null);
+    'INSERT INTO lessons (id, user_id, title, language, content, imported_at, source_url, audio_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
+  ).run(id, userId || null, lessonTitle, language, text, now, sourceUrl || null, audioUrl || null);
+
 
 
   // Step 5: Save tokens to lesson_tokens table

@@ -163,13 +163,20 @@ function runMigration(database: Database.Database, dbPath: string): void {
   if (!lessonColumns.includes('source_url')) {
     database.exec('ALTER TABLE lessons ADD COLUMN source_url TEXT');
   }
+  if (!lessonColumns.includes('audio_url')) {
+    database.exec('ALTER TABLE lessons ADD COLUMN audio_url TEXT');
+  }
 
   if (tableExists(database, 'discovery_inbox')) {
     const inboxColumns = tableColumns(database, 'discovery_inbox');
     if (!inboxColumns.includes('image_url')) {
       database.exec('ALTER TABLE discovery_inbox ADD COLUMN image_url TEXT');
     }
+    if (!inboxColumns.includes('audio_url')) {
+      database.exec('ALTER TABLE discovery_inbox ADD COLUMN audio_url TEXT');
+    }
   }
+
 
 
 

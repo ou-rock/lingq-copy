@@ -21,7 +21,9 @@ interface LessonData {
   language: string;
   tokens: TokenData[];
   sourceUrl?: string;
+  audioUrl?: string;
 }
+
 
 
 export default function ReaderPage() {
@@ -612,6 +614,20 @@ export default function ReaderPage() {
               </a>
             </div>
           )}
+          {lesson.audioUrl && (
+            <div style={{
+              padding: '8px 16px',
+              backgroundColor: '#f0fdf4',
+              borderBottom: '1px solid #bbf7d0',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}>
+              <span style={{ fontSize: '13px', color: '#15803d', fontWeight: 600 }}>🎵 包含抓取网页原声语音</span>
+              <audio controls src={lesson.audioUrl} style={{ height: '32px' }} />
+            </div>
+          )}
+
 
         </>
       )}

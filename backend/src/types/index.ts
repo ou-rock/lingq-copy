@@ -84,7 +84,9 @@ export interface Lesson {
   content: string;
   importedAt: string;
   sourceUrl?: string;
+  audioUrl?: string;
 }
+
 
 
 /** A phrase created by selecting consecutive tokens */

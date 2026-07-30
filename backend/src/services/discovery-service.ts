@@ -54,6 +54,7 @@ export interface DiscoveryInboxItem {
   status: InboxStatus;
   lessonId?: string;
   imageUrl?: string;
+  audioUrl?: string;
   createdAt: string;
 }
 
@@ -68,6 +69,19 @@ export function extractImageUrl(html: string): string | undefined {
 
   return undefined;
 }
+
+/** Extract audio URL from HTML (<audio src="...">, <source src="...">) or RSS enclosures (<enclosure url="...">) */
+export function extractAudioUrl(html: string): string | undefined {
+  const encMatch = /<enclosure[^>]+url=["'](https?:\/\/[^"']+\.(?:mp3|m4a|aac|wav|ogg))["']/i.exec(html) ||
+                   /<enclosure[^>]+url=["'](https?:\/\/[^"']+)["']/i.exec(html);
+  if (encMatch && encMatch[1]) return encMatch[1];
+
+  const audioMatch = /<(?:audio|source)[^>]+src=["'](https?:\/\/[^"']+\.(?:mp3|m4a|aac|wav|ogg)[^"']*)["']/i.exec(html);
+  if (audioMatch && audioMatch[1]) return audioMatch[1];
+
+  return undefined;
+}
+
 
 
 /**
