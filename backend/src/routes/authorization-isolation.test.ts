@@ -16,6 +16,7 @@ import vocabularyRouter from './vocabulary';
 import reviewRouter from './review';
 import statisticsRouter from './statistics';
 import settingsRouter from './settings';
+import readingAidsRouter from './reading-aids';
 import authRouter from './auth';
 import { attachUserContext } from '../middleware/auth';
 import { createUser, createSession } from '../services/auth-service';
@@ -34,6 +35,7 @@ function makeApp() {
   app.use('/api/review', reviewRouter);
   app.use('/api/stats', statisticsRouter);
   app.use('/api/settings', settingsRouter);
+  app.use('/api', readingAidsRouter);
   return app;
 }
 
@@ -77,6 +79,18 @@ describe('Cross-User Authorization & Data Isolation (12+ Journeys)', () => {
 
     expect(res.status).toBe(404);
     expect(res.body.error).toContain('未找到');
+  });
+
+  it('1b. GET /api/lessons/:id/reading-aids — User B cannot read User A lesson tokens', async () => {
+    const app = makeApp();
+    const lessonA = importText('Das ist ein geheimer Test.', 'german', 'Private Lesson', userA.id);
+
+    const res = await request(app)
+      .get(`/api/lessons/${lessonA.id}/reading-aids?aids=levelColor`)
+      .set('Cookie', userB.cookie);
+
+    expect(res.status).toBe(404);
+    expect(res.body).toHaveProperty('error');
   });
 
   // Test 2: User B cannot DELETE User A's lesson

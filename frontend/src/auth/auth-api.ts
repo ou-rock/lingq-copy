@@ -8,6 +8,7 @@ export interface AuthUser {
   status: UserStatus;
   createdAt: string;
   updatedAt: string;
+  authProviders?: Array<'password' | 'google' | 'wechat'>;
 }
 
 export interface AuthStateResponse {
@@ -24,6 +25,30 @@ interface ErrorBody {
   error?: string;
   message?: string;
 }
+
+export type OAuthProvider = 'google' | 'wechat';
+
+export interface OAuthProviderAvailability {
+  enabled: boolean;
+  reason?: string;
+}
+
+export interface OAuthProvidersResponse {
+  providers: Record<OAuthProvider, OAuthProviderAvailability>;
+  attemptTtlSeconds: number;
+}
+
+export interface OAuthLoginAttempt {
+  attemptId: string;
+  pollToken: string;
+  authorizationUrl: string;
+  expiresAt: string;
+}
+
+export type OAuthPollResponse =
+  | { status: 'pending'; expiresAt: string }
+  | { status: 'complete'; user: AuthUser }
+  | { status: 'failed' | 'expired'; error: string };
 
 async function authRequest<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`/api/auth${path}`, {
@@ -79,6 +104,27 @@ export function login(username: string, password: string): Promise<AuthResponse>
   return authRequest<AuthResponse>('/login', {
     method: 'POST',
     body: JSON.stringify({ username, password }),
+  });
+}
+
+export function getOAuthProviders(): Promise<OAuthProvidersResponse> {
+  return authRequest<OAuthProvidersResponse>('/oauth/providers');
+}
+
+export function startOAuthLogin(provider: OAuthProvider): Promise<OAuthLoginAttempt> {
+  return authRequest<OAuthLoginAttempt>(`/oauth/${provider}/start`, {
+    method: 'POST',
+  });
+}
+
+export function pollOAuthLogin(
+  provider: OAuthProvider,
+  attemptId: string,
+  pollToken: string,
+): Promise<OAuthPollResponse> {
+  return authRequest<OAuthPollResponse>(`/oauth/${provider}/poll`, {
+    method: 'POST',
+    body: JSON.stringify({ attemptId, pollToken }),
   });
 }
 

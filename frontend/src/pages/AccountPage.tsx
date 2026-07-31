@@ -8,7 +8,7 @@ import { useDarkMode } from '../hooks/useDarkMode';
 import { colors, darkColors, spacing, typography } from '../styles/tokens';
 
 export default function AccountPage() {
-  const { user, logout } = useAuth();
+  const { user, logout, refresh } = useAuth();
   const navigate = useNavigate();
   const dark = useDarkMode();
   const c = dark ? darkColors : colors;
@@ -18,6 +18,12 @@ export default function AccountPage() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const hasPassword = !user?.authProviders || user.authProviders.includes('password');
+  const providerLabels = (user?.authProviders || ['password']).map((provider) => {
+    if (provider === 'google') return 'Google';
+    if (provider === 'wechat') return '微信';
+    return '密码';
+  });
 
   async function handlePasswordChange(event: React.FormEvent) {
     event.preventDefault();
@@ -31,6 +37,7 @@ export default function AccountPage() {
     setSaving(true);
     try {
       const result = await changePassword(oldPassword, newPassword);
+      await refresh();
       setMessage(result.message || '密码修改成功');
       setOldPassword('');
       setNewPassword('');
@@ -59,6 +66,9 @@ export default function AccountPage() {
           <div>
             <span style={{ ...styles.label, color: c.textMuted }}>当前用户</span>
             <strong style={{ ...styles.username, color: c.textPrimary }}>{user?.username}</strong>
+            <span className="account-providers" style={{ color: c.textMuted }}>
+              登录方式：{providerLabels.join(' · ')}
+            </span>
           </div>
           <span
             style={{
@@ -82,18 +92,22 @@ export default function AccountPage() {
       </Card>
 
       <Card className="account-password-card" padding="md">
-        <h2 style={{ ...styles.sectionTitle, color: c.textPrimary }}>修改密码</h2>
+        <h2 style={{ ...styles.sectionTitle, color: c.textPrimary }}>
+          {hasPassword ? '修改密码' : '设置登录密码'}
+        </h2>
         <form className="account-password-form" onSubmit={handlePasswordChange}>
-          <label>
-            <span>当前密码</span>
-            <input
-              type="password"
-              value={oldPassword}
-              onChange={(event) => setOldPassword(event.target.value)}
-              autoComplete="current-password"
-              required
-            />
-          </label>
+          {hasPassword && (
+            <label>
+              <span>当前密码</span>
+              <input
+                type="password"
+                value={oldPassword}
+                onChange={(event) => setOldPassword(event.target.value)}
+                autoComplete="current-password"
+                required
+              />
+            </label>
+          )}
           <label>
             <span>新密码</span>
             <input
@@ -118,7 +132,9 @@ export default function AccountPage() {
           </label>
           {error && <p className="account-message is-error" role="alert">{error}</p>}
           {message && <p className="account-message is-success" role="status">{message}</p>}
-          <Button type="submit" disabled={saving}>{saving ? '保存中…' : '更新密码'}</Button>
+          <Button type="submit" disabled={saving}>
+            {saving ? '保存中…' : hasPassword ? '更新密码' : '设置密码'}
+          </Button>
         </form>
       </Card>
     </div>

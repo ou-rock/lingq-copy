@@ -17,6 +17,7 @@ import path from 'path';
 import crypto from 'crypto';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 import { TargetLanguage } from '../types';
+import { getDataDirectory } from '../runtime-paths';
 
 /**
  * Which engine produced the audio.
@@ -48,7 +49,7 @@ const VOICES: Record<string, string> = {
 const DEFAULT_VOICE = 'ja-JP-NanamiNeural';
 
 /** Audio + timeline cache. Regenerating on every play would be slow and rude. */
-const CACHE_DIR = path.join(process.cwd(), 'data', 'tts-cache');
+const CACHE_DIR = path.join(getDataDirectory(), 'tts-cache');
 
 /** Cap per request; a whole lesson page is well within this. */
 const MAX_TTS_CHARS = 4000;

@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS users (
   id TEXT PRIMARY KEY,
   username TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
+  password_enabled INTEGER NOT NULL DEFAULT 1 CHECK (password_enabled IN (0, 1)),
   role TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('admin', 'member')),
   status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'disabled')),
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
@@ -20,6 +21,42 @@ CREATE TABLE IF NOT EXISTS sessions (
   revoked_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+
+-- 外部登录身份。不同 provider/subject 始终映射到不同本地账号，不按邮箱自动合并。
+CREATE TABLE IF NOT EXISTS external_identities (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  provider TEXT NOT NULL CHECK (provider IN ('google', 'wechat')),
+  provider_subject TEXT NOT NULL,
+  email TEXT,
+  display_name TEXT,
+  avatar_url TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(provider, provider_subject)
+);
+CREATE INDEX IF NOT EXISTS idx_external_identities_user
+  ON external_identities(user_id);
+
+-- OAuth 扫码/系统浏览器授权尝试。轮询密钥与 state 只保存 SHA-256 摘要。
+CREATE TABLE IF NOT EXISTS oauth_login_attempts (
+  id TEXT PRIMARY KEY,
+  provider TEXT NOT NULL CHECK (provider IN ('google', 'wechat')),
+  poll_token_hash TEXT NOT NULL,
+  state_hash TEXT NOT NULL UNIQUE,
+  pkce_verifier TEXT,
+  redirect_uri TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending'
+    CHECK (status IN ('pending', 'approved', 'failed', 'expired', 'consumed')),
+  user_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+  error_code TEXT,
+  created_at TEXT NOT NULL,
+  expires_at TEXT NOT NULL,
+  completed_at TEXT,
+  consumed_at TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_oauth_attempts_expiry
+  ON oauth_login_attempts(status, expires_at);
 
 -- 课程表
 CREATE TABLE IF NOT EXISTS lessons (

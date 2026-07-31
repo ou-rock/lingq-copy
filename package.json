@@ -1,8 +1,10 @@
 {
   "name": "lingq-language-learner",
   "version": "1.0.0",
+  "author": "LingQ Project",
   "private": true,
-  "description": "个人自托管语言学习平台，基于可理解性输入理论",
+  "main": "desktop/main.cjs",
+  "description": "Self-hosted language learning platform",
   "workspaces": [
     "backend",
     "frontend"
@@ -14,6 +16,94 @@
     "build:frontend": "npm run build --workspace=frontend",
     "test:backend": "npm run test --workspace=backend",
     "test:frontend": "npm run test --workspace=frontend",
-    "test": "npm run test:backend && npm run test:frontend"
+    "test": "npm run test:backend && npm run test:frontend",
+    "desktop:build": "npm run build:backend && npm run build:frontend",
+    "desktop:rebuild": "electron-rebuild -f -w better-sqlite3",
+    "desktop:prepare-native": "node tools/prepare-electron-native.mjs",
+    "desktop:dev": "npm run desktop:build && npm run desktop:prepare-native && electron .",
+    "desktop:test": "node desktop/run-smoke.cjs",
+    "desktop:test:packaged": "npm run desktop:pack && node desktop/packaged-smoke-test.cjs release/win-unpacked/LingQ.exe",
+    "test:regression": "npm run test && npm run desktop:test",
+    "test:release": "npm run test:regression && npm run desktop:test:packaged",
+    "desktop:pack": "npm run desktop:build && npm run desktop:prepare-native && electron-builder --dir",
+    "desktop:dist:win": "npm run desktop:build && npm run desktop:prepare-native && electron-builder --win nsis portable",
+    "desktop:dist:mac": "npm run desktop:build && npm run desktop:prepare-native && electron-builder --mac dmg zip"
+  },
+  "dependencies": {
+    "@mozilla/readability": "^0.6.0",
+    "better-sqlite3": "^11.10.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.0",
+    "https-proxy-agent": "^7.0.6",
+    "iconv-lite": "^0.4.24",
+    "jieba-wasm": "^2.2.0",
+    "jsdom": "^29.1.1",
+    "jszip": "^3.10.1",
+    "kuromoji": "^0.1.2",
+    "msedge-tts": "^2.0.7",
+    "multer": "^1.4.5-lts.1",
+    "uuid": "^14.0.1"
+  },
+  "devDependencies": {
+    "@electron/rebuild": "^4.2.0",
+    "electron": "^36.9.5",
+    "electron-builder": "^26.15.3"
+  },
+  "build": {
+    "appId": "com.lingq.languagelearner",
+    "productName": "LingQ",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "desktop/**/*",
+      "backend/dist/**/*",
+      "frontend/dist/**/*",
+      "!desktop/.native/**",
+      "!**/*.map"
+    ],
+    "asar": true,
+    "npmRebuild": false,
+    "afterPack": "./tools/replace-electron-native.cjs",
+    "asarUnpack": [
+      "desktop/backend-bootstrap.cjs",
+      "node_modules/better-sqlite3/**",
+      "backend/dist/**",
+      "frontend/dist/**"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "artifactName": "${productName}-Setup-${version}-${arch}.${ext}"
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-portable-${arch}.${ext}"
+    },
+    "mac": {
+      "category": "public.app-category.education",
+      "target": [
+        "dmg",
+        "zip"
+      ]
+    }
   }
 }

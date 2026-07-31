@@ -1,12 +1,13 @@
 import Database from 'better-sqlite3';
 import path from 'path';
 import fs from 'fs';
+import { getDataDirectory } from '../runtime-paths';
 
 export type { Database } from 'better-sqlite3';
 
 let db: Database.Database | null = null;
 
-const DEFAULT_DB_PATH = path.resolve(process.cwd(), 'data', 'lingq.db');
+const DEFAULT_DB_PATH = path.join(getDataDirectory(), 'lingq.db');
 
 /** Business tables that carry per-user data (v3.0). */
 export const USER_SCOPED_TABLES = [
@@ -38,7 +39,8 @@ export function getDatabase(dbPath: string = DEFAULT_DB_PATH): Database.Database
     fs.mkdirSync(dir, { recursive: true });
   }
 
-  db = new Database(dbPath);
+  const nativeBinding = process.env.BETTER_SQLITE3_NATIVE_BINDING?.trim();
+  db = new Database(dbPath, nativeBinding ? { nativeBinding } : undefined);
 
   // Enable WAL mode for better concurrent access
   db.pragma('journal_mode = WAL');
@@ -145,6 +147,15 @@ function runMigration(database: Database.Database, dbPath: string): void {
   const schemaPath = path.join(__dirname, 'schema.sql');
   const schema = fs.readFileSync(schemaPath, 'utf-8');
   database.exec(schema);
+
+  // OAuth accounts do not receive a usable password until an administrator
+  // explicitly sets one. Existing password accounts remain enabled.
+  const userColumns = tableColumns(database, 'users');
+  if (!userColumns.includes('password_enabled')) {
+    database.exec(
+      'ALTER TABLE users ADD COLUMN password_enabled INTEGER NOT NULL DEFAULT 1 CHECK (password_enabled IN (0, 1))'
+    );
+  }
 
   // Migration: Add new columns to lesson_tokens if they don't exist
   const columnNames = tableColumns(database, 'lesson_tokens');

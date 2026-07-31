@@ -165,6 +165,13 @@ export default function AdminUsersPage() {
                     <span style={{ color: c.textMuted }}>
                       {managedUser.role === 'admin' ? '管理员' : '成员'} · {managedUser.status === 'active' ? '正常' : '已停用'}
                     </span>
+                    <span className="admin-auth-providers" style={{ color: c.textMuted }}>
+                      登录方式：{(managedUser.authProviders || ['password'])
+                        .map((provider) => (
+                          provider === 'google' ? 'Google' : provider === 'wechat' ? '微信' : '密码'
+                        ))
+                        .join(' · ')}
+                    </span>
                   </div>
                   <span className={`admin-status is-${managedUser.status}`}>
                     {managedUser.status === 'active' ? '正常' : '已停用'}

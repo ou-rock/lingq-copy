@@ -18,6 +18,7 @@ export interface User {
   status: 'active' | 'disabled';
   createdAt: string;
   updatedAt: string;
+  authProviders?: Array<'password' | 'google' | 'wechat'>;
 }
 
 export interface Session {
@@ -53,6 +54,7 @@ export function verifyPassword(password: string, combinedHash: string): boolean 
   const parts = combinedHash.split(':');
   if (parts.length !== 2) return false;
   const [salt, key] = parts;
+  if (!/^[a-f0-9]{32}$/i.test(salt) || !/^[a-f0-9]{128}$/i.test(key)) return false;
   const keyBuffer = Buffer.from(key, 'hex');
   const derivedKey = crypto.scryptSync(password, salt, 64, {
     N: 16384,
@@ -122,11 +124,13 @@ export function createUser(
 export function authenticateUser(username: string, passwordRaw: string): User | null {
   const db = getDatabase();
   const row = db.prepare(
-    'SELECT id, username, password_hash, role, status, created_at, updated_at FROM users WHERE username = ?'
+    `SELECT id, username, password_hash, password_enabled, role, status, created_at, updated_at
+     FROM users WHERE username = ?`
   ).get(username.trim()) as {
     id: string;
     username: string;
     password_hash: string;
+    password_enabled: number;
     role: 'admin' | 'member';
     status: 'active' | 'disabled';
     created_at: string;
@@ -135,6 +139,7 @@ export function authenticateUser(username: string, passwordRaw: string): User | 
 
   if (!row) return null;
   if (row.status === 'disabled') return null;
+  if (row.password_enabled !== 1) return null;
 
   if (!verifyPassword(passwordRaw, row.password_hash)) {
     return null;
@@ -147,6 +152,7 @@ export function authenticateUser(username: string, passwordRaw: string): User | 
     status: row.status,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    authProviders: ['password'],
   };
 }
 
@@ -236,15 +242,27 @@ export function revokeAllUserSessions(userId: string): void {
 export function listUsers(): User[] {
   const db = getDatabase();
   const rows = db.prepare(
-    'SELECT id, username, role, status, created_at, updated_at FROM users ORDER BY created_at ASC'
+    `SELECT id, username, password_enabled, role, status, created_at, updated_at
+     FROM users ORDER BY created_at ASC`
   ).all() as {
     id: string;
     username: string;
+    password_enabled: number;
     role: 'admin' | 'member';
     status: 'active' | 'disabled';
     created_at: string;
     updated_at: string;
   }[];
+
+  const identities = db.prepare(
+    'SELECT user_id, provider FROM external_identities ORDER BY created_at ASC'
+  ).all() as Array<{ user_id: string; provider: 'google' | 'wechat' }>;
+  const providerMap = new Map<string, Array<'password' | 'google' | 'wechat'>>();
+  for (const identity of identities) {
+    const providers = providerMap.get(identity.user_id) || [];
+    if (!providers.includes(identity.provider)) providers.push(identity.provider);
+    providerMap.set(identity.user_id, providers);
+  }
 
   return rows.map((r) => ({
     id: r.id,
@@ -253,6 +271,10 @@ export function listUsers(): User[] {
     status: r.status,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
+    authProviders: [
+      ...(r.password_enabled === 1 ? (['password'] as const) : []),
+      ...(providerMap.get(r.id) || []),
+    ],
   }));
 }
 
@@ -298,7 +320,7 @@ export function resetPassword(userId: string, newPasswordRaw: string): void {
   const now = new Date().toISOString();
 
   const res = db
-    .prepare('UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?')
+    .prepare('UPDATE users SET password_hash = ?, password_enabled = 1, updated_at = ? WHERE id = ?')
     .run(hash, now, userId);
 
   if (res.changes === 0) {
@@ -312,10 +334,14 @@ export function resetPassword(userId: string, newPasswordRaw: string): void {
 export function getUserById(userId: string): User | null {
   const db = getDatabase();
   const row = db.prepare(
-    'SELECT id, username, role, status, created_at, updated_at FROM users WHERE id = ?'
+    `SELECT id, username, password_enabled, role, status, created_at, updated_at
+     FROM users WHERE id = ?`
   ).get(userId) as any;
 
   if (!row) return null;
+  const providers = db.prepare(
+    'SELECT provider FROM external_identities WHERE user_id = ? ORDER BY created_at ASC'
+  ).all(userId) as Array<{ provider: 'google' | 'wechat' }>;
   return {
     id: row.id,
     username: row.username,
@@ -323,5 +349,9 @@ export function getUserById(userId: string): User | null {
     status: row.status,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    authProviders: [
+      ...(row.password_enabled === 1 ? (['password'] as const) : []),
+      ...providers.map((identity) => identity.provider),
+    ],
   };
 }

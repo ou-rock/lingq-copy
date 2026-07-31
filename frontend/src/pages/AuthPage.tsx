@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { useDarkMode } from '../hooks/useDarkMode';
 import { colors, darkColors } from '../styles/tokens';
+import OAuthLoginPanel from '../auth/OAuthLoginPanel';
 import './auth-pages.css';
 
 interface RouteState {
@@ -10,7 +11,7 @@ interface RouteState {
 }
 
 export default function AuthPage() {
-  const { user, setupRequired, loading, error: authError, login, setup } = useAuth();
+  const { user, setupRequired, loading, error: authError, login, setup, refresh } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const dark = useDarkMode();
@@ -48,6 +49,12 @@ export default function AuthPage() {
     } finally {
       setSubmitting(false);
     }
+  }
+
+  async function handleOAuthComplete() {
+    await refresh();
+    const state = location.state as RouteState | null;
+    navigate(state?.from || '/lessons', { replace: true });
   }
 
   return (
@@ -142,6 +149,8 @@ export default function AuthPage() {
                     : '登录'}
               </button>
             </form>
+
+            {!setupRequired && <OAuthLoginPanel onComplete={handleOAuthComplete} />}
 
             {setupRequired && (
               <p className="auth-note" style={{ color: c.textMuted }}>

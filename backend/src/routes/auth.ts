@@ -19,37 +19,17 @@ import { claimLegacyData, getDatabase } from '../db/database';
 import {
   requireSession,
   requireAdmin,
-  SESSION_COOKIE_NAME,
   checkLoginRateLimit,
   recordFailedLogin,
   resetLoginAttempts,
   extractToken,
 } from '../middleware/auth';
+import oauthRouter from './oauth';
+import { clearSessionCookie, setSessionCookie } from './auth-cookie';
 
 const router = Router();
 
-/** Helper to set HttpOnly, SameSite session cookie */
-function setSessionCookie(res: Response, token: string): void {
-  // 7 days expiration
-  const maxAgeMs = 7 * 24 * 60 * 60 * 1000;
-  res.cookie(SESSION_COOKIE_NAME, token, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: false, // Local environment over HTTP
-    maxAge: maxAgeMs,
-    path: '/',
-  });
-}
-
-/** Helper to clear session cookie */
-function clearSessionCookie(res: Response): void {
-  res.clearCookie(SESSION_COOKIE_NAME, {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: false,
-    path: '/',
-  });
-}
+router.use('/oauth', oauthRouter);
 
 /**
  * GET /api/auth/setup-status
@@ -150,7 +130,10 @@ router.get('/me', (req: Request, res: Response) => {
   if (!req.user) {
     return res.status(401).json({ setupRequired: false, user: null });
   }
-  return res.json({ setupRequired: false, user: req.user });
+  return res.json({
+    setupRequired: false,
+    user: getUserById(req.user.id) || req.user,
+  });
 });
 
 /**
@@ -162,23 +145,35 @@ router.put('/change-password', requireSession, (req: Request, res: Response) => 
     const userId = req.user!.id;
     const { oldPassword, newPassword } = req.body || {};
 
-    if (!oldPassword || !newPassword) {
-      return res.status(400).json({ error: '请提供旧密码和新密码' });
+    if (!newPassword) {
+      return res.status(400).json({ error: '请提供新密码' });
     }
 
     const db = getDatabase();
-    const row = db.prepare('SELECT password_hash FROM users WHERE id = ?').get(userId) as any;
-    if (!row || !verifyPassword(oldPassword, row.password_hash)) {
+    const row = db.prepare(
+      'SELECT password_hash, password_enabled FROM users WHERE id = ?'
+    ).get(userId) as { password_hash: string; password_enabled: number } | undefined;
+    if (!row) {
+      return res.status(404).json({ error: '用户不存在' });
+    }
+    if (
+      row.password_enabled === 1
+      && (!oldPassword || !verifyPassword(oldPassword, row.password_hash))
+    ) {
       return res.status(400).json({ error: '原密码错误' });
     }
 
+    const wasPasswordEnabled = row.password_enabled === 1;
     resetPassword(userId, newPassword);
 
     // Re-issue a new session cookie for convenience
     const newToken = createSession(userId);
     setSessionCookie(res, newToken);
 
-    return res.json({ success: true, message: '密码修改成功' });
+    return res.json({
+      success: true,
+      message: wasPasswordEnabled ? '密码修改成功' : '登录密码设置成功',
+    });
   } catch (error: any) {
     return res.status(400).json({ error: error.message || '修改密码失败' });
   }

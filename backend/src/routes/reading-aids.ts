@@ -41,7 +41,7 @@ router.get('/lessons/:id/reading-aids', (req: Request, res: Response) => {
     const lessonId = req.params.id as string;
 
     // Look up the lesson by ID (includes tokens)
-    const lesson = getLessonWithTokens(lessonId);
+    const lesson = getLessonWithTokens(lessonId, req.user?.id);
     if (!lesson) {
       return res.status(404).json({ error: '课程未找到' });
     }
@@ -61,7 +61,7 @@ router.get('/lessons/:id/reading-aids', (req: Request, res: Response) => {
     // If aids array is empty after filtering → return slim response (position, text, level only)
     if (validAids.length === 0) {
       // Get word levels to compute the level for each token
-      const wordStatuses = getWordsForLesson(lessonId);
+      const wordStatuses = getWordsForLesson(lessonId, req.user?.id);
       const wordLevels = new Map<string, WordLevel>();
       for (const ws of wordStatuses) {
         wordLevels.set(ws.text, ws.level);
@@ -77,7 +77,7 @@ router.get('/lessons/:id/reading-aids', (req: Request, res: Response) => {
     }
 
     // Get the user's word levels for this lesson's language
-    const wordStatuses = getWordsForLesson(lessonId);
+    const wordStatuses = getWordsForLesson(lessonId, req.user?.id);
     const wordLevels = new Map<string, WordLevel>();
     for (const ws of wordStatuses) {
       wordLevels.set(ws.text, ws.level);
