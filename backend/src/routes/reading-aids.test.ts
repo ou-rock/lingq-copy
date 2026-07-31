@@ -11,6 +11,8 @@ import app from '../server';
 import path from 'path';
 import fs from 'fs';
 import os from 'os';
+import { SESSION_COOKIE_NAME } from '../middleware/auth';
+import { createSession, createUser } from '../services/auth-service';
 
 function getTempDbPath(): string {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lingq-reading-aids-route-test-'));
@@ -19,16 +21,19 @@ function getTempDbPath(): string {
 
 describe('GET /api/lessons/:id/reading-aids', () => {
   let dbPath: string;
+  let authCookie: string;
   const LESSON_ID = 'test-lesson-001';
 
   beforeEach(() => {
     dbPath = getTempDbPath();
     const db = getDatabase(dbPath);
+    const user = createUser('reading-user', 'password123');
+    authCookie = `${SESSION_COOKIE_NAME}=${createSession(user.id)}`;
 
     // Seed a lesson
     db.prepare(
-      'INSERT INTO lessons (id, title, language, content, imported_at) VALUES (?, ?, ?, ?, ?)'
-    ).run(LESSON_ID, 'Test German Lesson', 'german', 'Hallo Welt gut', '2024-01-01 10:00:00');
+      'INSERT INTO lessons (id, user_id, title, language, content, imported_at) VALUES (?, ?, ?, ?, ?, ?)'
+    ).run(LESSON_ID, user.id, 'Test German Lesson', 'german', 'Hallo Welt gut', '2024-01-01 10:00:00');
 
     // Seed tokens for the lesson
     db.prepare(
@@ -43,11 +48,11 @@ describe('GET /api/lessons/:id/reading-aids', () => {
 
     // Seed word levels
     db.prepare(
-      'INSERT INTO words (text, language, level, created_at, updated_at) VALUES (?, ?, ?, ?, ?)'
-    ).run('Hallo', 'german', 1, '2024-01-01 10:00:00', '2024-01-01 10:00:00');
+      'INSERT INTO words (user_id, text, language, level, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
+    ).run(user.id, 'Hallo', 'german', 1, '2024-01-01 10:00:00', '2024-01-01 10:00:00');
     db.prepare(
-      'INSERT INTO words (text, language, level, created_at, updated_at) VALUES (?, ?, ?, ?, ?)'
-    ).run('Welt', 'german', 2, '2024-01-01 10:00:00', '2024-01-01 10:00:00');
+      'INSERT INTO words (user_id, text, language, level, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)'
+    ).run(user.id, 'Welt', 'german', 2, '2024-01-01 10:00:00', '2024-01-01 10:00:00');
     // 'gut' has no word entry — should be treated as Level 1
   });
 
@@ -65,6 +70,7 @@ describe('GET /api/lessons/:id/reading-aids', () => {
   it('should return 200 with ReadingAidMetadata array for valid request with known aids', async () => {
     const res = await request(app)
       .get(`/api/lessons/${LESSON_ID}/reading-aids?aids=levelColor,bionic`)
+      .set('Cookie', authCookie)
       .expect(200);
 
     expect(Array.isArray(res.body)).toBe(true);
@@ -96,6 +102,7 @@ describe('GET /api/lessons/:id/reading-aids', () => {
   it('should return 404 with error message for non-existent lesson', async () => {
     const res = await request(app)
       .get('/api/lessons/non-existent-id/reading-aids?aids=levelColor')
+      .set('Cookie', authCookie)
       .expect(404);
 
     expect(res.body).toEqual({ error: '课程未找到' });
@@ -104,6 +111,7 @@ describe('GET /api/lessons/:id/reading-aids', () => {
   it('should return 200 with slim response (position, text, level only) when aids is empty', async () => {
     const res = await request(app)
       .get(`/api/lessons/${LESSON_ID}/reading-aids?aids=`)
+      .set('Cookie', authCookie)
       .expect(200);
 
     expect(Array.isArray(res.body)).toBe(true);
@@ -126,6 +134,7 @@ describe('GET /api/lessons/:id/reading-aids', () => {
   it('should return 200 with slim response when aids query param is not provided', async () => {
     const res = await request(app)
       .get(`/api/lessons/${LESSON_ID}/reading-aids`)
+      .set('Cookie', authCookie)
       .expect(200);
 
     expect(Array.isArray(res.body)).toBe(true);
@@ -143,6 +152,7 @@ describe('GET /api/lessons/:id/reading-aids', () => {
   it('should filter out unknown aid types silently and return slim response when all are unknown', async () => {
     const res = await request(app)
       .get(`/api/lessons/${LESSON_ID}/reading-aids?aids=unknownType,anotherFake,notReal`)
+      .set('Cookie', authCookie)
       .expect(200);
 
     expect(Array.isArray(res.body)).toBe(true);
@@ -160,6 +170,7 @@ describe('GET /api/lessons/:id/reading-aids', () => {
   it('should process only valid aids when given a mix of valid and invalid aid types', async () => {
     const res = await request(app)
       .get(`/api/lessons/${LESSON_ID}/reading-aids?aids=levelColor,fakeAid,bionic,invalidType`)
+      .set('Cookie', authCookie)
       .expect(200);
 
     expect(Array.isArray(res.body)).toBe(true);

@@ -14,11 +14,10 @@ import {
   resetPassword,
   getUserById,
   verifyPassword,
-  hashPassword,
 } from '../services/auth-service';
 import { claimLegacyData, getDatabase } from '../db/database';
 import {
-  requireAuth,
+  requireSession,
   requireAdmin,
   SESSION_COOKIE_NAME,
   checkLoginRateLimit,
@@ -85,7 +84,6 @@ router.post('/register-first-admin', (req: Request, res: Response) => {
 
     return res.status(201).json({
       user: adminUser,
-      token,
       claimedCounts,
     });
   } catch (error: any) {
@@ -122,7 +120,6 @@ router.post('/login', (req: Request, res: Response) => {
 
     return res.json({
       user,
-      token,
     });
   } catch (error: any) {
     return res.status(500).json({ error: '登录服务异常: ' + (error.message || '未知错误') });
@@ -160,7 +157,7 @@ router.get('/me', (req: Request, res: Response) => {
  * PUT /api/auth/change-password
  * Change password for current logged-in user.
  */
-router.put('/change-password', requireAuth, (req: Request, res: Response) => {
+router.put('/change-password', requireSession, (req: Request, res: Response) => {
   try {
     const userId = req.user!.id;
     const { oldPassword, newPassword } = req.body || {};
@@ -193,7 +190,7 @@ router.put('/change-password', requireAuth, (req: Request, res: Response) => {
  * GET /api/admin/users
  * List all users.
  */
-router.get('/admin/users', requireAuth, requireAdmin, (_req: Request, res: Response) => {
+router.get('/admin/users', requireSession, requireAdmin, (_req: Request, res: Response) => {
   try {
     const users = listUsers();
     return res.json(users);
@@ -206,7 +203,7 @@ router.get('/admin/users', requireAuth, requireAdmin, (_req: Request, res: Respo
  * POST /api/admin/users
  * Create a new user member/admin.
  */
-router.post('/admin/users', requireAuth, requireAdmin, (req: Request, res: Response) => {
+router.post('/admin/users', requireSession, requireAdmin, (req: Request, res: Response) => {
   try {
     const { username, password, role } = req.body || {};
     const newUser = createUser(username, password, role === 'admin' ? 'admin' : 'member');
@@ -222,7 +219,7 @@ router.post('/admin/users', requireAuth, requireAdmin, (req: Request, res: Respo
  */
 router.put(
   '/admin/users/:id/status',
-  requireAuth,
+  requireSession,
   requireAdmin,
   (req: Request, res: Response) => {
     try {
@@ -252,7 +249,7 @@ router.put(
  */
 router.put(
   '/admin/users/:id/reset-password',
-  requireAuth,
+  requireSession,
   requireAdmin,
   (req: Request, res: Response) => {
     try {

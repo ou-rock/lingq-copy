@@ -1,0 +1,275 @@
+.auth-page {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding:
+    max(24px, env(safe-area-inset-top))
+    max(20px, env(safe-area-inset-right))
+    max(24px, env(safe-area-inset-bottom))
+    max(20px, env(safe-area-inset-left));
+}
+
+.auth-card {
+  width: min(100%, 440px);
+  border: 1px solid;
+  border-radius: 18px;
+  box-shadow: 0 18px 60px rgba(38, 42, 58, 0.12);
+  padding: clamp(24px, 5vw, 40px);
+}
+
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 36px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.auth-brand__mark {
+  color: #e08b38;
+  font-size: 14px;
+}
+
+.auth-heading {
+  margin-bottom: 28px;
+}
+
+.auth-kicker {
+  display: block;
+  margin-bottom: 7px;
+  color: #5b5bd6;
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.auth-heading h1 {
+  margin: 0 0 9px;
+  font-size: clamp(25px, 6vw, 32px);
+  letter-spacing: -0.035em;
+}
+
+.auth-heading p,
+.auth-note {
+  line-height: 1.65;
+}
+
+.auth-form,
+.account-password-form {
+  display: grid;
+  gap: 16px;
+}
+
+.auth-form label,
+.account-password-form label,
+.admin-create-form label {
+  display: grid;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.auth-form input,
+.account-password-form input,
+.admin-create-form input,
+.admin-create-form select,
+.admin-reset input {
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid #cdced6;
+  border-radius: 9px;
+  background: transparent;
+  padding: 10px 12px;
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+
+.auth-form input:focus,
+.account-password-form input:focus,
+.admin-create-form input:focus,
+.admin-create-form select:focus,
+.admin-reset input:focus {
+  border-color: #5b5bd6;
+  box-shadow: 0 0 0 3px rgba(91, 91, 214, 0.13);
+}
+
+.auth-submit {
+  min-height: 48px;
+  margin-top: 5px;
+  border: 0;
+  border-radius: 9px;
+  background: #5b5bd6;
+  color: #fff;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.auth-submit:disabled {
+  cursor: wait;
+  opacity: 0.62;
+}
+
+.auth-alert,
+.admin-feedback,
+.account-message {
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #ffefef;
+  color: #b42318;
+  font-size: 13px;
+}
+
+.auth-note {
+  margin: 20px 0 0;
+  font-size: 12px;
+}
+
+.auth-loading {
+  display: flex;
+  min-height: 220px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.auth-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2px solid #cdced6;
+  border-top-color: #5b5bd6;
+  border-radius: 50%;
+  animation: auth-spin 700ms linear infinite;
+}
+
+.account-admin-link {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  border-radius: 8px;
+  padding: 0 10px;
+  font-weight: 650;
+}
+
+.admin-create-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 140px auto;
+  align-items: end;
+  gap: 12px;
+}
+
+.admin-feedback {
+  margin-bottom: 18px;
+}
+
+.admin-feedback.is-success,
+.account-message.is-success {
+  background: #ddf3e4;
+  color: #176b42;
+}
+
+.admin-user-list {
+  display: grid;
+  gap: 12px;
+}
+
+.admin-user-card__summary,
+.admin-user-card__actions,
+.admin-reset {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.admin-user-card__summary {
+  justify-content: space-between;
+}
+
+.admin-user-card__summary strong,
+.admin-user-card__summary span {
+  display: block;
+}
+
+.admin-user-card__summary span {
+  margin-top: 3px;
+  font-size: 12px;
+}
+
+.admin-status {
+  border-radius: 999px;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.admin-status.is-active {
+  background: #ddf3e4;
+  color: #176b42;
+}
+
+.admin-status.is-disabled {
+  background: #ffefef;
+  color: #b42318;
+}
+
+.admin-user-card__actions {
+  justify-content: space-between;
+  margin-top: 18px;
+}
+
+.admin-reset {
+  flex: 1;
+  justify-content: flex-end;
+}
+
+.admin-reset input {
+  max-width: 230px;
+}
+
+@keyframes auth-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 767px) {
+  .auth-card {
+    border-radius: 15px;
+    padding: 24px 20px;
+  }
+
+  .auth-brand {
+    margin-bottom: 28px;
+  }
+
+  .account-page,
+  .admin-users-page {
+    max-width: none !important;
+    padding: 20px 16px !important;
+  }
+
+  .admin-create-form {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-user-card__actions,
+  .admin-reset {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .admin-reset input,
+  .admin-user-card__actions button {
+    width: 100%;
+    max-width: none;
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-spinner {
+    animation: none;
+  }
+}

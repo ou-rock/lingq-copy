@@ -6,7 +6,9 @@ import { NAV_ITEMS } from './Sidebar';
 export default function MobileBottomNav() {
   const dark = useDarkMode();
   const c = dark ? darkColors : colors;
-  const mobileItems = NAV_ITEMS.filter((item) => item.path !== '/discovery');
+  const mobileItems = NAV_ITEMS.filter(
+    (item) => item.path !== '/discovery' && item.path !== '/account',
+  );
 
   return (
     <nav

@@ -40,6 +40,15 @@ describe('Auth API & First Admin Setup', () => {
     expect(res.body.setupRequired).toBe(true);
   });
 
+  it('does not expose administrator actions before first-admin setup', async () => {
+    const res = await request(makeApp())
+      .post('/api/auth/admin/users')
+      .send({ username: 'intruder', password: 'password123', role: 'admin' });
+
+    expect(res.status).toBe(401);
+    expect(res.body.error).toContain('登录');
+  });
+
   it('registers first admin and claims legacy data', async () => {
     const app = makeApp();
     const db = getDatabase();
@@ -54,6 +63,7 @@ describe('Auth API & First Admin Setup', () => {
     expect(res.status).toBe(201);
     expect(res.body.user.username).toBe('admin1');
     expect(res.body.user.role).toBe('admin');
+    expect(res.body.token).toBeUndefined();
     expect(res.headers['set-cookie']).toBeDefined();
 
     // Verify setupRequired is now false
@@ -91,6 +101,7 @@ describe('Auth API & First Admin Setup', () => {
 
     expect(loginRes.status).toBe(200);
     expect(loginRes.body.user.username).toBe('admin1');
+    expect(loginRes.body.token).toBeUndefined();
     const cookie = loginRes.headers['set-cookie'][0];
 
     const meRes = await request(app).get('/api/auth/me').set('Cookie', cookie);

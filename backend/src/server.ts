@@ -14,7 +14,7 @@ import readingAidsRouter from './routes/reading-aids';
 import ttsRouter from './routes/tts';
 import authRouter from './routes/auth';
 import discoveryRouter from './routes/discovery';
-import { attachUserContext, requireSameOrigin } from './middleware/auth';
+import { attachUserContext, requireSameOrigin, requireSession } from './middleware/auth';
 
 const app = express();
 
@@ -37,6 +37,9 @@ app.get('/health', (_req, res) => {
 
 // API Routes
 app.use('/api/auth', authRouter);
+// Public authentication stops above. Every other API surface is user data and
+// must be closed even before the first administrator has been created.
+app.use('/api', requireSession);
 app.use('/api/discovery', discoveryRouter);
 app.use('/api/lessons', lessonsRouter);
 app.use('/api', vocabularyRouter);

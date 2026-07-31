@@ -35,6 +35,28 @@ describe('authenticated data boundary', () => {
     expect(response.status).toBe(401);
   });
 
+  it('keeps every data route closed before first-admin setup', async () => {
+    const before = getDatabase()
+      .prepare('SELECT COUNT(*) AS count FROM lessons')
+      .get() as { count: number };
+
+    const protectedReads = await Promise.all([
+      request(app).get('/api/lessons'),
+      request(app).get('/api/vocabulary/german'),
+      request(app).get('/api/discovery/sources?language=german'),
+    ]);
+    const importResponse = await request(app)
+      .post('/api/lessons')
+      .send({ format: 'txt', language: 'german', text: 'Unauthenticated lesson' });
+    const after = getDatabase()
+      .prepare('SELECT COUNT(*) AS count FROM lessons')
+      .get() as { count: number };
+
+    expect(protectedReads.map((response) => response.status)).toEqual([401, 401, 401]);
+    expect(importResponse.status).toBe(401);
+    expect(after.count).toBe(before.count);
+  });
+
   it('rejects a state-changing cross-origin cookie request', async () => {
     const user = createUser('boundary_owner', 'password123', 'admin');
     const token = createSession(user.id);

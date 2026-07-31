@@ -15,7 +15,7 @@ describe('MeCabTokenizer (kuromoji)', () => {
     // Initialize kuromoji dictionary (required before tokenization)
     await MeCabTokenizer.initialize();
     tokenizer = new MeCabTokenizer();
-  });
+  }, 30_000);
 
   describe('Empty input', () => {
     it('should return empty array for empty string', () => {

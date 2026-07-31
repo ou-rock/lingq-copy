@@ -1,8 +1,25 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 import app from '../server';
+import { closeDatabase, getDatabase } from '../db/database';
+import { SESSION_COOKIE_NAME } from '../middleware/auth';
+import { createSession, createUser } from './auth-service';
 import { lookupWord } from './dictionary-service';
 import { scanPhrasesForArticle } from './phrase-scanner-service';
+
+let dbPath: string;
+let authCookie: string;
+
+beforeEach(() => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lingq-model-routing-'));
+  dbPath = path.join(tempDir, 'test.db');
+  getDatabase(dbPath);
+  const user = createUser('model-user', 'password123');
+  authCookie = `${SESSION_COOKIE_NAME}=${createSession(user.id)}`;
+});
 
 function mockDeepSeekResponse(content: string) {
   const fetchMock = vi.fn().mockResolvedValue({
@@ -24,6 +41,11 @@ function getRequestBody(fetchMock: ReturnType<typeof vi.fn>) {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  closeDatabase();
+  if (dbPath && fs.existsSync(dbPath)) {
+    fs.unlinkSync(dbPath);
+    fs.rmdirSync(path.dirname(dbPath));
+  }
 });
 
 describe('DeepSeek model routing and prompts', () => {
@@ -47,6 +69,7 @@ describe('DeepSeek model routing and prompts', () => {
 
     const response = await request(app)
       .get('/api/translate/german')
+      .set('Cookie', authCookie)
       .query({ text: 'Ich lerne heute Deutsch.' })
       .expect(200);
     const body = getRequestBody(fetchMock);

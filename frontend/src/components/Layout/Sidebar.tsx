@@ -1,6 +1,7 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import { colors, darkColors, spacing, radius, typography, transitions, layout } from '../../styles/tokens';
 import { useDarkMode } from '../../hooks/useDarkMode';
+import { useOptionalAuth } from '../../auth/AuthContext';
 
 export const NAV_ITEMS = [
   { path: '/lessons', label: '课程', icon: '📚' },
@@ -9,10 +10,13 @@ export const NAV_ITEMS = [
   { path: '/stats', label: '统计', icon: '📊' },
   { path: '/guide', label: '使用指南', icon: '🧭' },
   { path: '/settings', label: '设置', icon: '⚙️' },
+  { path: '/account', label: '账号', icon: '👤' },
 ];
 
 export default function Sidebar() {
   const location = useLocation();
+  const auth = useOptionalAuth();
+  const user = auth?.user ?? null;
   const dark = useDarkMode();
   const c = dark ? darkColors : colors;
 
@@ -50,7 +54,27 @@ export default function Sidebar() {
 
       {/* Footer */}
       <div className="app-sidebar__footer" style={{ ...baseStyles.footer, borderTopColor: c.border }}>
-        <div style={{ ...baseStyles.footerText, color: c.textMuted }}>个人语言学习</div>
+        <NavLink
+          to="/account"
+          className="app-sidebar__account"
+          style={{ color: c.textPrimary }}
+        >
+          <span className="app-sidebar__avatar" style={{ backgroundColor: c.primaryLight, color: c.primary }}>
+            {user?.username.slice(0, 1).toUpperCase()}
+          </span>
+          <span className="app-sidebar__account-copy">
+            <strong>{user?.username}</strong>
+            <small style={{ color: c.textMuted }}>{user?.role === 'admin' ? '管理员' : '成员'}</small>
+          </span>
+        </NavLink>
+        <button
+          type="button"
+          className="app-sidebar__logout"
+          onClick={() => void auth?.logout()}
+          style={{ color: c.textMuted }}
+        >
+          退出登录
+        </button>
       </div>
     </aside>
   );

@@ -122,6 +122,24 @@ export function requireSameOrigin(req: Request, res: Response, next: NextFunctio
   res.status(403).json({ error: '禁止跨域请求' });
 }
 
+/**
+ * Strict authentication boundary used by the real application server.
+ *
+ * First-admin setup is intentionally public through `/api/auth`, but no
+ * course, vocabulary, review or discovery endpoint may be used before that
+ * administrator exists. Keeping this separate from the router compatibility
+ * middleware below also lets older router-level unit tests exercise their
+ * handlers without weakening the production server boundary.
+ */
+export function requireSession(req: Request, res: Response, next: NextFunction): void {
+  if (!req.user) {
+    res.status(401).json({ error: '请先登录' });
+    return;
+  }
+
+  next();
+}
+
 /** Middleware: require a logged in user for any user-scoped resource. */
 export function requireAuth(req: Request, res: Response, next: NextFunction): void {
   requireSameOrigin(req, res, () => {
@@ -147,11 +165,6 @@ export function requireAuth(req: Request, res: Response, next: NextFunction): vo
 
 /** Middleware: require admin role */
 export function requireAdmin(req: Request, res: Response, next: NextFunction): void {
-  const totalUsers = countUsers();
-  if (totalUsers === 0) {
-    return next();
-  }
-
   if (!req.user || req.user.role !== 'admin') {
     res.status(403).json({ error: '权限不足，需要管理员权限' });
     return;

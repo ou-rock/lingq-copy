@@ -79,6 +79,58 @@ button {
   touch-action: manipulation;
 }
 
+.app-sidebar__account {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+  border-radius: 9px;
+  padding: 6px;
+}
+
+.app-sidebar__avatar {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.app-sidebar__account-copy {
+  min-width: 0;
+}
+
+.app-sidebar__account-copy strong,
+.app-sidebar__account-copy small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-sidebar__account-copy strong {
+  font-size: 12px;
+}
+
+.app-sidebar__account-copy small {
+  margin-top: 1px;
+  font-size: 10px;
+}
+
+.app-sidebar__logout {
+  width: 100%;
+  min-height: 36px;
+  margin-top: 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  font-size: 11px;
+}
+
 input,
 select,
 textarea {
