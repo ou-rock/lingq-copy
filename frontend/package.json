@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "node scripts/clean-dist.mjs && tsc -b && vite build",
     "preview": "vite preview",
     "start:lan": "npm run build && vite preview --host 0.0.0.0 --port 5173 --strictPort",
     "test": "vitest run",

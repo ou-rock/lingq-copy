@@ -10,10 +10,7 @@
 
 import { Router, Request, Response, NextFunction } from 'express';
 import multer from 'multer';
-import { importFileParts, importTextParts } from '../services/import-service';
-import { importFromUrl } from '../services/web-importer-service';
 import { listLessons, getLessonWithTokens, deleteLesson } from '../services/lesson-service';
-import { simplifyLesson } from '../services/rewrite-service';
 import { FileFormat, TargetLanguage } from '../types';
 import { requireAuth } from '../middleware/auth';
 
@@ -157,6 +154,7 @@ router.post('/import-url', async (req: Request, res: Response) => {
     const language = validateLanguage(req.body?.language);
     const title = validateTitle(req.body?.title);
 
+    const { importFromUrl } = await import('../services/web-importer-service');
     const lesson = await importFromUrl(url, language, title, req.user?.id);
     return res.status(201).json(lesson);
   } catch (error: any) {
@@ -181,6 +179,7 @@ router.post('/', receiveSingleFile, async (req: Request, res: Response) => {
     // File upload mode
     if (req.file) {
       validateUploadedFile(req.file, format);
+      const { importFileParts } = await import('../services/import-service');
       const lessons = await importFileParts(
         req.file.buffer,
         format,
@@ -198,6 +197,11 @@ router.post('/', receiveSingleFile, async (req: Request, res: Response) => {
       if (format !== 'txt') {
         return res.status(400).json({ error: '粘贴文本仅支持 txt 格式' });
       }
+      const [{ importTextParts }, { initializeTokenizer }] = await Promise.all([
+        import('../services/import-service'),
+        import('../tokenizers/tokenizer-service'),
+      ]);
+      await initializeTokenizer(language);
       const lessons = importTextParts(text, language, title, userId);
       return res.status(201).json({ ...lessons[0], partCount: lessons.length });
     }
@@ -247,6 +251,7 @@ router.get('/:id', (req: Request, res: Response) => {
 router.post('/:id/simplify', async (req: Request, res: Response) => {
   try {
     const id = req.params.id as string;
+    const { simplifyLesson } = await import('../services/rewrite-service');
     const result = await simplifyLesson(id, req.user?.id);
     return res.status(result.reused ? 200 : 201).json({
       ...result.lesson,

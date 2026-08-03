@@ -1,18 +1,28 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './auth/AuthContext';
-import AppShell from './components/Layout/AppShell';
-import LessonListPage from './pages/LessonListPage';
-import ReaderPage from './pages/ReaderPage';
-import ReviewPage from './pages/ReviewPage';
-import StatsPage from './pages/StatsPage';
-import SettingsPage from './pages/SettingsPage';
-import VocabularyPage from './pages/VocabularyPage';
-import DiscoveryPage from './pages/DiscoveryPage';
-import GuidePage from './pages/GuidePage';
 import AuthPage from './pages/AuthPage';
-import AccountPage from './pages/AccountPage';
-import AdminUsersPage from './pages/AdminUsersPage';
 import './pages/mobile-pages.css';
+
+const AppShell = lazy(() => import('./components/Layout/AppShell'));
+const LessonListPage = lazy(() => import('./pages/LessonListPage'));
+const ReaderPage = lazy(() => import('./pages/ReaderPage'));
+const ReviewPage = lazy(() => import('./pages/ReviewPage'));
+const StatsPage = lazy(() => import('./pages/StatsPage'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const VocabularyPage = lazy(() => import('./pages/VocabularyPage'));
+const DiscoveryPage = lazy(() => import('./pages/DiscoveryPage'));
+const GuidePage = lazy(() => import('./pages/GuidePage'));
+const AccountPage = lazy(() => import('./pages/AccountPage'));
+const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'));
+
+function RouteLoading() {
+  return (
+    <main className="auth-page" role="status" aria-live="polite">
+      <div className="auth-loading">正在加载页面…</div>
+    </main>
+  );
+}
 
 function RequireAuth() {
   const { user, loading } = useAuth();
@@ -37,25 +47,27 @@ function App() {
   return (
     <AuthProvider>
       <BrowserRouter>
-        <Routes>
-          <Route path="/login" element={<AuthPage />} />
-          <Route element={<RequireAuth />}>
-            <Route element={<AppShell />}>
-              <Route path="/" element={<Navigate to="/lessons" replace />} />
-              <Route path="/lessons" element={<LessonListPage />} />
-              <Route path="/discovery" element={<DiscoveryPage />} />
-              <Route path="/lessons/:id" element={<ReaderPage />} />
-              <Route path="/review/:language" element={<ReviewPage />} />
-              <Route path="/stats" element={<StatsPage />} />
-              <Route path="/guide" element={<GuidePage />} />
-              <Route path="/settings" element={<SettingsPage />} />
-              <Route path="/vocabulary" element={<VocabularyPage />} />
-              <Route path="/account" element={<AccountPage />} />
-              <Route path="/admin/users" element={<AdminUsersPage />} />
+        <Suspense fallback={<RouteLoading />}>
+          <Routes>
+            <Route path="/login" element={<AuthPage />} />
+            <Route element={<RequireAuth />}>
+              <Route element={<AppShell />}>
+                <Route path="/" element={<Navigate to="/lessons" replace />} />
+                <Route path="/lessons" element={<LessonListPage />} />
+                <Route path="/discovery" element={<DiscoveryPage />} />
+                <Route path="/lessons/:id" element={<ReaderPage />} />
+                <Route path="/review/:language" element={<ReviewPage />} />
+                <Route path="/stats" element={<StatsPage />} />
+                <Route path="/guide" element={<GuidePage />} />
+                <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/vocabulary" element={<VocabularyPage />} />
+                <Route path="/account" element={<AccountPage />} />
+                <Route path="/admin/users" element={<AdminUsersPage />} />
+              </Route>
             </Route>
-          </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
       </BrowserRouter>
     </AuthProvider>
   );

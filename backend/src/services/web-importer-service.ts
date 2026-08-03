@@ -10,6 +10,7 @@ import { Readability } from '@mozilla/readability';
 import * as iconv from 'iconv-lite';
 import { TargetLanguage, Lesson } from '../types';
 import { createLesson } from './import-service';
+import { initializeTokenizer } from '../tokenizers/tokenizer-service';
 
 const MAX_RESPONSE_SIZE = 5 * 1024 * 1024; // 5 MB, both advertised and streamed
 const MAX_TEXT_LENGTH = 500000; // 500k chars
@@ -523,6 +524,6 @@ export async function importFromUrl(
   const { html } = await fetchWebpage(url);
   const { text, title: readabilityTitle } = extractContent(html);
   const resolvedTitle = resolveTitle(readabilityTitle, html, text, title);
+  await initializeTokenizer(language);
   return createLesson(text, language, resolvedTitle, userId);
 }
-

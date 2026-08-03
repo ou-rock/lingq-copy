@@ -10,6 +10,7 @@ import { getDatabase } from '../db/database';
 import { TargetLanguage, Lesson } from '../types';
 import { fetchWebpage, extractContent, validateUrl } from './web-importer-service';
 import { createLesson } from './import-service';
+import { initializeTokenizer } from '../tokenizers/tokenizer-service';
 import { chat } from './llm-client';
 
 
@@ -422,7 +423,7 @@ export function markInboxStatus(inboxId: string, userId: string, status: InboxSt
  * 1-Click Import from Discovery Inbox into formal LingQ lesson.
  * Triggers full tokenization, vocabulary status initialization, and links lessonId.
  */
-export function importFromInbox(inboxId: string, userId: string): Lesson {
+export async function importFromInbox(inboxId: string, userId: string): Promise<Lesson> {
   const db = getDatabase();
   const item = db
     .prepare('SELECT * FROM discovery_inbox WHERE id = ? AND user_id = ?')
@@ -433,6 +434,7 @@ export function importFromInbox(inboxId: string, userId: string): Lesson {
   }
 
   // Create formal lesson from inbox item content
+  await initializeTokenizer(item.language as TargetLanguage);
   const lesson = createLesson(item.content, item.language as TargetLanguage, item.title, userId, item.url);
 
 

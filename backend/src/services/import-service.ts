@@ -9,7 +9,7 @@ import { FileFormat, Lesson, TargetLanguage, Token } from '../types';
 import { SrtParser } from '../parsers/srt-parser';
 import { AssParser } from '../parsers/ass-parser';
 import { parseEpub } from '../parsers/epub-parser';
-import { TokenizerService } from '../tokenizers/tokenizer-service';
+import { initializeTokenizer, TokenizerService } from '../tokenizers/tokenizer-service';
 import { getDatabase } from '../db/database';
 
 const SUPPORTED_FORMATS: FileFormat[] = ['srt', 'ass', 'txt', 'epub'];
@@ -156,6 +156,7 @@ export async function importFile(
     throw new Error('文件内容为空，无法创建课程');
   }
 
+  await initializeTokenizer(language);
   const lessons = createLessons(text, language, title, userId);
   return lessons[0];
 }
@@ -173,6 +174,7 @@ export async function importFileParts(
 ): Promise<Lesson[]> {
   validateFormat(format);
   const text = await extractText(file, format);
+  await initializeTokenizer(language);
   return createLessons(text, language, title, userId);
 }
 

@@ -26,7 +26,7 @@ export class TokenizerService {
    * Must be called once at app startup before processing requests.
    */
   async initialize(): Promise<void> {
-    await MeCabTokenizer.initialize();
+    await initializeTokenizer('japanese');
   }
 
   /**
@@ -57,10 +57,22 @@ export class TokenizerService {
 }
 
 /**
+ * Initialize only the tokenizer required by the requested language.
+ *
+ * Japanese dictionary construction is intentionally kept off the desktop
+ * startup path. Other tokenizers are synchronous and initialize on first use.
+ */
+export async function initializeTokenizer(language: TargetLanguage): Promise<void> {
+  if (language === 'japanese') {
+    await MeCabTokenizer.initialize();
+  }
+}
+
+/**
  * Initialize all tokenizers that require async setup.
  * Call this before the server starts listening.
  */
 export async function initializeTokenizers(): Promise<void> {
-  await MeCabTokenizer.initialize();
+  await initializeTokenizer('japanese');
   console.log('Japanese tokenizer (kuromoji) initialized successfully');
 }

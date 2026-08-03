@@ -292,13 +292,12 @@ function configureWindowSecurity(win) {
 }
 
 async function createWindow() {
-  if (!backendUrl) throw new Error('Cannot create a window before the backend is ready.');
-
   const win = new BrowserWindow({
     width: 1440,
     height: 900,
     minWidth: 500,
     minHeight: 640,
+    backgroundColor: '#f6f7fb',
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
@@ -315,6 +314,30 @@ async function createWindow() {
   win.once('ready-to-show', () => {
     if (!TEST_DRIVER_ENABLED) win.show();
   });
+  mainWindow = win;
+  win.on('closed', () => {
+    if (mainWindow === win) mainWindow = null;
+  });
+
+  try {
+    await win.loadFile(path.join(__dirname, 'loading.html'));
+    sendTestEvent('shell-ready', {
+      currentUrl: win.webContents.getURL(),
+    });
+  } catch (error) {
+    writeLog('window', error.stack || error.message || error);
+    throw new Error('LingQ 页面加载失败，请查看 desktop.log。');
+  }
+
+  return win;
+}
+
+async function loadApplication(win) {
+  if (!backendUrl) throw new Error('Cannot load the application before the backend is ready.');
+  if (!win || win.isDestroyed()) {
+    throw new Error('Cannot load the application into a closed window.');
+  }
+
   win.webContents.once('did-finish-load', () => {
     sendTestEvent('ready', {
       backendUrl,
@@ -322,16 +345,11 @@ async function createWindow() {
     });
   });
 
-  mainWindow = win;
-  win.on('closed', () => {
-    if (mainWindow === win) mainWindow = null;
-  });
-
   try {
     await win.loadURL(backendUrl);
   } catch (error) {
     writeLog('window', error.stack || error.message || error);
-    throw new Error('LingQ 页面加载失败，请查看 desktop.log。');
+    throw new Error('LingQ application page failed to load. See desktop.log for details.');
   }
 }
 
@@ -537,8 +555,9 @@ app.whenReady().then(async () => {
   configureRendererBridge();
   createMenu();
   try {
+    const win = await createWindow();
     await startBackend();
-    await createWindow();
+    await loadApplication(win);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     writeLog('startup', message);
@@ -557,8 +576,9 @@ app.whenReady().then(async () => {
 app.on('activate', async () => {
   if (BrowserWindow.getAllWindows().length > 0) return;
   try {
+    const win = await createWindow();
     if (!backendUrl) await startBackend();
-    await createWindow();
+    await loadApplication(win);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     if (TEST_DRIVER_ENABLED) sendTestEvent('fatal', { message });

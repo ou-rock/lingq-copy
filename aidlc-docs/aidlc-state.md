@@ -87,3 +87,20 @@
 ### 待确认
 - `rewrite-service.ts` 未加限流。现有防护：输入截断 6000 字符 + 拒绝二次改写
 - DeepSeek API key 硬编码在 3 处旧代码并已提交，建议迁移至环境变量并轮换
+
+
+## 2026-08-03 Test Run
+
+- [x] Build and Test — COMPLETED (automated tests, production builds, source/package Electron smoke tests)
+- [ ] Browser functional audit — BLOCKED (frontend/backend services were not listening on 5173/3001; BrowserAct CLI unavailable)
+- [ ] Dependency security audit — FAILED (2 high react-router/react-router-dom advisories)
+
+### Latest Test Results
+- Backend: 40 test files, 577 tests passed
+- Frontend: 11 test files, 95 tests passed
+- Backend build: passed
+- Frontend build: passed
+- Electron source smoke: passed
+- Electron packaged smoke: passed
+- Dependency audit: failed with 2 high-severity advisories in react-router/react-router-dom
+- Working tree: pre-existing modifications preserved; no business-code edits made by this test run

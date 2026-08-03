@@ -4,6 +4,11 @@ import path from 'path';
 
 export default defineConfig({
   plugins: [react()],
+  build: {
+    // Electron Builder packages this directory verbatim. Stale hashed chunks
+    // otherwise accumulate across builds and inflate startup disk I/O.
+    emptyOutDir: true,
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

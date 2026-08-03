@@ -57,8 +57,14 @@
       "output": "release"
     },
     "files": [
-      "desktop/**/*",
-      "backend/dist/**/*",
+      "desktop/main.cjs",
+      "desktop/preload.cjs",
+      "desktop/backend-bootstrap.cjs",
+      "desktop/env.example",
+      "desktop/loading.html",
+      "desktop/loading.css",
+      "backend/dist/**/*.js",
+      "backend/dist/**/*.sql",
       "frontend/dist/**/*",
       "!desktop/.native/**",
       "!**/*.map"

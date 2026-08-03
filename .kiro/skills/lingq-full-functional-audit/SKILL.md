@@ -17,11 +17,9 @@ All process output to user (progress updates, process notifications) follows the
 
 ## Prerequisites
 
-- 前端已在浏览器中打开：`http://localhost:5173/lessons`
-- 后端 API 已启动并可通过前端同源代理 `/api` 访问（前端 Vite 代理转发至后端）
-- 项目中至少已导入 1 门课程；覆盖多语种检查时，建议日语、粤语、韩语、德语各有 1 门
-- 本机已安装 Python 3，用于运行 `scripts/` 与 `tools/` 下的脚本
-- 生成 PDF 需要本机有 Chromium 内核浏览器可执行文件（Edge 或 Chrome），用于无头打印
+- 本机已安装 Python 3，用于运行 `scripts/` 与 `tools/` 下的脚本。
+- 生成 PDF 需要本机有 Chromium 内核浏览器可执行文件（Edge 或 Chrome），用于无头打印。
+- 点检必须使用可销毁的隔离数据目录和一次性测试账号；不得对 `backend/data/`、用户既有浏览器会话或真实账号写入测试数据。
 
 ## Pre-execution Checks
 
@@ -29,7 +27,7 @@ All process output to user (progress updates, process notifications) follows the
 
 If browser-act has been confirmed available in the current session → skip this step.
 
-Invoke `browser-act` via Skill tool to load usage. If installation or configuration issues arise, follow its guidance to resolve then retry. 若当前环境没有 Skill 工具，改用 `browser-act --help` 自查子命令。
+Invoke `browser-act` via Skill tool to load usage. If installation or configuration issues arise, collect the command's full error/timeout evidence, then repair or report the tool issue. Do not label the application as untestable merely because the browser tool is unavailable; continue all deterministic API, build, desktop, and service-level checks that do not require a browser.
 
 本文档所有命令模板为省略会话参数的简写。实际执行时，`--session <会话名>` 必须紧跟在 `browser-act` 之后、子命令之前：
 
@@ -41,15 +39,34 @@ browser-act --session {会话名} wait stable
 
 会话已存在则直接复用会话名，不要重复 `browser open`，也不要关闭他人会话。
 
-### 2. Service Readiness
+### 2. Mandatory Isolated Test Environment and Normal Authentication
 
-点检前先确认两端在线且有数据，避免把「服务未启动」误判成功能缺陷：
+Browser functional testing must create and operate its own isolated application instance; do not wait for the user to pre-start services and do not use production-like local data.
 
-`eval "$(python scripts/check-servers.py)"`
+1. Create a unique temporary directory outside `backend/data/`, for example `C:/Dell/lingq-audit-{timestamp}`.
+2. Start the backend with `LINGQ_DATA_DIR` set to that directory, `BIND_HOST=127.0.0.1`, and a free non-default port such as `3002`. Verify `GET /health` returns `200` before proceeding.
+3. Start a temporary Vite instance on a different free port such as `5174`, with `/api` proxied only to the isolated backend port. Never point the test frontend at an unknown process already listening on `3001`.
+4. Create a dedicated BrowserAct session for the audit. Browser creation and login are authorized by the audit request; use no existing user session.
+5. Navigate to `/login`. On a clean isolated database, use the UI's **创建首位管理员** form to create a random one-time administrator (username prefixed `audit_`, password generated only for this run). This is normal product behavior, not a permission bypass.
+6. Confirm navigation to `/lessons` and that the browser has the normal HttpOnly session cookie. Test protected API/UI flows only after this login.
+7. Where the application supports member accounts, create one through the administrator UI/API, log in in a second isolated session, and verify both authentication and authorization boundaries: unauthenticated user-data requests return `401`, members cannot reach administrator operations (`403`), and user-scoped data does not cross accounts.
+8. Seed or import representative lessons through the authenticated application workflow. API setup is permitted only when it uses the authenticated test session; do not forge tokens, mutate the database directly, or bypass authorization to make UI assertions pass.
+9. At completion, stop only processes and BrowserAct sessions created by this audit, then delete the isolated data directory and any temporary proxy configuration. Preserve logs and report artifacts only.
 
-- `backendReachable` 为 `false` → 后端未启动，告知用户先启动后端，终止点检
-- `lessonCount` 为 `0` → 无课程数据，多数检查无意义，提示用户先导入课程
-- 两项正常 → 继续
+### 3. Service and Data Readiness
+
+After normal login, run `eval "$(python scripts/check-servers.py)"` in the dedicated audit browser session.
+
+- `backendReachable` is `false` → record an isolated-environment startup failure with service logs; do not attribute it to user permissions or the application feature under test.
+- `lessonCount` is `0` → import or seed representative lessons through the logged-in isolated test account, then continue.
+- Both normal → continue the functional audit.
+
+### Windows Shell Compatibility
+
+- The audit runner may execute shell commands through a POSIX-compatible layer even on Windows. Do not use PowerShell-only `$env:` syntax or assume `cmd.exe /c` will preserve chained commands.
+- Prefer a small Node launcher with `spawn(..., { shell: true, env })`, or a tested script file, to start persistent services and inject environment variables. Verify the actual listener and response before declaring either service ready.
+- If an existing port is occupied, do not kill an unknown process. Select another free port and configure both isolated backend and temporary frontend proxy consistently.
+- BrowserAct network commands use a local command daemon. On the first command after daemon recovery or resource installation, allow at least 30 seconds and do not forcibly terminate the CLI merely because it produces no output during the first 8–10 seconds. Its normal command timeout is longer than that. If it still fails after 30 seconds, inspect the BrowserAct daemon logs for endpoint recovery, startup tasks, and resource-download events before classifying the browser layer as blocked.
 
 ## Capability Components
 
@@ -473,6 +490,42 @@ Output example:
 ```
 
 字段取值：`result` 为 `PASS` / `FAIL` / `PARTIAL` / `ENV` / `INCONCLUSIVE`；`severity` 为 `P1` / `P2` / `P3` / `ENV`。`checks` 按 `module` 自动分组成表。
+
+### 缺陷工单规则（强制）
+
+点检发现问题后，**只记录证据并提出工单，不直接修复业务代码**。测试代理不得为了让用例通过而修改生产实现、放宽断言、跳过步骤或删除失败数据。
+
+- 第一条缺陷工单编号固定为 `SWIM-001`；后续依次使用 `SWIM-002`、`SWIM-003`。
+- 编号必须在本轮点检中保持唯一；执行前检查项目既有工单/报告，若已存在编号则从最大编号加一继续。
+- 每条工单必须至少包含：编号、标题、优先级/严重度、发现时间、测试环境、账号/权限角色（不得写密码或 session token）、前置条件、详细复现步骤、期望结果、实际结果、影响范围、证据位置、初步根因/涉及文件、修复建议、验收标准、是否可稳定复现。
+- 工单中的账号只能使用脱敏角色名，例如“隔离环境管理员”“隔离环境成员”；不得写入密码、Cookie、Bearer token、完整课程正文或其他敏感数据。
+- 只有明确验证为缺陷的问题进入 `findings` 和工单；服务未启动、BrowserAct 不可用、网络不可达等环境问题记录为 `ENV`，不得伪装成产品缺陷。
+- 工单建议输出到 `tmp/work-orders/SWIM-001.md` 等中间目录；最终报告的 `findings[].id` 必须与工单编号一致，并在 `actual` 或 `evidence` 中互相引用。
+- 缺陷确认后停止对该缺陷的修复性操作，继续其他独立用例前先保留原始证据。修复必须由后续明确的开发任务完成，修复后再执行回归点检。
+
+工单模板：
+
+```markdown
+# SWIM-001 — [缺陷标题]
+
+- **严重度**: P1 / P2 / P3
+- **发现时间**: [ISO 8601]
+- **测试环境**: [隔离环境地址、版本、浏览器]
+- **测试角色**: [脱敏角色名]
+- **前置条件**: [数据和状态]
+- **复现步骤**:
+  1. [步骤]
+  2. [步骤]
+- **期望结果**: [期望]
+- **实际结果**: [实际，附状态码/页面证据]
+- **影响范围**: [用户/功能/数据影响]
+- **证据**: [结果 JSON、截图、网络记录或日志路径]
+- **初步根因**: [定位到文件/接口；未经确认写“待定位”]
+- **修复建议**: [方向，不直接实施]
+- **验收标准**: [可验证条件]
+- **稳定复现**: 是 / 否 / 待确认
+- **状态**: 新建
+```
 
 ### 步骤 2：渲染 HTML
 

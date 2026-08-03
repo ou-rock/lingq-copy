@@ -32,8 +32,6 @@ notifyParent({ type: 'progress', stage: 'environment-loaded' });
 // These requires intentionally occur after dotenv is configured: several
 // service modules read provider settings while they are first imported.
 const app = require('./server').default as express.Express;
-const { initializeTokenizers } = require('./tokenizers/tokenizer-service') as typeof import('./tokenizers/tokenizer-service');
-const { describeProviders } = require('./services/llm-client') as typeof import('./services/llm-client');
 const { closeDatabase } = require('./db/database') as typeof import('./db/database');
 notifyParent({ type: 'progress', stage: 'modules-loaded' });
 
@@ -87,9 +85,6 @@ function configureFrontend(): void {
 async function start(): Promise<void> {
   configureFrontend();
   notifyParent({ type: 'progress', stage: 'frontend-configured' });
-  await initializeTokenizers();
-  notifyParent({ type: 'progress', stage: 'tokenizers-ready' });
-  console.log(`[LLM] ${describeProviders()}`);
 
   const host = process.env.BIND_HOST?.trim() || '127.0.0.1';
   const server = app.listen(getPort(), host);

@@ -18,6 +18,7 @@ import { importText } from './import-service';
 import { Lesson, TargetLanguage } from '../types';
 import { getLessonWithTokens } from './lesson-service';
 import { chat } from './llm-client';
+import { initializeTokenizer } from '../tokenizers/tokenizer-service';
 
 const REQUEST_TIMEOUT = 90_000;
 
@@ -336,6 +337,7 @@ export async function simplifyLesson(lessonId: string, userId?: string): Promise
     );
   }
 
+  await initializeTokenizer(lesson.language);
   const created = importText(rewritten, lesson.language, `${lesson.title}${TITLE_SUFFIX}`, userId);
   console.log(`[Rewrite] 📄 已生成新课程 ${created.id}「${created.title}」`);
 

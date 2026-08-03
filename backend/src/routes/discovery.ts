@@ -142,11 +142,11 @@ router.put('/inbox/:id/status', (req: Request, res: Response) => {
 /**
  * POST /api/discovery/inbox/:id/import — 1-Click import from inbox to formal lesson
  */
-router.post('/inbox/:id/import', (req: Request, res: Response) => {
+router.post('/inbox/:id/import', async (req: Request, res: Response) => {
   try {
     const userId = req.user!.id;
     const id = req.params.id as string;
-    const lesson = importFromInbox(id, userId);
+    const lesson = await importFromInbox(id, userId);
     return res.status(201).json(lesson);
   } catch (error: any) {
     return res.status(400).json({ error: error.message || '导入失败' });
