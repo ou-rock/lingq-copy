@@ -161,3 +161,10 @@
 **Context**: GitHub 上传前的自动化验证。
 
 ---
+## Full Functional Audit - Isolated Port Collision
+**Timestamp**: 2026-08-03T16:25:00Z
+**User Input**: "开始吧"
+**AI Response**: "r2 启动时发现 3002/5174 已被旧隔离服务占用，r2 未启动，未将旧会话或旧数据库作为证据；不停止 PID 34052/36728，改用全新 3003/5175 与全新数据目录继续。"
+**Context**: ENV handling; no application defect recorded and no business code modified.
+
+---
