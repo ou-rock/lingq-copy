@@ -168,3 +168,45 @@
 **Context**: ENV handling; no application defect recorded and no business code modified.
 
 ---
+## Full Functional Audit - Reader Probe Encoding Block
+**Timestamp**: 2026-08-03T16:40:00Z
+**User Input**: "CONTINUE"
+**AI Response**: "继续全功能点检；上一项阅读器脚本返回 FAIL，但页面 state 已显示文章/句子/沉浸控件，初步判断为检查脚本中文字符串经 BrowserAct 编码后乱码导致的误报，先按 ENV/INCONCLUSIVE 复核，不创建 SWIM 工单。"
+**Context**: Functional audit continuation; no business code modified and no product defect classified from the encoded probe.
+
+---
+## Full Functional Audit - Continue
+**Timestamp**: 2026-08-03T16:50:00Z
+**User Input**: "jixu"
+**AI Response**: "继续全功能点检；r3 服务正常，BrowserAct 会话短暂失联后恢复。德语 morpheme 零命中与 bionic=6 对照后，当前样本文本未命中静态词表，暂不创建 SWIM 工单。"
+**Context**: Functional audit continuation; no business code modified.
+
+---
+## Full Functional Audit - API Cross-check Continuation
+**Timestamp**: 2026-08-03T17:00:00Z
+**User Input**: "jixu"
+**AI Response**: "继续 API/服务层交叉点检：BrowserAct 本地 Edge 连接仍不可用，记录为 ENV；后端正常登录 API 可用。将通过认证 API 创建静态词素命中样本，核对阅读辅助正向链路和认证/同源/导入校验边界，不修改业务代码。"
+**Context**: Functional audit continuation; BrowserAct UI layer remains environment-blocked, API testing remains authenticated and isolated.
+
+---
+## Full Functional Audit - r3 Results and Report
+**Timestamp**: 2026-08-03T17:20:00Z
+**User Input**: "jixu"
+**AI Response**: "r3 隔离点检完成：正常文本导入、阅读器 DOM、德语阅读辅助正向命中、认证/跨站/输入校验边界、统计/设置/TTS 和清理注销均通过；BrowserAct 后半程失联记为 ENV；导出能力未在代码中发现，列为待需求确认；本轮未确认产品缺陷，不创建 SWIM-001。"
+**Context**: Functional audit results; no business code modified; report generation started.
+
+---
+## Full Functional Audit - Completed
+**Timestamp**: 2026-08-03T18:10:00Z
+**User Input**: "jixu"
+**AI Response**: "全功能点检完成：15 项记录，0 条确认产品缺陷，未创建 SWIM-001；HTML/PDF 报告已生成。r3 隔离课程已删除，清理后课程数为 0，注销后接口返回 401；r3 BrowserAct 会话、后端、前端和临时数据库已清理。"
+**Context**: Functional audit completed; reports and sanitized evidence retained under C:/Dell; no business code modified.
+
+---
+## Repository Synchronization
+**Timestamp**: 2026-08-06T00:00:00Z
+**User Input**: "嗯，提交吧"
+**AI Response**: "已核对待提交的审计文档、证据更新与临时 r3 Vite 审计配置删除；未发现敏感信息或格式错误，开始提交并推送到 origin/master。"
+**Context**: 用户确认同步当前本地变更至 GitHub。
+
+---
