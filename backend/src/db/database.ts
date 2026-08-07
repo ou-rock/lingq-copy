@@ -21,6 +21,9 @@ export const USER_SCOPED_TABLES = [
   'discovery_sources',
   'discovery_tasks',
   'discovery_inbox',
+  'writing_records',
+  'writing_collection',
+  'daily_ai_quota',
 ] as const;
 
 
@@ -106,7 +109,7 @@ export function claimLegacyData(
 /** Count rows per business table — used by upgrade acceptance checks. */
 export function countBusinessRecords(database: Database.Database): Record<string, number> {
   const counts: Record<string, number> = {};
-  for (const table of [...USER_SCOPED_TABLES, 'lesson_tokens']) {
+  for (const table of [...USER_SCOPED_TABLES, 'lesson_tokens', 'writing_feedback_items']) {
     if (!tableExists(database, table)) continue;
     const row = database.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number };
     counts[table] = row.n;

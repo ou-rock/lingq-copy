@@ -12,6 +12,7 @@ import {
 } from '../services/immersion-service';
 import { TargetLanguage } from '../types';
 import { requireAuth } from '../middleware/auth';
+import { rateLimiter } from '../middleware/rate-limit';
 
 const router = Router();
 router.use(requireAuth);
@@ -24,7 +25,7 @@ router.use(requireAuth);
  * vocabulary; the client then shows "暂无沉浸式释义" instead of falling back to
  * Chinese, which would defeat immersion.
  */
-router.get('/immersion/:language/definition', async (req: Request, res: Response) => {
+router.get('/immersion/:language/definition', rateLimiter('immersion-definition'), async (req: Request, res: Response) => {
   try {
     const language = req.params.language as TargetLanguage;
     const word = req.query.word as string;

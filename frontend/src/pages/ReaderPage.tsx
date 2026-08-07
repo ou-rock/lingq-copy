@@ -589,6 +589,7 @@ export default function ReaderPage() {
           <ReaderTopBar
             title={lesson.title}
             language={lesson.language}
+            lessonId={lesson.id}
             progress={progress}
             stats={stats}
             reviewCount={reviewCount}

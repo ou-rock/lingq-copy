@@ -1,0 +1,541 @@
+{
+  "startedAt": "2026-08-07T09:13:21.219Z",
+  "base": "http://127.0.0.1:3004",
+  "samplesPerLanguage": 12,
+  "waitMs": 8200,
+  "languages": {
+    "japanese": {
+      "source": "seed-data.js",
+      "lessonImported": true,
+      "contentLength": 108,
+      "submitted": 12,
+      "nonEmptyFeedback": 4,
+      "emptyFeedback": 8,
+      "statuses": {
+        "201": 12
+      },
+      "dimensions": {
+        "DIM-REGISTER": 2,
+        "DIM-ORDER": 2
+      },
+      "locatableItems": 4,
+      "feedbackItems": 4,
+      "malformedResponses": 0,
+      "samples": [
+        {
+          "status": 201,
+          "draftLength": 28,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 10,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 25,
+          "feedbackCount": 1,
+          "dimensions": [
+            "DIM-REGISTER"
+          ],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 10,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 8,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 7,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 20,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 39,
+          "feedbackCount": 1,
+          "dimensions": [
+            "DIM-ORDER"
+          ],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 36,
+          "feedbackCount": 1,
+          "dimensions": [
+            "DIM-ORDER"
+          ],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 36,
+          "feedbackCount": 1,
+          "dimensions": [
+            "DIM-REGISTER"
+          ],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 19,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 16,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        }
+      ]
+    },
+    "german": {
+      "source": "seed-data.js",
+      "lessonImported": true,
+      "contentLength": 282,
+      "submitted": 12,
+      "nonEmptyFeedback": 1,
+      "emptyFeedback": 11,
+      "statuses": {
+        "201": 12
+      },
+      "dimensions": {
+        "DIM-ORDER": 1
+      },
+      "locatableItems": 1,
+      "feedbackItems": 1,
+      "malformedResponses": 0,
+      "samples": [
+        {
+          "status": 201,
+          "draftLength": 13,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 24,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 41,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 44,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 42,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 41,
+          "feedbackCount": 1,
+          "dimensions": [
+            "DIM-ORDER"
+          ],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 27,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 43,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 38,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 66,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 86,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 87,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        }
+      ]
+    },
+    "italian": {
+      "source": "seed-data.js",
+      "lessonImported": true,
+      "contentLength": 239,
+      "submitted": 12,
+      "nonEmptyFeedback": 0,
+      "emptyFeedback": 12,
+      "statuses": {
+        "201": 12
+      },
+      "dimensions": {},
+      "locatableItems": 0,
+      "feedbackItems": 0,
+      "malformedResponses": 0,
+      "samples": [
+        {
+          "status": 201,
+          "draftLength": 11,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 15,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 37,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 40,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 42,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 28,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 30,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 29,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 27,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 53,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 78,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 83,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        }
+      ]
+    },
+    "cantonese": {
+      "source": "seed-data.js",
+      "lessonImported": true,
+      "contentLength": 88,
+      "submitted": 12,
+      "nonEmptyFeedback": 0,
+      "emptyFeedback": 12,
+      "statuses": {
+        "201": 12
+      },
+      "dimensions": {},
+      "locatableItems": 0,
+      "feedbackItems": 0,
+      "malformedResponses": 0,
+      "samples": [
+        {
+          "status": 201,
+          "draftLength": 16,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 7,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 17,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 15,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 7,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 13,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 13,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 24,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 25,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 33,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 23,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 21,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        }
+      ]
+    },
+    "korean": {
+      "source": "approved Korean story-language sample",
+      "lessonImported": true,
+      "contentLength": 141,
+      "submitted": 12,
+      "nonEmptyFeedback": 0,
+      "emptyFeedback": 12,
+      "statuses": {
+        "201": 12
+      },
+      "dimensions": {},
+      "locatableItems": 0,
+      "feedbackItems": 0,
+      "malformedResponses": 0,
+      "samples": [
+        {
+          "status": 201,
+          "draftLength": 25,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 30,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 26,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 30,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 26,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 56,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 57,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 57,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 57,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 83,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 88,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        },
+        {
+          "status": 201,
+          "draftLength": 84,
+          "feedbackCount": 0,
+          "dimensions": [],
+          "locatable": true
+        }
+      ]
+    }
+  },
+  "cleanup": {
+    "recordsFoundForCleanup": 60,
+    "deletedRecords": 60,
+    "lessonsDeleted": 5,
+    "lessonDeleteStatuses": [
+      200,
+      200,
+      200,
+      200,
+      200
+    ]
+  },
+  "finishedAt": "2026-08-07T09:21:58.063Z"
+}

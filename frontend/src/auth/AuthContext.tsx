@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { resetWritingState } from '../utils/writing-store';
 import {
   AuthUser,
   getAuthState,
@@ -53,6 +54,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   async function login(username: string, password: string) {
     const response = await loginRequest(username, password);
+    resetWritingState();
     setUser(response.user);
     setSetupRequired(false);
     setError(null);
@@ -60,6 +62,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   async function setup(username: string, password: string) {
     const response = await registerFirstAdmin(username, password);
+    resetWritingState();
     setUser(response.user);
     setSetupRequired(false);
     setError(null);
@@ -69,6 +72,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await logoutRequest();
     } finally {
+      resetWritingState();
       setUser(null);
       setSetupRequired(false);
     }

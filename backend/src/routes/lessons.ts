@@ -13,6 +13,7 @@ import multer from 'multer';
 import { listLessons, getLessonWithTokens, deleteLesson } from '../services/lesson-service';
 import { FileFormat, TargetLanguage } from '../types';
 import { requireAuth } from '../middleware/auth';
+import { rateLimiter } from '../middleware/rate-limit';
 
 const router = Router();
 router.use(requireAuth);
@@ -248,7 +249,7 @@ router.get('/:id', (req: Request, res: Response) => {
   }
 });
 
-router.post('/:id/simplify', async (req: Request, res: Response) => {
+router.post('/:id/simplify', rateLimiter('lesson-simplify'), async (req: Request, res: Response) => {
   try {
     const id = req.params.id as string;
     const { simplifyLesson } = await import('../services/rewrite-service');

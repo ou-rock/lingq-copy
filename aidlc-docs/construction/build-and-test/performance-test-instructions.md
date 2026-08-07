@@ -9,5 +9,5 @@ No dedicated load-test tool or performance threshold is defined in the current p
 - Record p50/p95 latency, throughput, and error rate.
 - Keep the database isolated from `backend/data/`.
 
-## Current Result
-Performance testing: not executed (N/A).
+## Current Result — Writing Coach Construction (2026-08-07)
+性能/压力测试：未执行（N/A）。已验证写作反馈服务设置 90 秒 LLM 超时、服务端草稿限制 1000 字符，且写作记录查询使用用户/语言/时间索引。

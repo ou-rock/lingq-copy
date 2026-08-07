@@ -191,7 +191,54 @@ CREATE TABLE IF NOT EXISTS discovery_inbox (
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- 写作练习记录与反馈（AI 写作辅导）
+CREATE TABLE IF NOT EXISTS writing_records (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  mode TEXT NOT NULL CHECK (mode IN ('progressive', 'contrastive', 'proposed')),
+  language TEXT NOT NULL CHECK (language IN ('cantonese', 'japanese', 'german', 'italian', 'korean')),
+  draft TEXT NOT NULL,
+  prompt_context TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS writing_feedback_items (
+  id TEXT PRIMARY KEY,
+  record_id TEXT NOT NULL REFERENCES writing_records(id) ON DELETE CASCADE,
+  dimension TEXT NOT NULL CHECK (dimension IN ('DIM-LITERAL', 'DIM-ORDER', 'DIM-REGISTER', 'DIM-COLLOCATION', 'DIM-MORPHOLOGY')),
+  source_fragment TEXT NOT NULL,
+  source_start INTEGER,
+  source_end INTEGER,
+  suggestion TEXT NOT NULL,
+  explanation TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS writing_collection (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  source_record_id TEXT NOT NULL REFERENCES writing_records(id) ON DELETE CASCADE,
+  language TEXT NOT NULL CHECK (language IN ('cantonese', 'japanese', 'german', 'italian', 'korean')),
+  expression TEXT NOT NULL,
+  dimension TEXT NOT NULL CHECK (dimension IN ('DIM-LITERAL', 'DIM-ORDER', 'DIM-REGISTER', 'DIM-COLLOCATION', 'DIM-MORPHOLOGY')),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE(user_id, source_record_id, expression)
+);
+
+CREATE TABLE IF NOT EXISTS daily_ai_quota (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  endpoint_key TEXT NOT NULL,
+  usage_date TEXT NOT NULL,
+  request_count INTEGER NOT NULL DEFAULT 0 CHECK (request_count >= 0),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY (user_id, endpoint_key, usage_date)
+);
+
 -- 索引
+CREATE INDEX IF NOT EXISTS idx_writing_records_user_language_time ON writing_records(user_id, language, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_writing_feedback_record ON writing_feedback_items(record_id);
+CREATE INDEX IF NOT EXISTS idx_writing_collection_user_language_time ON writing_collection(user_id, language, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_daily_ai_quota_lookup ON daily_ai_quota(user_id, endpoint_key, usage_date);
 CREATE INDEX IF NOT EXISTS idx_words_language ON words(language);
 CREATE INDEX IF NOT EXISTS idx_words_level ON words(language, level);
 CREATE INDEX IF NOT EXISTS idx_lesson_tokens_lesson ON lesson_tokens(lesson_id);

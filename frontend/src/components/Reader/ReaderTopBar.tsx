@@ -15,6 +15,7 @@ const LANGUAGE_META: Record<string, { short: string; label: string; color: strin
 interface ReaderTopBarProps {
   title: string;
   language: string;
+  lessonId: string;
   progress: number;
   stats: { newWords: number; learning: number; known: number };
   reviewCount: number;
@@ -28,6 +29,7 @@ interface ReaderTopBarProps {
 export default function ReaderTopBar({
   title,
   language,
+  lessonId,
   progress,
   stats,
   reviewCount,
@@ -91,6 +93,10 @@ export default function ReaderTopBar({
         >
           {lang.short}
         </span>
+
+        <Link className="reader-topbar-writing" to={`/writing?lessonId=${encodeURIComponent(lessonId)}&language=${encodeURIComponent(language)}`} style={{ ...styles.magicBtn, backgroundColor: c.successLight, color: dark ? '#6EE7A0' : '#1B7F4D', borderColor: c.border }} title="基于本课开始写作练习">
+          ✍️ 基于本课练写
+        </Link>
 
         {onSimplify && (
           <button

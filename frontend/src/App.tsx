@@ -15,6 +15,7 @@ const DiscoveryPage = lazy(() => import('./pages/DiscoveryPage'));
 const GuidePage = lazy(() => import('./pages/GuidePage'));
 const AccountPage = lazy(() => import('./pages/AccountPage'));
 const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'));
+const WritingPage = lazy(() => import('./pages/WritingPage'));
 
 function RouteLoading() {
   return (
@@ -61,6 +62,7 @@ function App() {
                 <Route path="/guide" element={<GuidePage />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/vocabulary" element={<VocabularyPage />} />
+                <Route path="/writing" element={<WritingPage />} />
                 <Route path="/account" element={<AccountPage />} />
                 <Route path="/admin/users" element={<AdminUsersPage />} />
               </Route>

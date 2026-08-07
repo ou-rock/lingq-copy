@@ -7,6 +7,7 @@ export const NAV_ITEMS = [
   { path: '/lessons', label: '课程', icon: '📚' },
   { path: '/discovery', label: '发现', icon: '🔍' },
   { path: '/vocabulary', label: '词汇', icon: '📝' },
+  { path: '/writing', label: '写作', icon: '✍️' },
   { path: '/stats', label: '统计', icon: '📊' },
   { path: '/guide', label: '使用指南', icon: '🧭' },
   { path: '/settings', label: '设置', icon: '⚙️' },

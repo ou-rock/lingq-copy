@@ -70,6 +70,7 @@ app.use('/api/review', lazyRouter(() => import('./routes/review')));
 app.use('/api/stats', lazyRouter(() => import('./routes/statistics')));
 app.use('/api/settings', lazyRouter(() => import('./routes/settings')));
 app.use('/api/tts', lazyRouter(() => import('./routes/tts')));
+app.use('/api/writing', lazyRouter(() => import('./routes/writing')));
 app.use('/api', (req, res, next) => {
   if (/^\/(?:vocabulary|words|phrases|dictionary|translate)(?:\/|$)/.test(req.path)) {
     lazyVocabularyRouter(req, res, next);

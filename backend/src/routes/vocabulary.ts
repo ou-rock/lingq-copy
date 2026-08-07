@@ -12,6 +12,7 @@ import { TargetLanguage, WordLevel } from '../types';
 import { getDatabase } from '../db/database';
 import { chat } from '../services/llm-client';
 import { requireAuth } from '../middleware/auth';
+import { rateLimiter } from '../middleware/rate-limit';
 
 const router = Router();
 router.use(requireAuth);
@@ -253,7 +254,7 @@ router.get('/phrases/:lessonId', (req: Request, res: Response) => {
   }
 });
 
-router.post('/phrases/scan', async (req: Request, res: Response) => {
+router.post('/phrases/scan', rateLimiter('phrase-scan'), async (req: Request, res: Response) => {
   try {
     const { tokens, language } = req.body;
     if (!tokens || !Array.isArray(tokens) || tokens.length === 0) {
