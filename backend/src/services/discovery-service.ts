@@ -198,6 +198,7 @@ async function generateFallbackArticle(
       tier: 'flash',
       timeoutMs: 10000,
       label: 'DiscoveryFallback',
+      preferredProvider: 'Ling-1T',
     });
     const lines = response.content.trim().split('\n').filter(Boolean);
     const title = lines[0]?.replace(/^#+\s*/, '') || `${sourceName} - Aktuelle Nachrichten`;

@@ -14,6 +14,9 @@ let dbPath: string;
 let authCookie: string;
 
 beforeEach(() => {
+  // 这些测试验证 DeepSeek 模型路由，排除 Ling-1T 的干扰
+  delete process.env.LING1T_API_KEY;
+
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lingq-model-routing-'));
   dbPath = path.join(tempDir, 'test.db');
   getDatabase(dbPath);

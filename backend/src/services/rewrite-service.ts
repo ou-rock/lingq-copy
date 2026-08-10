@@ -217,6 +217,7 @@ async function callModel(system: string, user: string) {
     tier: 'pro',
     maxTokens: 4000,
     temperature: 0.3,
+    preferredProvider: 'Ling-1T',
     timeoutMs: REQUEST_TIMEOUT,
     label: 'Rewrite',
   });

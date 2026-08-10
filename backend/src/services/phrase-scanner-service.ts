@@ -89,6 +89,7 @@ ${JSON.stringify(tokensToScan)}
       temperature: 0.1,
       timeoutMs: REQUEST_TIMEOUT,
       label: 'PhraseScanner',
+      preferredProvider: 'Ling-1T',
     });
     const content = result.content;
 

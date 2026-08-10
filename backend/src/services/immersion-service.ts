@@ -262,6 +262,7 @@ export async function generateImmersionDefinition(
       temperature: 0.3,
       timeoutMs: 20_000,
       label: 'Immersion',
+      preferredProvider: 'Ling-1T',
     });
     raw = r.content;
   } catch (e: any) {
