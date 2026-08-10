@@ -1,0 +1,58 @@
+[
+  {
+    "id": "JA-01",
+    "lang": "japanese",
+    "status": 201,
+    "count": 0,
+    "dims": ""
+  },
+  {
+    "id": "JA-03",
+    "lang": "japanese",
+    "status": 201,
+    "count": 1,
+    "dims": "DIM-REGISTER"
+  },
+  {
+    "id": "DE-01",
+    "lang": "german",
+    "status": 201,
+    "count": 1,
+    "dims": "DIM-MORPHOLOGY"
+  },
+  {
+    "id": "DE-02",
+    "lang": "german",
+    "status": 201,
+    "count": 1,
+    "dims": "DIM-MORPHOLOGY"
+  },
+  {
+    "id": "DE-03",
+    "lang": "german",
+    "status": 201,
+    "count": 1,
+    "dims": "DIM-COLLOCATION"
+  },
+  {
+    "id": "IT-02",
+    "lang": "italian",
+    "status": 201,
+    "count": 2,
+    "dims": "DIM-MORPHOLOGY+DIM-MORPHOLOGY"
+  },
+  {
+    "id": "KO-01",
+    "lang": "korean",
+    "status": 502,
+    "count": null,
+    "dims": "n/a"
+  },
+  {
+    "id": "YUE-02",
+    "lang": "cantonese",
+    "status": 201,
+    "count": 0,
+    "dims": ""
+  }
+]

@@ -1,0 +1,79 @@
+{
+  "title": "LingQ 语言学习器 — AI 写作辅导功能点检报告",
+  "subtitle": "Writing Coach Functional Audit Report",
+  "meta": {
+    "点检方式": "隔离环境认证 API 交叉核对 + 真实 LLM 链路重复采样 + 源码路由核对",
+    "被测环境": "隔离后端 127.0.0.1:3002 / 临时前端 127.0.0.1:5174",
+    "隔离数据目录": "C:/Dell/lingq-audit-20260807b..e（点检后删除）",
+    "应用版本": "2.0.0",
+    "测试角色": "隔离环境管理员 + 隔离环境成员（一次性账号）",
+    "LLM 提供方": "DeepSeek deepseek-v4-pro（主）/ 火山方舟（备）",
+    "点检时间": "2026-08-07"
+  },
+  "summary": [
+    "本轮针对新交付的 AI 写作辅导功能做隔离环境点检，覆盖鉴权边界、输入验证、三形态出题、真实 AI 反馈链路、记录留存与删除、表达收藏、统计、限流集成与跨用户数据隔离，共记录 30 项检查。",
+    "工程性契约全部通过：未登录写作接口返回 401，成员访问管理员接口返回 403，成员看不到管理员的写作记录，草稿超 1000 字符在服务端被拒绝并返回明确原因，非法语种与非法维度被拒绝，收藏非归属记录返回 404，批量删除空数组返回 400，删除记录后统计实时回退（36 → 0，无匿名残留），写作端点滑动窗口限流在第 8 次连续请求返回 429。",
+    "发现 1 条 P1 产品缺陷 SWIM-001：对含明确语法/语用错误的草稿，系统返回空反馈。12 次重复采样中 10 次为空，仅 2 次命中期望维度；日语、韩语、粤语三个锚点 9/9 全部为空。后端日志显示 LLM 调用成功、finish_reason=stop、输出仅 5 token，说明是模型在当前提示下主动判定「无需修改」，而非解析失败或供应商故障。",
+    "该缺陷属静默失效：界面不报错、接口返回 201、记录正常落库、字数统计正常累加，但学习价值为零，且导致 FR-09.2 的五维度错误分布恒为全 0。既有 585 项后端测试全部通过仍漏过此缺陷，因为测试未断言「含已知错误的草稿不得返回空反馈」。",
+    "浏览器 DOM/视觉走查未执行，记为 ENV：配置的 chrome-direct 浏览器需接管用户正在运行的浏览器并取得 CDP 授权，两次尝试均返回 230404 权限窗口超时；本机仅有 chrome 进程在运行、9222 无调试端口。前端路由、侧栏入口、阅读器入口与写作页模块已通过源码核对与临时 Vite 实际编译服务确认存在且可加载。"
+  ],
+  "note": "按工单政策，本轮只记录证据并提出工单，未修改任何业务代码。SWIM-001 的修复须由后续开发任务完成，修复后需执行回归点检。",
+  "checks": [
+    { "id": 1, "module": "鉴权边界", "feature": "未登录访问写作记录", "steps": "无 Cookie 调用 GET /api/writing/records", "expected": "401", "result": "PASS", "actual": "status=401" },
+    { "id": 2, "module": "鉴权边界", "feature": "未登录访问写作统计", "steps": "无 Cookie 调用 GET /api/writing/stats", "expected": "401", "result": "PASS", "actual": "status=401" },
+    { "id": 3, "module": "鉴权边界", "feature": "不存在/非归属记录访问", "steps": "GET /api/writing/records/does-not-exist-000", "expected": "404 且不泄露数据", "result": "PASS", "actual": "status=404" },
+    { "id": 4, "module": "鉴权边界", "feature": "收藏非归属记录被拒绝", "steps": "POST /api/writing/collection 传入非本人 sourceRecordId", "expected": "4xx", "result": "PASS", "actual": "status=404" },
+    { "id": 5, "module": "鉴权边界", "feature": "成员访问管理员接口", "steps": "成员会话调用 GET /api/auth/admin/users", "expected": "403", "result": "PASS", "actual": "status=403" },
+    { "id": 6, "module": "数据隔离", "feature": "成员看不到管理员的写作记录", "steps": "成员登录后查询写作记录列表", "expected": "列表为空", "result": "PASS", "actual": "login=200 count=0" },
+    { "id": 7, "module": "认证", "feature": "创建首位管理员（正常产品流程）", "steps": "POST /api/auth/register-first-admin", "expected": "201 并建立会话", "result": "PASS", "actual": "status=201" },
+    { "id": 8, "module": "认证", "feature": "会话上下文可读", "steps": "GET /api/auth/me", "expected": "200 且返回当前用户", "result": "PASS", "actual": "status=200 user=audit_*" },
+    { "id": 9, "module": "认证", "feature": "管理员创建成员账号", "steps": "POST /api/auth/admin/users", "expected": "2xx", "result": "PASS", "actual": "status=201" },
+    { "id": 10, "module": "输入验证", "feature": "草稿超 1000 字符被服务端拒绝", "steps": "提交 1001 字符草稿", "expected": "4xx 且不落库", "result": "PASS", "actual": "status=400 error=草稿不能超过 1000 个字符" },
+    { "id": 11, "module": "输入验证", "feature": "非法语种被拒绝", "steps": "GET 出题接口传 language=klingon", "expected": "4xx", "result": "PASS", "actual": "status=400" },
+    { "id": 12, "module": "输入验证", "feature": "非法维度被拒绝", "steps": "POST 收藏传 dimension=DIM-NOPE", "expected": "4xx", "result": "PASS", "actual": "status=400" },
+    { "id": 13, "module": "输入验证", "feature": "批量删除空数组被拒绝", "steps": "DELETE /api/writing/records 传 ids=[]", "expected": "400", "result": "PASS", "actual": "status=400" },
+    { "id": 14, "module": "课程导入", "feature": "认证下文本导入生成课程", "steps": "POST /api/lessons 粘贴日语文本", "expected": "课程创建且分词非空", "result": "PASS", "actual": "status=201 lessonId 已返回" },
+    { "id": 15, "module": "三形态出题", "feature": "渐进式出题接口", "steps": "GET /api/writing/progressive/prompt", "expected": "200 且返回题目结构", "result": "PASS", "actual": "status=200 keys=id|type|language|instruction|template|hint" },
+    { "id": 16, "module": "三形态出题", "feature": "对照式出题接口", "steps": "GET /api/writing/contrastive/prompt", "expected": "200 且返回题目结构", "result": "PASS", "actual": "status=200 keys=id|language|instruction" },
+    { "id": 17, "module": "三形态出题", "feature": "命题式出题接口（带课程语境）", "steps": "GET /api/writing/proposed/prompt?lessonId=...", "expected": "200 且含 context", "result": "PASS", "actual": "status=200 keys=id|language|prompt|context" },
+    { "id": 18, "module": "AI 反馈", "feature": "提交返回结构化响应", "steps": "POST /api/writing/proposed/submit", "expected": "201 且 record.feedback 为数组", "result": "PASS", "actual": "status=201，结构为 { record: { feedback: [] } }" },
+    { "id": 19, "module": "AI 反馈", "feature": "LLM 调用与供应商容错", "steps": "观察后端日志", "expected": "调用成功且记录用量", "result": "PASS", "actual": "DeepSeek deepseek-v4-pro 成功，83–251ms，finish_reason=stop" },
+    { "id": 20, "module": "AI 反馈", "feature": "含明确错误草稿应返回反馈", "steps": "提交 JA-01/KO-01/YUE-02/DE-01 锚点各 3 次", "expected": "各命中主要维度或受控替代维度，≥1 条反馈", "result": "FAIL", "actual": "12 次中 10 次 feedback=[]，仅 2 次命中；详见 SWIM-001" },
+    { "id": 21, "module": "AI 反馈", "feature": "德语形态错误识别", "steps": "提交 DE-01 `Ich helfe meinen Bruder.` 3 次", "expected": "稳定命中 DIM-MORPHOLOGY", "result": "PARTIAL", "actual": "3 次中 2 次命中 DIM-MORPHOLOGY，1 次为空" },
+    { "id": 22, "module": "AI 反馈", "feature": "首轮跨语言锚点抽样", "steps": "8 锚点跨 5 语言各 1 次", "expected": "均返回反馈并命中维度", "result": "PARTIAL", "actual": "JA-03 命中 DIM-REGISTER；DE-01/DE-02 命中 DIM-MORPHOLOGY；DE-03 命中 DIM-COLLOCATION；IT-02 命中 DIM-MORPHOLOGY×2；JA-01/YUE-02 为空；KO-01 一次 502" },
+    { "id": 23, "module": "AI 反馈", "feature": "韩语偶发 502", "steps": "提交 KO-01", "expected": "200 或明确可重试错误", "result": "INCONCLUSIVE", "actual": "首轮 1 次 502（日志 `请求失败或返回无效结构`），后续 3 次重复采样未复现，已在 SWIM-001 中记录待回归观察" },
+    { "id": 24, "module": "记录留存", "feature": "提交后记录已持久化", "steps": "提交后 GET /api/writing/records", "expected": "出现该次练习记录", "result": "PASS", "actual": "count=1，含 draft/mode/language/feedback/createdAt" },
+    { "id": 25, "module": "记录留存", "feature": "逐条删除记录", "steps": "DELETE /api/writing/records/:id", "expected": "204", "result": "PASS", "actual": "status=204" },
+    { "id": 26, "module": "记录留存", "feature": "删除后统计随之回退（FR-07.4）", "steps": "删除记录后重查统计", "expected": "统计减少，无匿名残留", "result": "PASS", "actual": "wordCount 36 → 0" },
+    { "id": 27, "module": "表达收藏", "feature": "手动收藏多词表达", "steps": "POST /api/writing/collection 提交短语", "expected": "2xx 且收藏成功", "result": "PASS", "actual": "status=201" },
+    { "id": 28, "module": "表达收藏", "feature": "收藏记录来源信息（FR-08.4）", "steps": "GET /api/writing/collection", "expected": "含来源记录/维度/时间", "result": "PASS", "actual": "keys=id|sourceRecordId|language|expression|dimension|createdAt" },
+    { "id": 29, "module": "统计", "feature": "统计由现存记录实时计算", "steps": "GET /api/writing/stats", "expected": "含字数、维度分布、趋势", "result": "PARTIAL", "actual": "结构正确（wordCount|dimensionDistribution|trend），但维度分布恒为全 0，系 SWIM-001 连带影响" },
+    { "id": 30, "module": "限流集成", "feature": "写作端点滑动窗口限流（FR-12）", "steps": "连续请求出题接口", "expected": "触发 429", "result": "PASS", "actual": "codes=200×7 后第 8 次 429" },
+    { "id": 31, "module": "限流集成", "feature": "既有 simplify 端点路由未被限流破坏", "steps": "POST /api/lessons/:id/simplify", "expected": "路由可达，返回业务语义", "result": "PASS", "actual": "路由可达；未配置密钥时返回 500，注入密钥后进入正常改写流程" },
+    { "id": 32, "module": "前端集成", "feature": "写作页路由与导航入口", "steps": "核对 App.tsx / Sidebar.tsx / ReaderTopBar.tsx", "expected": "路由、侧栏入口、阅读器入口均存在", "result": "PASS", "actual": "/writing 路由存在；侧栏「✍️ 写作」；阅读器「✍️ 基于本课练写」携带 lessonId 与 language" },
+    { "id": 33, "module": "前端集成", "feature": "写作页模块可编译加载", "steps": "请求 /src/pages/WritingPage.tsx", "expected": "200 且返回编译后模块", "result": "PASS", "actual": "status=200，Vite 正常转译" },
+    { "id": 34, "module": "浏览器走查", "feature": "DOM 与视觉交互走查", "steps": "browser-act 打开审计会话", "expected": "可打开隔离前端并走查页面", "result": "ENV", "actual": "chrome-direct 返回 230404 CDP 权限窗口超时（两次）；本机仅 chrome 在运行、9222 无调试端口。非产品缺陷" }
+  ],
+  "findings": [
+    {
+      "id": "SWIM-001",
+      "severity": "P1",
+      "title": "写作辅导对含明确语法/语用错误的草稿返回空反馈，核心学习价值失效",
+      "steps": "以隔离环境管理员登录后，提交 stories.md 验收锚点中含已知错误的草稿：JA-01 `私の心が痛いです。`（中文「心痛」直译）、KO-01 `저는 밥을 먹고 싶다.`（敬体层级不一致）、YUE-02 `我要去做我的功課。`（所有格冗余），各重复 3 次，读取 record.feedback。",
+      "expected": "各锚点命中其主要维度或受控相邻替代维度并返回至少 1 条反馈：JA-01 → DIM-LITERAL；KO-01 → DIM-REGISTER；YUE-02 → DIM-COLLOCATION。",
+      "actual": "feedback 为空数组，HTTP 201。12 次重复采样中 10 次为空，仅 DE-01 有 2 次命中；日语、韩语、粤语三锚点 9/9 全部为空。后端日志显示 LLM 调用成功、finish_reason=stop、输出仅 5 token（即 {\"feedback\":[]}），并非解析失败、限流或供应商故障。连带导致 FR-09.2 五维度错误分布恒为 {\"DIM-LITERAL\":0,...} 全 0。证据见 tmp/diag-repeat.json 与 tmp/anchor-probe.json。",
+      "root_cause": "指向 backend/src/services/writing-feedback-service.ts 的提示词设计而非解析/校验逻辑：提示中「先判断学习者是否已经表达清楚；只有确实值得改进时才给出建议」与「不要把可接受的变体一律当错误」合并后形成过强抑制倾向；temperature=0 使其稳定复现；提示未区分硬错误（格/助词/敬体一致性/性数一致/明确直译）与风格偏好；LANGUAGE_COACHING_FOCUS 中日/韩/粤语为泛化表述，缺少德语「格、冠词、动词位置」那样的具体可判定项，与德语命中率相对较高一致。",
+      "fix": "不在本轮实施。建议：1) 提示中显式区分硬错误与风格偏好并要求前者必须反馈；2) 为日/韩/粤语补齐与德语同等粒度的具体检查项；3) 将 stories.md 的 12 条锚点固化为回归测试，断言含已知错误的草稿不得返回空反馈（现有 585 项后端测试未覆盖此性质，故全绿仍漏过）；4) 保留 feedback=[] 用于确实无误的草稿，不得为满足指标制造虚假反馈。"
+    }
+  ],
+  "limitations": [
+    "浏览器 DOM/视觉走查未执行（记为 ENV）：chrome-direct 需接管用户正在运行的浏览器并取得 CDP 授权，两次均返回 230404 权限窗口超时。因此词卡交互、视图切换、外观面板、反馈面板实际渲染、未知词悬浮释义、TTS 播放等依赖视觉确认的项目未覆盖。",
+    "AI 反馈质量为主观维度，本轮以 stories.md 的正向样例锚定与失败清单作为可复核依据，采样规模为 4 锚点 × 3 次加 8 锚点 × 1 次，不构成统计显著性结论。",
+    "沉浸式模式开启状态下的反馈语言策略（FR-03.2 全目标语言、FR-03.3 未知词可查）未在本轮验证，需要 UI 层配合。",
+    "渐进式填空/仿写/句型替换的答案判定正确性、命题式复习词使用检查未逐题验证。",
+    "每日配额（跨进程重启保持）未验证，本轮仅验证了滑动窗口限流。",
+    "韩语 502 仅出现 1 次且未复现，无法定性为独立缺陷。",
+    "既有依赖安全告警（react-router / react-router-dom 2 项 high）与旧代码密钥轮换状态未在本轮处理，属既有技术债。"
+  ],
+  "footer": "AI 写作辅导功能点检 · 隔离环境 · 未修改业务代码 · 2026-08-07"
+}

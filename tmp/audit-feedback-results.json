@@ -1,0 +1,74 @@
+[
+  {
+    "id": 1,
+    "module": "AI 反馈",
+    "feature": "命题式提交返回结构化反馈",
+    "expected": "200 且 feedback 为数组（可为空）",
+    "actual": "status=201 isArray=false count=n/a elapsed=894ms",
+    "result": "FAIL"
+  },
+  {
+    "id": 2,
+    "module": "记录留存",
+    "feature": "提交后记录已持久化",
+    "expected": "记录列表出现该次练习",
+    "actual": "count=1",
+    "result": "PASS"
+  },
+  {
+    "id": 3,
+    "module": "表达收藏",
+    "feature": "手动收藏多词表达（FR-08.1/08.3）",
+    "expected": "2xx 且收藏成功",
+    "actual": "status=201",
+    "result": "PASS"
+  },
+  {
+    "id": 4,
+    "module": "表达收藏",
+    "feature": "收藏记录来源信息（FR-08.4）",
+    "expected": "含来源记录/维度/时间",
+    "actual": "keys=id|sourceRecordId|language|expression|dimension|createdAt",
+    "result": "PASS"
+  },
+  {
+    "id": 5,
+    "module": "鉴权边界",
+    "feature": "收藏非归属记录被拒绝",
+    "expected": "4xx",
+    "actual": "status=404",
+    "result": "PASS"
+  },
+  {
+    "id": 6,
+    "module": "输入验证",
+    "feature": "非法维度被拒绝",
+    "expected": "4xx",
+    "actual": "status=400",
+    "result": "PASS"
+  },
+  {
+    "id": 7,
+    "module": "统计",
+    "feature": "统计由现存记录实时计算",
+    "expected": "wordCount > 0 且含维度分布与趋势",
+    "actual": "wordCount=36 dims={\"DIM-LITERAL\":0,\"DIM-ORDER\":0,\"DIM-REGISTER\":0,\"DIM-COLLOCATION\":0,\"DIM-MORPHOLOGY\":0} trendLen=1",
+    "result": "PASS"
+  },
+  {
+    "id": 8,
+    "module": "记录留存",
+    "feature": "删除后统计随之回退（FR-07.4）",
+    "expected": "删除记录后统计减少，无匿名残留",
+    "actual": "delStatus=204 before=36 after=0",
+    "result": "PASS"
+  },
+  {
+    "id": 9,
+    "module": "限流集成",
+    "feature": "写作端点滑动窗口限流生效",
+    "expected": "连续请求后返回 429",
+    "actual": "codes=200,200,200,200,200,200,200,429 saw429=true",
+    "result": "PASS"
+  }
+]

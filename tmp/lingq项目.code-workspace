@@ -1,0 +1,16 @@
+{
+	"folders": [
+		{
+			"path": ".."
+		},
+		{
+			"path": "../../../../Dell"
+		},
+		{
+			"path": "D:/cohort-004-project"
+		}
+	],
+	"settings": {
+		"typescript.autoClosingTags": false
+	}
+}

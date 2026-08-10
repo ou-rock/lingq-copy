@@ -1,0 +1,134 @@
+[
+  {
+    "id": "JA-01",
+    "language": "japanese",
+    "run": 1,
+    "status": "ok",
+    "count": 0,
+    "dims": "",
+    "expected": "DIM-LITERAL",
+    "accepted": "DIM-LITERAL|DIM-COLLOCATION",
+    "hit": false
+  },
+  {
+    "id": "JA-01",
+    "language": "japanese",
+    "run": 2,
+    "status": "ok",
+    "count": 0,
+    "dims": "",
+    "expected": "DIM-LITERAL",
+    "accepted": "DIM-LITERAL|DIM-COLLOCATION",
+    "hit": false
+  },
+  {
+    "id": "JA-01",
+    "language": "japanese",
+    "run": 3,
+    "status": "ok",
+    "count": 0,
+    "dims": "",
+    "expected": "DIM-LITERAL",
+    "accepted": "DIM-LITERAL|DIM-COLLOCATION",
+    "hit": false
+  },
+  {
+    "id": "KO-01",
+    "language": "korean",
+    "run": 1,
+    "status": "ok",
+    "count": 0,
+    "dims": "",
+    "expected": "DIM-REGISTER",
+    "accepted": "DIM-REGISTER",
+    "hit": false
+  },
+  {
+    "id": "KO-01",
+    "language": "korean",
+    "run": 2,
+    "status": "ok",
+    "count": 0,
+    "dims": "",
+    "expected": "DIM-REGISTER",
+    "accepted": "DIM-REGISTER",
+    "hit": false
+  },
+  {
+    "id": "KO-01",
+    "language": "korean",
+    "run": 3,
+    "status": "ok",
+    "count": 0,
+    "dims": "",
+    "expected": "DIM-REGISTER",
+    "accepted": "DIM-REGISTER",
+    "hit": false
+  },
+  {
+    "id": "YUE-02",
+    "language": "cantonese",
+    "run": 1,
+    "status": "ok",
+    "count": 0,
+    "dims": "",
+    "expected": "DIM-COLLOCATION",
+    "accepted": "DIM-COLLOCATION|DIM-REGISTER",
+    "hit": false
+  },
+  {
+    "id": "YUE-02",
+    "language": "cantonese",
+    "run": 2,
+    "status": "ok",
+    "count": 0,
+    "dims": "",
+    "expected": "DIM-COLLOCATION",
+    "accepted": "DIM-COLLOCATION|DIM-REGISTER",
+    "hit": false
+  },
+  {
+    "id": "YUE-02",
+    "language": "cantonese",
+    "run": 3,
+    "status": "ok",
+    "count": 0,
+    "dims": "",
+    "expected": "DIM-COLLOCATION",
+    "accepted": "DIM-COLLOCATION|DIM-REGISTER",
+    "hit": false
+  },
+  {
+    "id": "DE-01",
+    "language": "german",
+    "run": 1,
+    "status": "ok",
+    "count": 1,
+    "dims": "DIM-MORPHOLOGY",
+    "expected": "DIM-MORPHOLOGY",
+    "accepted": "DIM-MORPHOLOGY|DIM-ORDER",
+    "hit": true
+  },
+  {
+    "id": "DE-01",
+    "language": "german",
+    "run": 2,
+    "status": "ok",
+    "count": 0,
+    "dims": "",
+    "expected": "DIM-MORPHOLOGY",
+    "accepted": "DIM-MORPHOLOGY|DIM-ORDER",
+    "hit": false
+  },
+  {
+    "id": "DE-01",
+    "language": "german",
+    "run": 3,
+    "status": "ok",
+    "count": 1,
+    "dims": "DIM-MORPHOLOGY",
+    "expected": "DIM-MORPHOLOGY",
+    "accepted": "DIM-MORPHOLOGY|DIM-ORDER",
+    "hit": true
+  }
+]

@@ -1,0 +1,162 @@
+[
+  {
+    "id": 1,
+    "module": "鉴权边界",
+    "feature": "未登录访问写作记录",
+    "expected": "返回 401",
+    "actual": "status=401",
+    "result": "PASS"
+  },
+  {
+    "id": 2,
+    "module": "鉴权边界",
+    "feature": "未登录访问写作统计",
+    "expected": "返回 401",
+    "actual": "status=401",
+    "result": "PASS"
+  },
+  {
+    "id": 3,
+    "module": "认证",
+    "feature": "创建首位管理员（正常产品流程）",
+    "expected": "201/200 并建立会话",
+    "actual": "status=201",
+    "result": "PASS"
+  },
+  {
+    "id": 4,
+    "module": "认证",
+    "feature": "会话上下文可读",
+    "expected": "200 且返回当前用户",
+    "actual": "status=200 user=audit_msioic54",
+    "result": "PASS"
+  },
+  {
+    "id": 5,
+    "module": "课程导入",
+    "feature": "认证下文本导入生成课程",
+    "expected": "课程创建成功且分词非空",
+    "actual": "status=201 lessonId=ok",
+    "result": "PASS"
+  },
+  {
+    "id": 6,
+    "module": "三形态出题",
+    "feature": "progressive 出题接口",
+    "expected": "200 且返回题目结构",
+    "actual": "status=200 keys=id|type|language|instruction|template|hint",
+    "result": "PASS"
+  },
+  {
+    "id": 7,
+    "module": "三形态出题",
+    "feature": "contrastive 出题接口",
+    "expected": "200 且返回题目结构",
+    "actual": "status=200 keys=id|language|instruction",
+    "result": "PASS"
+  },
+  {
+    "id": 8,
+    "module": "三形态出题",
+    "feature": "proposed 出题接口",
+    "expected": "200 且返回题目结构",
+    "actual": "status=200 keys=id|language|prompt|context",
+    "result": "PASS"
+  },
+  {
+    "id": 9,
+    "module": "输入验证",
+    "feature": "草稿超 1000 字符被服务端拒绝",
+    "expected": "返回 4xx 且不落库",
+    "actual": "status=400 error=草稿不能超过 1000 个字符",
+    "result": "PASS"
+  },
+  {
+    "id": 10,
+    "module": "输入验证",
+    "feature": "非法语种被拒绝",
+    "expected": "返回 4xx",
+    "actual": "status=400",
+    "result": "PASS"
+  },
+  {
+    "id": 11,
+    "module": "记录留存",
+    "feature": "写作记录列表可读",
+    "expected": "200 且为数组",
+    "actual": "status=200 isArray=true",
+    "result": "PASS"
+  },
+  {
+    "id": 12,
+    "module": "表达收藏",
+    "feature": "收藏列表可读",
+    "expected": "200 且为数组",
+    "actual": "status=200 isArray=true",
+    "result": "PASS"
+  },
+  {
+    "id": 13,
+    "module": "统计",
+    "feature": "写作统计可读",
+    "expected": "200 且含统计字段",
+    "actual": "status=200 keys=wordCount|dimensionDistribution|trend",
+    "result": "PASS"
+  },
+  {
+    "id": 14,
+    "module": "鉴权边界",
+    "feature": "不存在/非归属记录访问",
+    "expected": "返回 404 不泄露数据",
+    "actual": "status=404",
+    "result": "PASS"
+  },
+  {
+    "id": 15,
+    "module": "输入验证",
+    "feature": "批量删除空数组被拒绝",
+    "expected": "返回 400",
+    "actual": "status=400",
+    "result": "PASS"
+  },
+  {
+    "id": 16,
+    "module": "限流集成",
+    "feature": "simplify 端点在限流后仍可路由",
+    "expected": "非 404-路由丢失；返回业务或限流语义",
+    "actual": "status=500",
+    "result": "PASS"
+  },
+  {
+    "id": 17,
+    "module": "认证",
+    "feature": "管理员创建成员账号",
+    "expected": "2xx",
+    "actual": "status=201",
+    "result": "PASS"
+  },
+  {
+    "id": 18,
+    "module": "数据隔离",
+    "feature": "成员看不到管理员的写作记录",
+    "expected": "成员记录列表为空",
+    "actual": "login=200 count=0",
+    "result": "PASS"
+  },
+  {
+    "id": 19,
+    "module": "鉴权边界",
+    "feature": "成员访问管理员接口",
+    "expected": "403",
+    "actual": "status=403",
+    "result": "PASS"
+  },
+  {
+    "id": 20,
+    "module": "清理",
+    "feature": "删除点检临时课程",
+    "expected": "2xx/204",
+    "actual": "status=200",
+    "result": "PASS"
+  }
+]
