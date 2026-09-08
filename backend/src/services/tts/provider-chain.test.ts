@@ -321,6 +321,80 @@ describe('ProviderChain.synthesize', () => {
     expect(release).toHaveBeenCalledTimes(1);
   });
 
+  it('charges the lease (markStarted) before the provider synthesizes', async () => {
+    const order: string[] = [];
+    const lease: TtsLease = {
+      id: 'lease-order',
+      get state() { return 'reserved'; },
+      markStarted: () => { order.push('markStarted'); return true; },
+      release: () => { order.push('release'); return true; },
+    };
+    const sf = makeAdapter('siliconflow', {
+      synthesize: vi.fn(async () => { order.push('synthesize'); return makeArtifact('siliconflow'); }),
+    });
+    const chain = new ProviderChain({
+      providers: [sf, makeAdapter('edge')],
+      costGate: { reserve: vi.fn(async () => ({ granted: true, lease })) },
+    });
+
+    await chain.synthesize(makeRequest(), new AbortController().signal);
+    // markStarted must precede the upstream call; release runs last.
+    expect(order).toEqual(['markStarted', 'synthesize', 'release']);
+  });
+
+  it('fails closed to the next candidate when markStarted returns false', async () => {
+    const release = vi.fn(() => true);
+    const lease: TtsLease = {
+      id: 'lease-stale',
+      get state() { return 'expired'; },
+      markStarted: () => false, // reservation went stale / limit reduced
+      release,
+    };
+    const sf = makeAdapter('siliconflow', {
+      synthesize: vi.fn(async () => makeArtifact('siliconflow')),
+    });
+    const edge = makeAdapter('edge', {
+      synthesize: vi.fn(async () => makeArtifact('edge')),
+    });
+    const chain = new ProviderChain({
+      providers: [sf, edge],
+      costGate: {
+        reserve: vi.fn(async (provider: TtsProvider): Promise<TtsLeaseDecision | null> =>
+          provider === 'siliconflow' ? { granted: true, lease } : null),
+      },
+    });
+
+    const result = await chain.synthesize(makeRequest(), new AbortController().signal);
+    expect(sf.synthesize).not.toHaveBeenCalled(); // never issued an uncounted call
+    expect(release).toHaveBeenCalledTimes(1);      // stale lease still released
+    expect(edge.synthesize).toHaveBeenCalledTimes(1);
+    expect(result.artifact.provider).toBe('edge');
+    expect(result.attempts.find((a) => a.provider === 'siliconflow')).toEqual({
+      provider: 'siliconflow', outcome: 'failed', reason: 'invalid_cost_config',
+    });
+  });
+
+  it('treats a throwing markStarted as a fail-closed skip', async () => {
+    const lease: TtsLease = {
+      id: 'lease-throw',
+      get state() { return 'reserved'; },
+      markStarted: () => { throw new Error('db gone'); },
+      release: () => true,
+    };
+    const sf = makeAdapter('siliconflow', { synthesize: vi.fn(async () => makeArtifact('siliconflow')) });
+    const edge = makeAdapter('edge', { synthesize: vi.fn(async () => makeArtifact('edge')) });
+    const chain = new ProviderChain({
+      providers: [sf, edge],
+      costGate: {
+        reserve: vi.fn(async (provider: TtsProvider): Promise<TtsLeaseDecision | null> =>
+          provider === 'siliconflow' ? { granted: true, lease } : null),
+      },
+    });
+    const result = await chain.synthesize(makeRequest(), new AbortController().signal);
+    expect(sf.synthesize).not.toHaveBeenCalled();
+    expect(result.artifact.provider).toBe('edge');
+  });
+
   it('treats cost-gate denial as a bounded skip, then continues', async () => {
     const sf = makeAdapter('siliconflow', {
       synthesize: vi.fn(async () => makeArtifact('siliconflow')),

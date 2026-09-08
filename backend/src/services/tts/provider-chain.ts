@@ -382,6 +382,15 @@ export class ProviderChain {
       else if (parentSignal.aborted) controller.abort();
       else parentSignal.addEventListener('abort', forwardAbort, { once: true });
 
+      // Charge the metered reservation exactly once, immediately before the
+      // upstream transport writes. A lease that cannot transition to started
+      // (stale reservation, or a limit reduced under us) fails closed to the
+      // next candidate rather than issuing an uncounted upstream request. An
+      // unmetered candidate has no lease and skips this.
+      if (lease !== null && !safeMarkStarted(lease)) {
+        return { artifact: null, reason: 'invalid_cost_config' };
+      }
+
       const artifact = validateArtifact(
         provider,
         await adapter.synthesize(request, controller.signal),
@@ -396,6 +405,15 @@ export class ProviderChain {
       controller.abort();
       safeRelease(lease);
     }
+  }
+}
+
+function safeMarkStarted(lease: TtsLease): boolean {
+  try {
+    return lease.markStarted() === true;
+  } catch {
+    // A persistence error during charge must not authorize an upstream call.
+    return false;
   }
 }
 

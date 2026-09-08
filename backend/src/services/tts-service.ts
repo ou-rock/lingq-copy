@@ -31,7 +31,8 @@ import type { TtsProviderAdapter } from './tts/providers/tts-provider';
 import { ProviderChain } from './tts/provider-chain';
 import { loadTtsRuntimeConfig } from './tts/tts-config';
 import {
-  MAX_TTS_CHARS,
+  MAX_TTS_CODEPOINTS,
+  MIN_TTS_CODEPOINTS,
   RetryableTtsUnavailableError,
   type ProviderArtifact,
   type TtsResult,
@@ -166,13 +167,21 @@ export async function synthesize(
   language: TargetLanguage,
   rate = 1,
 ): Promise<TtsResult> {
-  const trimmed = (text ?? '').trim();
-  if (!trimmed) {
+  // Normalize leading/trailing Unicode whitespace and measure length by Unicode
+  // code point BEFORE any cache lookup or provider call, so the cache identity
+  // and the cost/quota accounting all see the same canonical input. Interior
+  // text is never altered. `.length` (UTF-16 units) would miscount astral
+  // symbols; `Array.from` counts code points.
+  const trimmed = (text ?? '')
+    .replace(/^\p{White_Space}+/u, '')
+    .replace(/\p{White_Space}+$/u, '');
+  const codePoints = Array.from(trimmed).length;
+  if (codePoints < MIN_TTS_CODEPOINTS) {
     throw Object.assign(new Error('朗读内容为空'), { status: 400 });
   }
-  if (trimmed.length > MAX_TTS_CHARS) {
+  if (codePoints > MAX_TTS_CODEPOINTS) {
     throw Object.assign(
-      new Error(`朗读内容过长（${trimmed.length} 字符，上限 ${MAX_TTS_CHARS}）`),
+      new Error(`朗读内容过长（${codePoints} 字符，上限 ${MAX_TTS_CODEPOINTS}）`),
       { status: 400 },
     );
   }
