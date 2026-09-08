@@ -1,0 +1,25 @@
+{
+  "$comment": [
+    "Non-secret example of the rotation attestation the backend expects via",
+    "SILICONFLOW_ROTATION_ATTESTATION_REF. It records THAT a rotation happened,",
+    "never the key itself. No credential material, no full secret value, no",
+    "upstream response body may appear in this document or in any attestation",
+    "instance derived from it."
+  ],
+  "schema": "siliconflow-tts.rotation-attestation.v1",
+  "status": "revoked-and-rotated",
+  "rotatedAt": "__RFC3339_TIMESTAMP__",
+  "rotatedBy": "__OPERATOR_IDENTITY__",
+  "previousSecretResourceVersion": "__PRIOR_SECRET_VERSION_REFERENCE__",
+  "currentSecretResourceVersion": "__NEW_SECRET_VERSION_REFERENCE__",
+  "revocationConfirmed": true,
+  "revocationEvidenceReference": "__PROVIDER_CONSOLE_OR_TICKET_REFERENCE__",
+  "scope": "siliconflow-international-.com",
+  "notes": [
+    "The leaked key pasted in chat earlier is treated as compromised; this",
+    "attestation asserts it was revoked at the provider before the rotated key",
+    "was injected into the backend process environment / cloud secret store.",
+    "The backend only reads the reference names here; it never parses a secret",
+    "value out of this file."
+  ]
+}

@@ -160,7 +160,7 @@
     - **Verification:** 构建并用 canary values 检查 serialized logs/labels 全部不包含敏感输入。
     - _Requirements: 9.4, 10.1-10.4, 10.9, 12.10_
 
-  - [ ] 7.2 将 cache-first、Cost Guard、Provider Chain、grant 和 cleanup 接入 façade
+  - [x] 7.2 将 cache-first、Cost Guard、Provider Chain、grant 和 cleanup 接入 façade
     - **Files:** `backend/src/services/tts-service.ts`（修改）
     - 首尾 Unicode whitespace 规范化和 code-point 上限必须在 cache/provider 前；按 provider 优先级 lookup，有效命中先 grant 后返回且零 quota/concurrency。
     - SiliconFlow miss 才 reserve；transport 写出前 markStarted；所有 terminal path 在 `finally` 幂等 release；有效结果 commit 后 grant，失败不得产生可用缓存。
@@ -168,7 +168,7 @@
     - **Verification:** 用 fake provider/cache/cost store 验证调用顺序及命中/失败状态快照。
     - _Requirements: 1.1-1.5, 4.7-4.11, 5.3-5.8, 7.3-7.13, 8.10, 12.3, 12.11-12.12_
 
-  - [ ] 7.3 严格实现 POST 校验、授权音频读取与单 Range 语义
+  - [x] 7.3 严格实现 POST 校验、授权音频读取与单 Range 语义
     - **Files:** `backend/src/routes/tts.ts`（修改）
     - POST 只接受 `text`、`language`、可选 `rate`，拒绝 provider/model/voice/voice-cloning key；类型、Unicode whitespace、五语、finite `(0.5, 2]` 和 code-point limit 错误统一现有 `{ error, message }` 400。
     - GET 在 metadata/grant 验证后支持 full、`start-end`、`start-`、`-suffix`；multiple/malformed/unsatisfiable 均 416 + `bytes */size`，缺失/畸形/未授权统一非披露 404。
@@ -176,7 +176,7 @@
     - **Verification:** 构建并用 Supertest 验证认证先于 TTS 处理及完整 Range header/content-length 矩阵。
     - _Requirements: 3.9-3.10, 4.1-4.13, 5.8-5.12, 8.3, 8.5, 9.9, 12.1, 12.5, 12.8-12.9_
 
-  - [ ] 7.4 补全全局错误处理与 TTS redacted terminal logging
+  - [x] 7.4 补全全局错误处理与 TTS redacted terminal logging
     - **Files:** `backend/src/server.ts`（修改）
     - 在所有路由后安装四参数 global error middleware；headers 未发送时返回 generic production error，stream 已开始时安全销毁；通过 TTS logger 记录 bounded event。
     - 保持既有 same-origin、session、CORS 和安全 header 次序/行为，不为 TTS 放宽任何全局安全控制。
@@ -368,21 +368,21 @@
     - _Requirements: 2.5-2.8, 3.2-3.8, 6.10-6.11, 9.1-9.9, 11.7-11.10_
 
 - [ ] 10. 完成非 Secret 配置、验收工件与交付回归门禁
-  - [ ] 10.1 添加非 Secret 环境和未来部署配置示例
+  - [x] 10.1 添加非 Secret 环境和未来部署配置示例
     - **Files:** `backend/.env.example`（修改）、`desktop/env.example`（修改）、`backend/config/tts-deployment.example.json`（新建）
     - 列出 kill switch、host allowlist、routing version、timeout、request/audio limits、全部 cost thresholds、cache/log destination、Secret resource reference 和 rotation attestation reference；只能使用明显 placeholder，绝不放 Secret 值。
     - 表达单实例 SQLite 限制、多实例共享事务 store 要求、TLS/at-rest encryption、端口/egress、least privilege、90-day tamper-evident logs、alerts/dashboard 和 rollback switch。
     - **Verification:** 配置 schema/loader dry-run；扫描确认无 `VITE_*` Secret 和非 placeholder credential。
     - _Requirements: 9.2-9.7, 10.5-10.8, 11.1-11.8, 12.1-12.7, 12.9-12.10_
 
-  - [ ] 10.2 编写不执行部署的配置与验收 runbook
+  - [x] 10.2 编写不执行部署的配置与验收 runbook
     - **Files:** `aidlc-docs/construction/siliconflow-ai-tts/deployment-acceptance.md`（新建）、`aidlc-docs/construction/siliconflow-ai-tts/rotation-attestation.example.json`（新建）
     - 记录 Secret 注入/轮换证明、五语、absence、所有 Edge/Browser fallback、cache/Range、timeline、quota/concurrency、redaction、security headers/CORS、kill switch rollback 和证据格式。
     - 明确云日志/存储/网络/IAM 条件检查及多实例阻塞条件；所有步骤只能检查/产证，不得创建或修改云资源，不得执行 Git commit/push。
     - **Verification:** 校对所有 Requirement 11.7 场景都有非部署检查项，JSON example 只含非 Secret 状态/时间戳/reference。
     - _Requirements: 9.1-9.8, 10.5-10.8, 11.1-11.10, 12.1-12.10_
 
-  - [ ] 10.3 实现 Secret 扫描、依赖/SBOM 与构建回归脚本
+  - [x] 10.3 实现 Secret 扫描、依赖/SBOM 与构建回归脚本
     - **Files:** `tools/verify-tts-delivery.mjs`（新建）、`package.json`（修改）
     - 以参数数组安全调用 backend/frontend tests/build、dependency audit、SBOM、source/current-history/build/config/log Secret scan、manifest digest/evidence、CORS/security headers 和 no-deployment audit；输出机器可读 summary。
     - scan 必须检测 SiliconFlow credential pattern 和配置的 canary，排除合法 placeholder 但不得打印命中 Secret 全值；high-severity/supported-runtime failure、PBT failure 或非 placeholder credential 必须阻塞。
