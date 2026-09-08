@@ -182,8 +182,10 @@ describe('rewrite service with database', () => {
       const systemMsg = body.messages.find((m: any) => m.role === 'system').content;
       expect(systemMsg).toContain('Vereinfachen');
 
-      // Rewriting a whole article is reasoning-heavy — the stronger model applies
-      expect(body.model).toBe('deepseek-v4-pro');
+      // Rewriting a whole article is reasoning-heavy, so it routes to the
+      // strongest model — Ling-1T — via preferredProvider (see commit e82577c
+      // "集成 Ling-1T provider"). This assertion tracks that shipped routing.
+      expect(body.model).toBe('Ling-2.6-1T');
       expect(result.knownWordCount).toBe(1);
     });
 
