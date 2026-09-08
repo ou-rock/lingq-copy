@@ -213,7 +213,7 @@
     - _Requirements: 1.6-1.7, 6.4, 6.15, 8.6-8.9_
 
 - [ ] 9. 完成 PBT、五语验收工具和显式在线音质验收
-  - [ ]* 9.1 创建可复用 fast-check domain generators 与可复现 runner
+  - [x]* 9.1 创建可复用 fast-check domain generators 与可复现 runner
     - **Files:** `backend/src/services/tts/__tests__/arbitraries.ts`（新建）、`frontend/src/utils/tts-arbitraries.ts`（新建）
     - 覆盖五语 Unicode、CJK、grapheme、combining mark、surrogate pair、空白、标点、重复 token、duration、rate、route、quota、metadata 和并发 command；显式包含 empty/min/max/just-outside。
     - 每个 property 至少 100 runs，保留 shrinking，固定或打印 seed/path/minimal synthetic counterexample；不得使用生产文本或 Secret。
