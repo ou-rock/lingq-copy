@@ -1,0 +1,718 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 定义 TTS 共享类型、受限错误和 Provider 接口": [
+      {
+        "executionId": "58eabf77-d39a-4ef7-a06e-96187bf5b11a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787110536544
+      },
+      {
+        "executionId": "58eabf77-d39a-4ef7-a06e-96187bf5b11a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787110556038
+      }
+    ],
+    "1.2 实现冻结五语 manifest 校验与 Model Router": [
+      {
+        "executionId": "58eabf77-d39a-4ef7-a06e-96187bf5b11a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787110536604
+      },
+      {
+        "executionId": "95dd8a3b-b137-45f5-a4b2-a4e5d6356377",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787114133812
+      },
+      {
+        "executionId": "95dd8a3b-b137-45f5-a4b2-a4e5d6356377",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787114144326
+      },
+      {
+        "executionId": "95dd8a3b-b137-45f5-a4b2-a4e5d6356377",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787114845238
+      }
+    ],
+    "1.3 实现后端专用、fail-closed 的 TTS 运行时配置": [
+      {
+        "executionId": "58eabf77-d39a-4ef7-a06e-96187bf5b11a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787110536666
+      },
+      {
+        "executionId": "95dd8a3b-b137-45f5-a4b2-a4e5d6356377",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787114133999
+      },
+      {
+        "executionId": "740a571b-df4a-4151-a4ef-a038d6cd531f",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787203592479
+      },
+      {
+        "executionId": "43509cb0-3f9b-4a35-b110-2a7caf6927b2",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787205002072
+      },
+      {
+        "executionId": "43509cb0-3f9b-4a35-b110-2a7caf6927b2",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787205034835
+      },
+      {
+        "executionId": "43509cb0-3f9b-4a35-b110-2a7caf6927b2",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787205729009
+      }
+    ],
+    "2.1 实现固定国际站 HTTPS transport": [
+      {
+        "executionId": "58eabf77-d39a-4ef7-a06e-96187bf5b11a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787110536727
+      },
+      {
+        "executionId": "95dd8a3b-b137-45f5-a4b2-a4e5d6356377",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787114134063
+      },
+      {
+        "executionId": "740a571b-df4a-4151-a4ef-a038d6cd531f",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787203596354
+      },
+      {
+        "executionId": "740a571b-df4a-4151-a4ef-a038d6cd531f",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787204353013
+      }
+    ],
+    "2.2 实现 SiliconFlow Provider 请求与响应边界": [
+      {
+        "executionId": "58eabf77-d39a-4ef7-a06e-96187bf5b11a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787110536873
+      },
+      {
+        "executionId": "95dd8a3b-b137-45f5-a4b2-a4e5d6356377",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787114134126
+      },
+      {
+        "executionId": "43509cb0-3f9b-4a35-b110-2a7caf6927b2",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787205750046
+      },
+      {
+        "executionId": "c23529fa-a9b9-429d-8dbb-95916dc1f54f",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787205932970
+      },
+      {
+        "executionId": "c23529fa-a9b9-429d-8dbb-95916dc1f54f",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787205949754
+      },
+      {
+        "executionId": "91d8c873-5515-478d-9bc4-da2815b358be",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787206252941
+      },
+      {
+        "executionId": "91d8c873-5515-478d-9bc4-da2815b358be",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787206278944
+      },
+      {
+        "executionId": "7e8655a6-fc8f-41a2-88e6-3a1c0a387c1a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787206886126
+      },
+      {
+        "executionId": "7e8655a6-fc8f-41a2-88e6-3a1c0a387c1a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787206909900
+      },
+      {
+        "executionId": "6097425b-b24a-49c1-a236-0a8684fe648c",
+        "chatSessionId": "sess_c6c1ffd4-ddd2-42ca-8747-7265385eab4f",
+        "timestamp": 1787215430360
+      }
+    ],
+    "3.1 实现有界 MP3 帧检查和时长测量": [
+      {
+        "executionId": "58eabf77-d39a-4ef7-a06e-96187bf5b11a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787110536936
+      },
+      {
+        "executionId": "95dd8a3b-b137-45f5-a4b2-a4e5d6356377",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787114134189
+      },
+      {
+        "executionId": "95dd8a3b-b137-45f5-a4b2-a4e5d6356377",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787114155213
+      },
+      {
+        "executionId": "95dd8a3b-b137-45f5-a4b2-a4e5d6356377",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787114852517
+      }
+    ],
+    "3.2 实现五语 grapheme-aware Speakable Unit 与 Timeline Estimator": [
+      {
+        "executionId": "58eabf77-d39a-4ef7-a06e-96187bf5b11a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787110536993
+      },
+      {
+        "executionId": "95dd8a3b-b137-45f5-a4b2-a4e5d6356377",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787114134334
+      },
+      {
+        "executionId": "740a571b-df4a-4151-a4ef-a038d6cd531f",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787203615133
+      },
+      {
+        "executionId": "740a571b-df4a-4151-a4ef-a038d6cd531f",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787204362427
+      }
+    ],
+    "4.1 抽取 Edge Provider 并保持兼容 façade": [
+      {
+        "executionId": "58eabf77-d39a-4ef7-a06e-96187bf5b11a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787110537056
+      },
+      {
+        "executionId": "95dd8a3b-b137-45f5-a4b2-a4e5d6356377",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787114134429
+      },
+      {
+        "executionId": "c23529fa-a9b9-429d-8dbb-95916dc1f54f",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787205933206
+      },
+      {
+        "executionId": "91d8c873-5515-478d-9bc4-da2815b358be",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787206253056
+      },
+      {
+        "executionId": "7e8655a6-fc8f-41a2-88e6-3a1c0a387c1a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787206886228
+      },
+      {
+        "executionId": "6097425b-b24a-49c1-a236-0a8684fe648c",
+        "chatSessionId": "sess_c6c1ffd4-ddd2-42ca-8747-7265385eab4f",
+        "timestamp": 1787215487908
+      },
+      {
+        "executionId": "d62a41b8-a68e-43ae-84c8-748d00e9d74c",
+        "chatSessionId": "sess_c6c1ffd4-ddd2-42ca-8747-7265385eab4f",
+        "timestamp": 1787227650332
+      },
+      {
+        "executionId": "d62a41b8-a68e-43ae-84c8-748d00e9d74c",
+        "chatSessionId": "sess_c6c1ffd4-ddd2-42ca-8747-7265385eab4f",
+        "timestamp": 1787227853568
+      }
+    ],
+    "4.2 实现 Provider Chain 并接入 SiliconFlow-first/Edge fallback": [
+      {
+        "executionId": "58eabf77-d39a-4ef7-a06e-96187bf5b11a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787110537171
+      },
+      {
+        "executionId": "95dd8a3b-b137-45f5-a4b2-a4e5d6356377",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787114134488
+      },
+      {
+        "executionId": "c23529fa-a9b9-429d-8dbb-95916dc1f54f",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787205933377
+      },
+      {
+        "executionId": "91d8c873-5515-478d-9bc4-da2815b358be",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787206253194
+      },
+      {
+        "executionId": "7e8655a6-fc8f-41a2-88e6-3a1c0a387c1a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787206886314
+      },
+      {
+        "executionId": "d62a41b8-a68e-43ae-84c8-748d00e9d74c",
+        "chatSessionId": "sess_c6c1ffd4-ddd2-42ca-8747-7265385eab4f",
+        "timestamp": 1787227859529
+      },
+      {
+        "executionId": "d62a41b8-a68e-43ae-84c8-748d00e9d74c",
+        "chatSessionId": "sess_c6c1ffd4-ddd2-42ca-8747-7265385eab4f",
+        "timestamp": 1787229121661
+      }
+    ],
+    "5.1 实现不透明 cache identity 和 metadata v2 严格解析": [
+      {
+        "executionId": "58eabf77-d39a-4ef7-a06e-96187bf5b11a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787110537270
+      },
+      {
+        "executionId": "95dd8a3b-b137-45f5-a4b2-a4e5d6356377",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787114134564
+      },
+      {
+        "executionId": "740a571b-df4a-4151-a4ef-a038d6cd531f",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787203619437
+      },
+      {
+        "executionId": "43509cb0-3f9b-4a35-b110-2a7caf6927b2",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787205008750
+      },
+      {
+        "executionId": "43509cb0-3f9b-4a35-b110-2a7caf6927b2",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787205044225
+      },
+      {
+        "executionId": "43509cb0-3f9b-4a35-b110-2a7caf6927b2",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787205736315
+      }
+    ],
+    "5.2 实现缓存 lookup、原子发布、失效与 legacy migration-on-read": [
+      {
+        "executionId": "58eabf77-d39a-4ef7-a06e-96187bf5b11a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787110537332
+      },
+      {
+        "executionId": "95dd8a3b-b137-45f5-a4b2-a4e5d6356377",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787114134620
+      },
+      {
+        "executionId": "43509cb0-3f9b-4a35-b110-2a7caf6927b2",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787205756036
+      },
+      {
+        "executionId": "c23529fa-a9b9-429d-8dbb-95916dc1f54f",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787205933570
+      },
+      {
+        "executionId": "c23529fa-a9b9-429d-8dbb-95916dc1f54f",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787205963929
+      },
+      {
+        "executionId": "91d8c873-5515-478d-9bc4-da2815b358be",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787206253311
+      },
+      {
+        "executionId": "91d8c873-5515-478d-9bc4-da2815b358be",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787206297593
+      },
+      {
+        "executionId": "7e8655a6-fc8f-41a2-88e6-3a1c0a387c1a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787206886543
+      },
+      {
+        "executionId": "7e8655a6-fc8f-41a2-88e6-3a1c0a387c1a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787206924907
+      },
+      {
+        "executionId": "6097425b-b24a-49c1-a236-0a8684fe648c",
+        "chatSessionId": "sess_c6c1ffd4-ddd2-42ca-8747-7265385eab4f",
+        "timestamp": 1787215435223
+      }
+    ],
+    "6.1 添加 TTS quota reservation 与 cache grant migration": [
+      {
+        "executionId": "58eabf77-d39a-4ef7-a06e-96187bf5b11a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787110537405
+      },
+      {
+        "executionId": "58eabf77-d39a-4ef7-a06e-96187bf5b11a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787110565493
+      }
+    ],
+    "6.2 实现原子 reserve/markStarted/release Cost Guard": [
+      {
+        "executionId": "58eabf77-d39a-4ef7-a06e-96187bf5b11a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787110537470
+      },
+      {
+        "executionId": "95dd8a3b-b137-45f5-a4b2-a4e5d6356377",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787114134688
+      },
+      {
+        "executionId": "95dd8a3b-b137-45f5-a4b2-a4e5d6356377",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787114164383
+      },
+      {
+        "executionId": "740a571b-df4a-4151-a4ef-a038d6cd531f",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787203579681
+      }
+    ],
+    "6.3 实现用户 cache grant 的幂等写入与 fail-closed 查询": [
+      {
+        "executionId": "58eabf77-d39a-4ef7-a06e-96187bf5b11a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787110537526
+      },
+      {
+        "executionId": "95dd8a3b-b137-45f5-a4b2-a4e5d6356377",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787114134748
+      },
+      {
+        "executionId": "c23529fa-a9b9-429d-8dbb-95916dc1f54f",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787205933660
+      },
+      {
+        "executionId": "91d8c873-5515-478d-9bc4-da2815b358be",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787206253443
+      },
+      {
+        "executionId": "7e8655a6-fc8f-41a2-88e6-3a1c0a387c1a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787206886625
+      },
+      {
+        "executionId": "6097425b-b24a-49c1-a236-0a8684fe648c",
+        "chatSessionId": "sess_c6c1ffd4-ddd2-42ca-8747-7265385eab4f",
+        "timestamp": 1787215493017
+      },
+      {
+        "executionId": "d62a41b8-a68e-43ae-84c8-748d00e9d74c",
+        "chatSessionId": "sess_c6c1ffd4-ddd2-42ca-8747-7265385eab4f",
+        "timestamp": 1787229128372
+      }
+    ],
+    "7.1 实现固定 shape 的 TTS observability": [
+      {
+        "executionId": "58eabf77-d39a-4ef7-a06e-96187bf5b11a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787110537591
+      },
+      {
+        "executionId": "95dd8a3b-b137-45f5-a4b2-a4e5d6356377",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787114134809
+      },
+      {
+        "executionId": "740a571b-df4a-4151-a4ef-a038d6cd531f",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787203624069
+      },
+      {
+        "executionId": "740a571b-df4a-4151-a4ef-a038d6cd531f",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787204369358
+      }
+    ],
+    "7.2 将 cache-first、Cost Guard、Provider Chain、grant 和 cleanup 接入 façade": [
+      {
+        "executionId": "58eabf77-d39a-4ef7-a06e-96187bf5b11a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787110537657
+      },
+      {
+        "executionId": "95dd8a3b-b137-45f5-a4b2-a4e5d6356377",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787114134876
+      },
+      {
+        "executionId": "c23529fa-a9b9-429d-8dbb-95916dc1f54f",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787205933759
+      },
+      {
+        "executionId": "91d8c873-5515-478d-9bc4-da2815b358be",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787206253552
+      },
+      {
+        "executionId": "7e8655a6-fc8f-41a2-88e6-3a1c0a387c1a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787206886714
+      }
+    ],
+    "7.3 严格实现 POST 校验、授权音频读取与单 Range 语义": [
+      {
+        "executionId": "58eabf77-d39a-4ef7-a06e-96187bf5b11a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787110537728
+      },
+      {
+        "executionId": "95dd8a3b-b137-45f5-a4b2-a4e5d6356377",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787114134935
+      },
+      {
+        "executionId": "c23529fa-a9b9-429d-8dbb-95916dc1f54f",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787205933872
+      },
+      {
+        "executionId": "91d8c873-5515-478d-9bc4-da2815b358be",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787206253663
+      },
+      {
+        "executionId": "7e8655a6-fc8f-41a2-88e6-3a1c0a387c1a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787206886851
+      }
+    ],
+    "7.4 补全全局错误处理与 TTS redacted terminal logging": [
+      {
+        "executionId": "58eabf77-d39a-4ef7-a06e-96187bf5b11a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787110537789
+      },
+      {
+        "executionId": "95dd8a3b-b137-45f5-a4b2-a4e5d6356377",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787114135135
+      },
+      {
+        "executionId": "c23529fa-a9b9-429d-8dbb-95916dc1f54f",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787205933993
+      },
+      {
+        "executionId": "91d8c873-5515-478d-9bc4-da2815b358be",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787206253792
+      },
+      {
+        "executionId": "7e8655a6-fc8f-41a2-88e6-3a1c0a387c1a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787206887851
+      }
+    ],
+    "8.1 收紧前端 TTS API 类型和状态边界": [
+      {
+        "executionId": "58eabf77-d39a-4ef7-a06e-96187bf5b11a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787110537851
+      },
+      {
+        "executionId": "95dd8a3b-b137-45f5-a4b2-a4e5d6356377",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787114135214
+      },
+      {
+        "executionId": "95dd8a3b-b137-45f5-a4b2-a4e5d6356377",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787114172964
+      },
+      {
+        "executionId": "95dd8a3b-b137-45f5-a4b2-a4e5d6356377",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787114859582
+      }
+    ],
+    "8.2 实现普通朗读和跟读的状态感知 Browser fallback": [
+      {
+        "executionId": "58eabf77-d39a-4ef7-a06e-96187bf5b11a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787110537912
+      },
+      {
+        "executionId": "95dd8a3b-b137-45f5-a4b2-a4e5d6356377",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787114135298
+      },
+      {
+        "executionId": "740a571b-df4a-4151-a4ef-a038d6cd531f",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787203628814
+      },
+      {
+        "executionId": "740a571b-df4a-4151-a4ef-a038d6cd531f",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787204377365
+      }
+    ],
+    "10.1 添加非 Secret 环境和未来部署配置示例": [
+      {
+        "executionId": "58eabf77-d39a-4ef7-a06e-96187bf5b11a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787110537988
+      },
+      {
+        "executionId": "95dd8a3b-b137-45f5-a4b2-a4e5d6356377",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787114135384
+      },
+      {
+        "executionId": "c23529fa-a9b9-429d-8dbb-95916dc1f54f",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787205934086
+      },
+      {
+        "executionId": "91d8c873-5515-478d-9bc4-da2815b358be",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787206253884
+      },
+      {
+        "executionId": "7e8655a6-fc8f-41a2-88e6-3a1c0a387c1a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787206888033
+      },
+      {
+        "executionId": "6097425b-b24a-49c1-a236-0a8684fe648c",
+        "chatSessionId": "sess_c6c1ffd4-ddd2-42ca-8747-7265385eab4f",
+        "timestamp": 1787215498074
+      }
+    ],
+    "10.2 编写不执行部署的配置与验收 runbook": [
+      {
+        "executionId": "58eabf77-d39a-4ef7-a06e-96187bf5b11a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787110538048
+      },
+      {
+        "executionId": "95dd8a3b-b137-45f5-a4b2-a4e5d6356377",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787114135491
+      },
+      {
+        "executionId": "c23529fa-a9b9-429d-8dbb-95916dc1f54f",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787205934327
+      },
+      {
+        "executionId": "91d8c873-5515-478d-9bc4-da2815b358be",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787206253976
+      },
+      {
+        "executionId": "7e8655a6-fc8f-41a2-88e6-3a1c0a387c1a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787206888180
+      }
+    ],
+    "10.3 实现 Secret 扫描、依赖/SBOM 与构建回归脚本": [
+      {
+        "executionId": "58eabf77-d39a-4ef7-a06e-96187bf5b11a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787110538241
+      },
+      {
+        "executionId": "95dd8a3b-b137-45f5-a4b2-a4e5d6356377",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787114135569
+      },
+      {
+        "executionId": "c23529fa-a9b9-429d-8dbb-95916dc1f54f",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787205934423
+      },
+      {
+        "executionId": "91d8c873-5515-478d-9bc4-da2815b358be",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787206254147
+      },
+      {
+        "executionId": "7e8655a6-fc8f-41a2-88e6-3a1c0a387c1a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787206888460
+      }
+    ],
+    "11. Final checkpoint - Ensure all tests pass": [
+      {
+        "executionId": "58eabf77-d39a-4ef7-a06e-96187bf5b11a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787110538397
+      },
+      {
+        "executionId": "95dd8a3b-b137-45f5-a4b2-a4e5d6356377",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787114135633
+      },
+      {
+        "executionId": "c23529fa-a9b9-429d-8dbb-95916dc1f54f",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787205934510
+      },
+      {
+        "executionId": "91d8c873-5515-478d-9bc4-da2815b358be",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787206254214
+      },
+      {
+        "executionId": "7e8655a6-fc8f-41a2-88e6-3a1c0a387c1a",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787206888635
+      }
+    ],
+    "3. 实现 MP3 Inspector 与 Unicode 时间轴估算": [
+      {
+        "executionId": "740a571b-df4a-4151-a4ef-a038d6cd531f",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787204362502
+      }
+    ],
+    "1. 建立共享契约、冻结路由加载与运行时配置边界": [
+      {
+        "executionId": "43509cb0-3f9b-4a35-b110-2a7caf6927b2",
+        "chatSessionId": "sess_49198b3e-29f6-46fb-afe0-55e6300cd5f1",
+        "timestamp": 1787205729255
+      }
+    ],
+    "2. 实现国际站受限 transport 与 SiliconFlow Provider": [
+      {
+        "executionId": "6097425b-b24a-49c1-a236-0a8684fe648c",
+        "chatSessionId": "sess_c6c1ffd4-ddd2-42ca-8747-7265385eab4f",
+        "timestamp": 1787215430564
+      }
+    ],
+    "5. 实现 provider-aware 原子缓存与严格 metadata": [
+      {
+        "executionId": "6097425b-b24a-49c1-a236-0a8684fe648c",
+        "chatSessionId": "sess_c6c1ffd4-ddd2-42ca-8747-7265385eab4f",
+        "timestamp": 1787215435384
+      }
+    ],
+    "4. 抽取 Edge Provider 并建立服务端 Provider Chain": [
+      {
+        "executionId": "d62a41b8-a68e-43ae-84c8-748d00e9d74c",
+        "chatSessionId": "sess_c6c1ffd4-ddd2-42ca-8747-7265385eab4f",
+        "timestamp": 1787229122490
+      }
+    ]
+  }
+}

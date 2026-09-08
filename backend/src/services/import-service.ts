@@ -283,6 +283,18 @@ function validateFormat(format: string): asserts format is FileFormat {
 }
 
 /**
+ * Optional video metadata for lessons that come from a YouTube video.
+ * When set, INSERT writes video_id / source_channel_id / caption_track_languages
+ * so the reader can render the embedded iframe and surface the language tracks.
+ */
+export interface VideoMeta {
+  videoId: string;
+  sourceChannelId?: string;
+  /** JSON string: { source: string; target?: string } — captured at import time. */
+  captionTrackLanguages: string;
+}
+
+/**
  * Creates a lesson from text content: tokenizes, saves to DB, initializes words.
  */
 export function createLesson(
@@ -291,7 +303,9 @@ export function createLesson(
   title?: string,
   userId?: string,
   sourceUrl?: string,
-  audioUrl?: string
+  audioUrl?: string,
+  translationPairs?: string,
+  videoMeta?: VideoMeta
 ): Lesson {
   const db = getDatabase();
   const id = uuidv4();
@@ -303,8 +317,21 @@ export function createLesson(
 
   // Step 4: Save lesson to DB
   db.prepare(
-    'INSERT INTO lessons (id, user_id, title, language, content, imported_at, source_url, audio_url) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
-  ).run(id, userId || null, lessonTitle, language, text, now, sourceUrl || null, audioUrl || null);
+    'INSERT INTO lessons (id, user_id, title, language, content, imported_at, source_url, audio_url, translation_pairs, video_id, source_channel_id, caption_track_languages) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+  ).run(
+    id,
+    userId || null,
+    lessonTitle,
+    language,
+    text,
+    now,
+    sourceUrl || null,
+    audioUrl || null,
+    translationPairs || null,
+    videoMeta?.videoId || null,
+    videoMeta?.sourceChannelId || null,
+    videoMeta?.captionTrackLanguages || null
+  );
 
 
 
@@ -361,6 +388,10 @@ export function createLesson(
     language,
     content: text,
     importedAt: now,
+    translationPairs: translationPairs || undefined,
+    videoId: videoMeta?.videoId,
+    sourceChannelId: videoMeta?.sourceChannelId,
+    captionTrackLanguages: videoMeta?.captionTrackLanguages,
   };
 
 }

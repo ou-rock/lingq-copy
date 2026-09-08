@@ -9,8 +9,8 @@ let db: Database.Database | null = null;
 
 const DEFAULT_DB_PATH = path.join(getDataDirectory(), 'lingq.db');
 
-/** Business tables that carry per-user data (v3.0). */
-export const USER_SCOPED_TABLES = [
+/** Legacy business tables whose NULL owner may be claimed by the first admin. */
+export const LEGACY_CLAIMABLE_TABLES = [
   'lessons',
   'words',
   'word_definitions',
@@ -24,6 +24,19 @@ export const USER_SCOPED_TABLES = [
   'writing_records',
   'writing_collection',
   'daily_ai_quota',
+] as const;
+
+/** TTS tables are user-owned but never eligible for legacy ownership claiming. */
+export const TTS_USER_SCOPED_TABLES = [
+  'tts_daily_quota',
+  'tts_cost_reservations',
+  'tts_cache_grants',
+] as const;
+
+/** All tables carrying per-user data, including non-claimable TTS control data. */
+export const USER_SCOPED_TABLES = [
+  ...LEGACY_CLAIMABLE_TABLES,
+  ...TTS_USER_SCOPED_TABLES,
 ] as const;
 
 
@@ -43,18 +56,24 @@ export function getDatabase(dbPath: string = DEFAULT_DB_PATH): Database.Database
   }
 
   const nativeBinding = process.env.BETTER_SQLITE3_NATIVE_BINDING?.trim();
-  db = new Database(dbPath, nativeBinding ? { nativeBinding } : undefined);
+  const database = new Database(dbPath, nativeBinding ? { nativeBinding } : undefined);
 
-  // Enable WAL mode for better concurrent access
-  db.pragma('journal_mode = WAL');
+  try {
+    // Enable WAL mode for better concurrent access
+    database.pragma('journal_mode = WAL');
 
-  // Enable foreign keys
-  db.pragma('foreign_keys = ON');
+    // Enable foreign keys
+    database.pragma('foreign_keys = ON');
 
-  // Run schema migration
-  runMigration(db, dbPath);
-
-  return db;
+    // Run schema migration before publishing the singleton. A failed migration
+    // closes the connection and cannot leave callers with a partially migrated DB.
+    runMigration(database, dbPath);
+    db = database;
+    return database;
+  } catch (error) {
+    database.close();
+    throw error;
+  }
 }
 
 function tableColumns(database: Database.Database, table: string): string[] {
@@ -74,7 +93,7 @@ function tableExists(database: Database.Database, table: string): boolean {
  * has not been claimed by a first admin yet).
  */
 export function hasUnclaimedData(database: Database.Database): boolean {
-  for (const table of USER_SCOPED_TABLES) {
+  for (const table of LEGACY_CLAIMABLE_TABLES) {
     if (!tableExists(database, table)) continue;
     const row = database
       .prepare(`SELECT 1 AS x FROM ${table} WHERE user_id IS NULL LIMIT 1`)
@@ -95,7 +114,7 @@ export function claimLegacyData(
 ): Record<string, number> {
   const counts: Record<string, number> = {};
   const run = database.transaction(() => {
-    for (const table of USER_SCOPED_TABLES) {
+    for (const table of LEGACY_CLAIMABLE_TABLES) {
       const info = database
         .prepare(`UPDATE ${table} SET user_id = ? WHERE user_id IS NULL`)
         .run(userId);
@@ -149,7 +168,8 @@ function backupBeforeMigration(database: Database.Database, dbPath: string): str
 function runMigration(database: Database.Database, dbPath: string): void {
   const schemaPath = path.join(__dirname, 'schema.sql');
   const schema = fs.readFileSync(schemaPath, 'utf-8');
-  database.exec(schema);
+  const applySchema = database.transaction(() => database.exec(schema));
+  applySchema.immediate();
 
   // OAuth accounts do not receive a usable password until an administrator
   // explicitly sets one. Existing password accounts remain enabled.
@@ -187,6 +207,18 @@ function runMigration(database: Database.Database, dbPath: string): void {
   if (!lessonColumns.includes('audio_url')) {
     database.exec('ALTER TABLE lessons ADD COLUMN audio_url TEXT');
   }
+  if (!lessonColumns.includes('translation_pairs')) {
+    database.exec('ALTER TABLE lessons ADD COLUMN translation_pairs TEXT');
+  }
+  if (!lessonColumns.includes('video_id')) {
+    database.exec('ALTER TABLE lessons ADD COLUMN video_id TEXT');
+  }
+  if (!lessonColumns.includes('source_channel_id')) {
+    database.exec('ALTER TABLE lessons ADD COLUMN source_channel_id TEXT');
+  }
+  if (!lessonColumns.includes('caption_track_languages')) {
+    database.exec('ALTER TABLE lessons ADD COLUMN caption_track_languages TEXT');
+  }
 
   if (tableExists(database, 'discovery_inbox')) {
     const inboxColumns = tableColumns(database, 'discovery_inbox');
@@ -205,7 +237,7 @@ function runMigration(database: Database.Database, dbPath: string): void {
   // Legacy databases predate the user_id column. The schema upgrade itself is
   // additive and transactional; ownership of existing rows is assigned later
   // by claimLegacyData() when the first admin is created (see routes/auth.ts).
-  const needsUserMigration = USER_SCOPED_TABLES.some(
+  const needsUserMigration = LEGACY_CLAIMABLE_TABLES.some(
     (table) => !tableColumns(database, table).includes('user_id')
   );
   if (needsUserMigration) {

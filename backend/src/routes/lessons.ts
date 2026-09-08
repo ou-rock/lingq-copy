@@ -164,6 +164,29 @@ router.post('/import-url', async (req: Request, res: Response) => {
 });
 
 /**
+ * POST /api/lessons/import-youtube — Import a lesson from a YouTube video URL
+ * Body: { url: string, language: TargetLanguage, title?: string }
+ *
+ * Fetches the original-language and (best-effort) Chinese caption tracks via
+ * TranscriptAPI, aligns them by cue order, and persists as a normal lesson
+ * with translationPairs = [{ de: original, en: chinese }, ...].
+ */
+router.post('/import-youtube', async (req: Request, res: Response) => {
+  try {
+    const url = readStringField(req.body?.url);
+    if (!url) return res.status(400).json({ error: '请输入 YouTube 视频链接' });
+    const language = validateLanguage(req.body?.language);
+    const title = validateTitle(req.body?.title);
+
+    const { importYouTubeLesson } = await import('../services/youtube-importer-service');
+    const lesson = await importYouTubeLesson(url, language, title, req.user?.id);
+    return res.status(201).json(lesson);
+  } catch (error: any) {
+    return res.status(400).json({ error: error.message || 'YouTube 导入失败' });
+  }
+});
+
+/**
  * POST /api/lessons — Import a lesson
  * Supports file upload (multipart) or text body (JSON).
  * Body fields: format (srt/ass/txt/epub), language, title (optional), text (for paste mode)

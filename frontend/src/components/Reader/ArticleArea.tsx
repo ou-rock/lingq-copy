@@ -52,6 +52,12 @@ interface ArticleAreaProps {
   suggestedNouns?: { text: string; type: string; tokenIndex: number }[];
   onIgnoreAllNouns?: () => void;
   onIgnoreNoun?: (text: string) => void;
+  /** Line-aligned DE/EN reference translations for the 对照译文 panel. */
+  translationPairs?: { de: string; en: string }[];
+  /** Optional: when present, each Chinese (`en`) row in the 对照译文 panel
+   *  shows a 🔊 button that invokes this callback. Used by the YouTube reader
+   *  to read the Chinese track aloud via browser Web Speech. */
+  onChineseLineSpeak?: (text: string) => void;
 }
 
 // Height of a highlight swatch in "block" style, as a multiple of the font size.
@@ -94,6 +100,8 @@ export default function ArticleArea({
   suggestedNouns,
   onIgnoreAllNouns,
   onIgnoreNoun,
+  translationPairs,
+  onChineseLineSpeak,
 }: ArticleAreaProps) {
   const [currentPage, setCurrentPage] = useState(0);
   const [completedPages, setCompletedPages] = useState<Set<number>>(new Set());
@@ -171,6 +179,9 @@ export default function ArticleArea({
   // Sentence translation state
   const [sentenceTranslation, setSentenceTranslation] = useState('');
   const [translating, setTranslating] = useState(false);
+
+  // Bilingual reference panel (对照译文) — collapsed by default.
+  const [translationOpen, setTranslationOpen] = useState(false);
 
   // Group tokens by sentence
   const sentenceGroups = useMemo(() => {
@@ -1109,6 +1120,47 @@ export default function ArticleArea({
                 ))}
               </div>
             </>
+          )}
+        </div>
+      )}
+
+      {/* 对照译文 — line-aligned DE/EN reference translation panel */}
+      {translationPairs && translationPairs.length > 0 && viewMode === 'page' && !minimalist && (
+        <div style={{ ...styles.suggestionsPanel, backgroundColor: dark ? '#1F2329' : '#fafcff', borderBottomColor: chrome.border }}>
+          <button
+            onClick={() => setTranslationOpen((v) => !v)}
+            style={{ display: 'flex', width: '100%', alignItems: 'center', justifyContent: 'space-between', background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: chrome.text }}
+          >
+            <span style={{ ...styles.suggestionsTitle, margin: 0 }}>📖 对照译文（{translationPairs.length} 行）</span>
+            <span style={{ fontSize: '12px', color: chrome.textMuted }}>{translationOpen ? '收起 ▲' : '展开 ▼'}</span>
+          </button>
+          {translationOpen && (
+            <div style={{ ...styles.suggestionsList, maxHeight: '40vh', overflowY: 'auto' }}>
+              {translationPairs.map((p, i) => (
+                <div key={i} style={{ display: 'flex', gap: '12px', padding: '4px 0', alignItems: 'center', borderBottom: i < translationPairs.length - 1 ? `1px solid ${chrome.border}` : 'none' }}>
+                  <span style={{ flex: '1 1 50%', color: chrome.text, fontWeight: 500 }}>{p.de || '　'}</span>
+                  <span style={{ flex: '1 1 50%', color: chrome.textMuted }}>{p.en || '　'}</span>
+                  {onChineseLineSpeak && p.en && (
+                    <button
+                      onClick={() => onChineseLineSpeak(p.en)}
+                      aria-label={`朗读中文译文: ${p.en}`}
+                      title="朗读中文"
+                      style={{
+                        background: 'none',
+                        border: `1px solid ${chrome.border}`,
+                        borderRadius: '6px',
+                        padding: '2px 8px',
+                        cursor: 'pointer',
+                        color: chrome.textMuted,
+                        fontSize: '13px',
+                      }}
+                    >
+                      🔊
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
           )}
         </div>
       )}

@@ -568,5 +568,360 @@
 **User Input**: "Quick Plan，第 4 阶段（任务）。功能名 `cohort-project-structure`。基于当前需求与设计文档生成任务清单，包含任务依赖图。任务必须遵循恰好五个迁移阶段：pnpm 工作区转换、根自动化、质量工具、文档、IDE 任务。每项应明确受影响的配置/文档文件、验证命令和不触碰 `backend/data/` 的安全边界；强调 Electron/better-sqlite3 验证、SQLite 哈希不变性以及失败后的分阶段回滚。不要修改任何应用代码、SQLite 数据或 `.config.kiro`."
 **AI Response**: "Created `.kiro/specs/cohort-project-structure/tasks.md` for Fast Task phase 4. The plan contains exactly five sequential migration phases, explicit affected files, pnpm/Electron/better-sqlite3 and SQLite SHA-256 verification gates, pre-phase rollback manifests, and a contiguous five-wave dependency graph. No application source, SQLite data, or `.config.kiro` was modified."
 **Context**: Fast Task workflow — Phase 4 Task Creation completed; awaiting user review/start-task selection.
+---
+
+## Fast Task Clarify — SiliconFlow AI TTS
+**Timestamp**: 2026-08-17T12:33:46Z
+**User Input**: "Feature name: siliconflow-ai-tts
+
+用户请求：在现有 LingQ 类语言学习项目中增加 SiliconFlow AI TTS 功能，并最终支持推送/部署到云端。用户选择从需求开始，并补充：SiliconFlow 有国际站（.com）和国内站（.cn），其凭证属于国际站，因此必须使用国际站 API/模型/文档语义，不能误用国内站端点。
+
+安全约束：用户曾在聊天中粘贴真实 API Key，该 Key 必须视为已泄露并建议撤销轮换；绝不能将真实值写入任何规格、代码、日志、示例或版本库。仅允许通过后端环境变量/云端 Secret 注入。不得暴露给前端。
+
+现有背景：项目已有 backend/src/services/tts-service.ts，使用 msedge-tts 生成服务端音频与词级时间轴；frontend/src/utils/tts.ts 调用服务端并在失败时回退浏览器 SpeechSynthesis。需要明确 SiliconFlow 是首选/可选 provider、现有 Edge 与浏览器的降级关系、语言/音色/模型、时间轴兼容、缓存、限制和失败行为。云端真实推送当前不是本阶段动作，只在规格中定义部署配置和验收边界。
+
+请执行 clarify 阶段；仅提出真正阻塞规格的少量问题，并保留用户已经确认的“国际站 .com”决定。"
+**AI Response**: "已确认 brownfield TypeScript 项目（React/Vite + Express/SQLite），读取现有服务端 Edge TTS、前端浏览器降级链路、认证路由、反向工程产物与已启用的安全/PBT 约束。国际站 .com、泄露密钥必须撤销轮换、凭证仅后端 Secret 注入及本阶段不真实推送云端均作为固定约束；下一步仅询问会改变规格形态的 provider、时间轴与配置范围决策。"
+**Context**: Fast Task — Clarify；Workspace Analysis 与语言检测完成，等待逐题回答。
+
+---
+-## Fast Task Clarify 恢复 — SiliconFlow AI TTS
+**Timestamp**: 2026-08-17T13:56:04Z
+**User Input**: "恢复未完成的规格工作。Feature name: siliconflow-ai-tts。
+
+用户要在现有 LingQ 类语言学习项目中新增 SiliconFlow AI TTS，并最终支持云端部署；已选择‘从需求开始’。用户明确 SiliconFlow 凭证属于国际站，因此只允许使用国际站（.com）API/模型/端点，不能使用国内站（.cn）。
+
+安全要求：用户曾在聊天中公开粘贴真实 API Key，必须视为泄露并建议撤销轮换。不要在任何文件、日志、示例或输出中保存/复述真实 Key；只定义后端环境变量或云端 Secret，禁止前端暴露。
+
+现有系统已有 backend/src/services/tts-service.ts（msedge-tts 服务端音频和词级时间轴），frontend/src/utils/tts.ts（服务端失败时回退浏览器 SpeechSynthesis）。新规格需明确 SiliconFlow provider 的位置、Edge/浏览器降级链、语言与音色、模型、时间轴兼容、缓存、请求限制、费用保护、错误处理和云端配置。真实云端推送不在本规格生成阶段执行。
+
+请执行 clarify 阶段，检查已有项目/规格上下文，仅提出真正阻塞的少量问题；保留已确认的国际站决定。"
+**AI Response**: "已恢复上次 Clarify 断点并完成工作区分析：主语言为 TypeScript；确认现有 Edge 词级时间轴与浏览器降级链；核对 SiliconFlow 国际站 TTS 返回二进制音频但未提供词级时间轴，且两个候选模型的语言覆盖不同。固定约束包括仅使用 .com、泄露 Key 必须撤销轮换、Secret 仅后端注入、本阶段不执行云端部署。现在逐题收集只会改变规格与任务拆分的决策。"
+**Context**: Fast Task — Clarify；即将询问 provider 默认策略。
+
+---
+## Fast Task Clarify — Provider 顺序已确认
+**Timestamp**: 2026-08-17T14:06:34Z
+**User Input**: "SiliconFlow 优先（推荐）"
+**AI Response**: "记录默认链路决策：配置有效国际站 Secret 时，普通服务端朗读以 SiliconFlow 为首选，失败或费用保护触发时降级 Edge，服务端均不可用时再由前端降级到浏览器 SpeechSynthesis。下一题确认无词级时间轴时的跟读策略。"
+**Context**: Fast Task — Clarify；Question 1 已回答。
+
+---
+## Fast Task Clarify — 跟读时间轴策略已确认
+**Timestamp**: 2026-08-17T14:07:28Z
+**User Input**: "SiliconFlow 音频 + 估算时间轴"
+**AI Response**: "记录跟读决策：逐词高亮也使用 SiliconFlow 音频，并由应用根据 token/字符和音频时长生成近似时间轴；规格需定义可接受同步偏差、标点/多字节文本处理和估算失败时的 Edge 降级。下一题确认五语模型路由及音色选择范围。"
+**Context**: Fast Task — Clarify；Question 2 已回答。
+
+---
+## Fast Task Clarify — 五语模型与音色范围已确认
+**Timestamp**: 2026-08-17T14:08:18Z
+**User Input**: "五语自动路由 + 固定音色（推荐）"
+**AI Response**: "记录首版范围：覆盖日语、粤语、德语、意大利语、韩语；后端依据国际站官方语言能力自动路由模型并使用固定预设音色；不增加音色设置 UI，不做声音克隆。最后确认费用保护强度。"
+**Context**: Fast Task — Clarify；Question 3 已回答。
+
+---
+## Fast Task Clarify — 费用保护与阶段完成
+**Timestamp**: 2026-08-17T14:10:31Z
+**User Input**: "硬性费用保护 + 自动降级（推荐）"
+**AI Response**: "记录费用决策：保留单请求字符上限，并增加每用户短时限流、可配置每日 SiliconFlow 请求/字符配额和并发上限；缓存命中不消耗应用配额，触发保护时自动降级 Edge。Clarify 阶段完成：已回答全部 4 题；主语言为 TypeScript；不创建 requirements.md、design.md、tasks.md 或 .config.kiro，由编排器单独启动后续静默阶段。再次提醒：此前公开的 API Key 必须立即在 SiliconFlow 国际站撤销并轮换，新 Key 只能通过后端环境变量或云端 Secret 注入。"
+**Context**: Fast Task — Clarify COMPLETE；等待编排器进入 Requirements 阶段。
+
+---
+
+## Fast Task Requirements — SiliconFlow AI TTS
+**Timestamp**: 2026-08-17T14:14:17Z
+**User Input**: "Feature name: siliconflow-ai-tts。Clarify 已完成，请静默生成 requirements。
+
+已确认决策：
+1. 仅接入 SiliconFlow 国际站（.com），禁止使用国内站 .cn 端点或模型标识。
+2. 配置有效后端 Secret 时，默认 provider 链为 SiliconFlow → 现有 Edge TTS → 前端 SpeechSynthesis；无 Secret 时跳过 SiliconFlow。
+3. 普通朗读和跟读均优先使用 SiliconFlow 音频。国际站 API 不提供词级时间轴，因此应用根据 token/字符和音频总时长生成估算时间轴；需定义同步精度、标点/CJK 处理、估算不可用时降级 Edge 的验收标准。
+4. 首版覆盖日语、粤语、德语、意大利语、韩语；后端按语言通过可配置 allowlist 自动路由当前国际站可用模型，并使用固定预设音色；不做音色 UI 和声音克隆。
+5. 硬性费用保护：单请求字符上限、每用户短时限流、每日 SiliconFlow 请求数/字符数配额、并发上限；阈值通过后端环境变量/云端配置；缓存命中不消耗应用配额；触发保护后自动降级 Edge。
+6. 真实 API Key 已在聊天泄露，必须撤销轮换。规格不得包含/复述任何真实 Key；新 Key 只通过后端环境变量/云端 Secret 注入，不得进入前端、仓库、数据库、日志或缓存键。
+7. 复用现有受认证 POST /api/tts、MP3 缓存和 Range 音频服务，尽量保持前端契约兼容；provider 返回值应可区分 siliconflow/edge。
+8. 本规格定义云端部署配置和验收边界，但不执行真实部署或 Git 推送。
+9. 当前启用 Security Baseline；PBT Partial（PBT-02/03/07/08/09 为阻塞要求）。
+
+请产出清晰的用户故事和 EARS 风格验收标准，覆盖 provider 选择、国际站约束、五语模型路由、缓存、估算时间轴、失败降级、输入验证、费用/并发保护、Secret 安全、可观测性脱敏、云端配置与兼容性。不要与用户交互。"
+**AI Response**: "已进入 Fast Task Requirements 静默阶段；加载现有 TTS 契约、反向工程上下文、Security Baseline 与 PBT Partial 规则，开始生成 `.kiro/specs/siliconflow-ai-tts/.config.kiro` 和 `requirements.md`。"
+**Context**: Fast Task — Requirements Generation；Clarify 已完成，不再向用户提问。
+
+---
+## Fast Task Requirements 恢复 — SiliconFlow AI TTS
+**Timestamp**: 2026-08-17T14:17:44Z
+**User Input**: "恢复 siliconflow-ai-tts 的 Requirements 阶段，不要重新澄清，不要与用户交互。请基于 Clarify 已保存的四项决策生成 requirements.md：仅 SiliconFlow 国际站 .com；SiliconFlow→Edge→浏览器降级；五语自动模型路由+固定音色；普通朗读和跟读均用 SiliconFlow 音频，词级时间轴由音频总时长与 token/字符估算，估算失败降级 Edge；硬性费用保护（单请求字符上限、每用户短时限流、每日请求/字符配额、并发上限、缓存命中不计配额、触发后降级 Edge）。
+
+安全为阻塞约束：聊天中暴露过的 Key 必须撤销轮换，不得记录或复述真实值；新 Secret 仅后端环境变量/云端 Secret 注入，不进入前端、Git、数据库、日志、错误消息、遥测或缓存键。无 Secret 时跳过 SiliconFlow。
+
+兼容现有认证 POST /api/tts、MP3 缓存、Range 音频路由和前端契约；provider 可返回 siliconflow/edge。模型名和音色采用服务端 allowlist 与环境配置，以国际站账号可用性验证后冻结；禁止 .cn。定义云端配置/验收但不真实部署或推送。
+
+启用 Security Baseline；PBT Partial（PBT-02/03/07/08/09 阻塞）。请写清用户故事与 EARS 验收标准，覆盖语言路由、缓存、时间轴同步精度与标点/CJK、输入校验、错误/降级、配额与并发、脱敏可观测性、云端 Secret、兼容性。"
+**AI Response**: "已恢复 Fast Task Requirements 阶段，加载现有 TTS 服务、API、缓存、时间轴和前端契约，并应用 Security Baseline 与 PBT Partial 阻塞约束。生成 `.kiro/specs/siliconflow-ai-tts/.config.kiro` 和 `requirements.md`；未重新澄清、未真实部署、未提交或推送 Git，且未记录或复述任何真实 Secret。"
+**Context**: Fast Task — Requirements Generation COMPLETE；仅生成 Requirements 阶段规格工件，等待编排器单独启动 Design 阶段。
+
+---
+## Fast Task Design — SiliconFlow AI TTS
+**Timestamp**: 2026-08-18T08:27:18Z
+**User Input**: "Spec: siliconflow-ai-tts。请读取现有 requirements.md 与项目代码，直接完成 design.md；不要提问。
+
+核心设计：仅 SiliconFlow 国际站 .com；SiliconFlow→Edge→Browser；五语固定音色/allowlist；兼容现有 POST /api/tts；用 MP3 时长+Unicode grapheme/token 估算时间轴，验证失败转 Edge；缓存原子且 provider-aware；缓存命中不计费；短窗口+SQLite 每日请求/字符配额+全局并发；Secret 仅后端/云 Secret；脱敏日志和 kill switch；测试含 fast-check PBT 与五语音质/同步验收；只定义云配置，不部署、不提交、不推送。不得写入真实 Key。"
+**AI Response**: "读取并交叉核对现有 requirements.md、Edge TTS 路由/服务、前端 SpeechSynthesis 降级、认证中间件、SQLite 迁移、既有限流及 TypeScript/Vitest/fast-check 配置；完成 `.kiro/specs/siliconflow-ai-tts/design.md`。设计覆盖国际站精确 allowlist、SiliconFlow→Edge→Browser、五语冻结路由、Unicode 时间轴、provider-aware 原子缓存与授权、SQLite 原子费用保护、Secret 隔离、脱敏观测、kill switch、云配置边界、五语人工验收及 22 项正确性属性。完成 146 条验收标准测试分类与属性去重，并验证 22/22 属性均有 universal quantification 和需求追溯、Markdown fence 成对、配置正确且无 key-like literal。未改动应用代码，未部署、未提交、未推送。"
+**Context**: Fast Task — Design Generation COMPLETE；按阶段边界停止，未生成 tasks.md。
+
+---
+## Fast Task — Task Creation
+**Timestamp**: 2026-08-18T08:29:11Z
+**User Input**: "Feature name: siliconflow-ai-tts。Requirements 与 Design 均已完成。请读取 `.kiro/specs/siliconflow-ai-tts/requirements.md` 和 `design.md`，生成 tasks.md；不要与用户交互，不实现代码。
+
+任务需为适合 spec-task-execution 的叶子任务，按依赖顺序，包含明确文件范围、需求追溯和验证步骤。建议分解：
+1) 配置/冻结五语路由/共享类型；
+2) 国际站受限 transport 与 SiliconFlow provider；
+3) MP3 inspector 和 Unicode 时间轴估算；
+4) provider abstraction/Edge 抽取/链路编排；
+5) provider-aware 原子缓存、metadata、用户 grant、Range；
+6) SQLite 费用保护 migration、短窗口/每日配额/全局并发；
+7) 路由严格校验、错误/脱敏 observability；
+8) 前端状态感知的 Browser 降级与跟读行为；
+9) 单元/集成/PBT 和五语验收工具；
+10) 非 Secret 配置示例、部署验收文档、Secret 扫描/构建回归。
+
+将真实 SiliconFlow 在线音质验证设置为需要用户提供“已轮换的新 Secret”后才可执行的明确验收任务；绝不复述或使用聊天中暴露的旧 Key。不得包含真实 Key，不得部署、提交或推送。"
+**AI Response**: "读取既有 requirements.md、design.md、Fast Task 约束及已启用的 Security Baseline/Partial PBT 规则；仅生成 tasks.md，不实现代码、不使用 Secret、不部署、不提交、不推送。"
+**Context**: Fast Task Phase 4 — Task Creation；TypeScript 已由设计确定；Security Baseline 全部启用，PBT-02/03/07/08/09 阻塞。
+
+---
+## Fast Task — Task Creation Completed
+**Timestamp**: 2026-08-18T08:35:31Z
+**User Input**: "No additional user input; continuation of the siliconflow-ai-tts task-creation request logged above."
+**AI Response**: "Created `.kiro/specs/siliconflow-ai-tts/tasks.md` with 57 leaf tasks in 14 validated dependency waves, explicit file scopes, requirement traceability, verification steps, 22 separate property-test tasks, offline five-language tooling, and a Secret-gated live acceptance task. No implementation, real Secret use, deployment, commit, or push was performed."
+**Context**: Fast Task Phase 4 complete. Security Baseline and Partial PBT task-plan compliance checked; no blocking planning gap found.
+
+---
+## Code Generation - SiliconFlow AI TTS Task 6.1
+**Timestamp**: 2026-08-19T03:37:01Z
+**User Input**: "执行规格 `/home/abc/lingq-copy/.kiro/specs/siliconflow-ai-tts` 的任务：`6.1 添加 TTS quota reservation 与 cache grant migration`。
+
+任务内容：修改 `backend/src/db/schema.sql`、`backend/src/db/database.ts`、`backend/src/db/database.test.ts`，加性创建 `tts_daily_quota`、`tts_cost_reservations`、`tts_cache_grants` 及设计定义的 CHECK/FK/PK/index。迁移必须事务安全、幂等、`IF NOT EXISTS`，不得重建或损坏现有业务表；加入适用的 ownership/migration/integrity 检查，但 quota/grant 不得被首位管理员 legacy ownership 认领。使用临时数据库验证空库和已有库重复迁移、记录保留、FK/index，并运行相关测试/构建。不要提交或推送 Git，不要接触真实数据库或 Secret。完成后报告改动、验证和任何问题。"
+**AI Response**: "Resumed the approved fast-task specification at construction task 6.1; loaded requirements, design, task plan, database implementation/tests, enabled Security Baseline, and Partial PBT rules. No clarification is required because the requested migration contract is explicit."
+**Context**: Approved scoped code generation for additive SQLite TTS migration; real database and Secret access prohibited.
+
+---
+
+## Code Generation Resume — SiliconFlow AI TTS Tasks 1.1 and 6.1
+**Timestamp**: 2026-08-19T04:08:31Z
+**User Input**: "用户明确要求从中断处继续。请在 `/home/abc/lingq-copy` 核查规格 `/home/abc/lingq-copy/.kiro/specs/siliconflow-ai-tts` 的两个中断任务是否已留下部分修改，然后完成它们：
+
+A. `1.1 定义 TTS 共享类型、受限错误和 Provider 接口`：创建/完善 `backend/src/services/tts/tts-types.ts` 与 `backend/src/services/tts/providers/tts-provider.ts`，定义设计要求的五语兼容共享类型、provider/result/timing/config/availability/lease/bounded reason/interface，禁止错误携带 Secret、上游 body 或原始文本，并保持后续 façade 兼容。
+
+B. `6.1 添加 TTS quota reservation 与 cache grant migration`：加性、幂等、事务安全地修改 `backend/src/db/schema.sql`、`backend/src/db/database.ts`、`backend/src/db/database.test.ts`，创建 `tts_daily_quota`、`tts_cost_reservations`、`tts_cache_grants` 和必要索引，保持现有数据与 ownership 语义。
+
+先检查现有 diff并保留正确的部分，不重复/覆盖其他人的改动。运行相关数据库测试以及 `npm run build --workspace=backend`。不得使用真实数据库、真实 Secret，不提交、不推送。若其中任一任务无法安全完成，停止并分别报告；否则分别报告 A/B 完成情况与验证结果。"
+**AI Response**: "已恢复两个中断任务，读取规格、现有 diff、共享 TTS façade、数据库迁移与测试以及已启用的安全/PBT 规则；保留正确的部分实现，并继续执行定向验证。"
+**Context**: Construction — Fast Task execution resume for tasks 1.1 and 6.1; temporary databases only, no Secret/network/deployment/commit/push.
+
+---
+
+## Code Generation Complete — SiliconFlow AI TTS Tasks 1.1 and 6.1
+**Timestamp**: 2026-08-19T04:13:00Z
+**User Input**: "No additional user input; completion of the resumed tasks logged above."
+**AI Response**: "Task 1.1 completed with exact five-language shared contracts, bounded non-sensitive errors, runtime/config/availability/lease types, façade-compatible exports, and an injectable provider adapter/registry. Task 6.1 completed with additive `IF NOT EXISTS` TTS quota/reservation/grant schema, required checks/keys/indexes, transactional schema application, non-claimable TTS ownership classification, and temporary-database migration coverage. Validation passed: `src/db/database.test.ts` 14/14 and `npm run build --workspace=backend`. No real database, Secret, provider network call, deployment, commit, or push was performed. Task-scoped Security Baseline controls are compliant and no dependency or lockfile was changed; dependency restoration surfaced 13 pre-existing audit findings (4 moderate, 8 high, 1 critical), which remain a separate release-level SECURITY-10 blocker. Partial PBT rules are N/A for these type/schema leaves and remain assigned to later named property tasks."
+**Context**: Construction — tasks 1.1 and 6.1 implementation and validation complete; spec task status intentionally unchanged for the orchestrator.
+
+---
+## Spec Task Status Update — SiliconFlow AI TTS
+**Timestamp**: 2026-08-19T04:14:15Z
+**User Input**: "Mark tasks 1.1 and 6.1 as completed in tasks.md"
+**AI Response**: "Reviewed the feature specification and prior completion evidence, then marked only tasks 1.1 and 6.1 complete in `.kiro/specs/siliconflow-ai-tts/tasks.md`. No implementation code, parent task status, tests, deployment, Git commit, or Git push was changed or executed."
+**Context**: Construction — task status synchronization after both leaf tasks were implemented and validated. Security Baseline and Partial PBT are N/A for this checkbox-only documentation update; no blocking finding was introduced.
+
+---
+## Code Generation — SiliconFlow AI TTS Task 8.1
+**Timestamp**: 2026-08-19T04:38:11Z
+**User Input**: "执行任务 `8.1 收紧前端 TTS API 类型和状态边界`，规格目录 `/home/abc/lingq-copy/.kiro/specs/siliconflow-ai-tts`。修改 `frontend/src/api/client.ts`：TTS 成功响应的 provider 必填且仅 `'siliconflow' | 'edge'`，移除遗留 `volc`；保留/明确 ApiError.status 作为后续 fallback classifier 的 HTTP 边界。不得增加 model/voice/cloning 参数、UI、Secret 或 provider 内部错误。运行前端构建和必要的类型/针对性测试。保留其他代理改动，不修改 tasks.md，不提交、不推送。完成后报告。"
+**AI Response**: "恢复已批准的 Fast Task 规格并执行任务 8.1；已读取 requirements.md、design.md、tasks.md、.config.kiro、现有 client.ts、工作区状态及启用的 Security/PBT 规则。仅收紧前端类型契约，保留其他代理改动，不修改 tasks.md，不提交、不推送。"
+**Context**: Construction — scoped frontend TTS API type boundary implementation.
+
+---
+## Code Generation — SiliconFlow AI TTS Task 6.2
+**Timestamp**: 2026-08-19T04:37:33Z
+**User Input**: "执行任务 `6.2 实现原子 reserve/markStarted/release Cost Guard`，规格目录 `/home/abc/lingq-copy/.kiro/specs/siliconflow-ai-tts`。创建 `backend/src/services/tts/tts-cost-guard.ts`，基于 better-sqlite3 immediate transaction 原子实现 stale expiry、每用户短窗口、UTC 每日请求/字符预算、全局 active lease、reservation insert；markStarted 仅 reserved→started 并 exactly-once 记账，release 幂等；started 失败不退款、pre-start 不收费、重启恢复状态。注入 clock/ID，按 Unicode code point 计费、用户隔离，DB 不确定性 fail-closed。使用临时 SQLite 做针对性验证并运行后端构建。保留其他代理改动，不修改 tasks.md，不接触真实数据库/Secret，不提交不推送。完成后报告。"
+**AI Response**: "恢复已批准的 feature 规格任务 6.2；读取 requirements.md、design.md、tasks.md、.config.kiro、数据库迁移与共享 TTS 类型，并确认仅创建 Cost Guard 源文件，使用临时 SQLite 验证和后端构建，不修改任务状态、不接触真实数据或 Secret。"
+**Context**: Construction — scoped spec task execution for atomic SQLite Cost Guard; preserve unrelated working-tree changes.
+
+---
+## Code Generation — SiliconFlow AI TTS Task 3.1
+**Timestamp**: 2026-08-19T04:38:45Z
+**User Input**: "执行任务 `3.1 实现有界 MP3 帧检查和时长测量`，规格目录 `/home/abc/lingq-copy/.kiro/specs/siliconflow-ai-tts`。创建 `backend/src/services/tts/mp3-inspector.ts` 与非敏感测试生成 fixtures（如确需）。支持有界 ID3v2、MPEG-1/2/2.5 Layer III 帧、ID3v1 尾，按 samples/sample-rate 计算有限正时长；拒绝少于两帧、截断、不连续、非 Layer III、越界/无效时长。只使用生成/可审计 fixture，不使用在线响应或用户数据。运行后端构建及针对性验证。保留其他代理改动，不修改 tasks.md，不新增不必要依赖，不提交、不推送、不联网、不使用 Secret。完成后报告。"
+**AI Response**: "恢复已批准的 fast-task 规格并限定到任务 3.1；读取 requirements.md、design.md、tasks.md、.config.kiro、现有 TTS 代码、工作树及已启用的 Security Baseline/PBT Partial 规则。将使用纯 Buffer 解析和内存生成的非敏感短帧完成实现与离线验证。"
+**Context**: Construction — scoped task 3.1 implementation; no network, Secret, dependency, deployment, commit, push, or tasks.md status change.
+
+---
+## Code Generation — SiliconFlow AI TTS Task 1.2
+**Timestamp**: 2026-08-19T04:38:30Z
+**User Input**: "执行任务 `1.2 实现冻结五语 manifest 校验与 Model Router`，规格目录 `/home/abc/lingq-copy/.kiro/specs/siliconflow-ai-tts`。创建 `backend/src/services/tts/model-router.ts` 和 `backend/config/tts-routing/schema.json`。严格校验 schema、digest、国际站 scope、固定 host/path、恰好五语、模型/音色 allowlist、唯一映射和 evidence ID；全局错误全局禁用，语言映射错误仅禁用该语言。不得臆造或激活未在线验收模型/音色，不接受 API/前端/env model/voice override。增加必要的本任务内验证 fixture/测试并运行后端构建/针对性验证。保留其他代理改动，不修改 tasks.md，不提交、不推送、不联网、不使用真实 Secret。完成后报告结果。"
+**AI Response**: "已恢复已批准的 siliconflow-ai-tts 规格执行上下文，读取 requirements.md、design.md、tasks.md、.config.kiro、共享 TTS 类型、后端构建配置、现有 diff，以及启用的 Security Baseline/Partial PBT 规则。确认当前没有已在线验收的生产模型或音色，因此本任务只创建严格 schema、loader/router 与非生产合成 fixture，不创建或激活生产 routing manifest。"
+**Context**: Construction — Fast Task task 1.2; explicit implementation authorization, no network/Secret/deployment/commit/push, and tasks.md remains orchestrator-owned.
+
+---
+## Code Generation Complete — SiliconFlow AI TTS Task 8.1
+**Timestamp**: 2026-08-19T04:39:44Z
+**User Input**: "No additional user input; completion of task 8.1 logged above."
+**AI Response**: "Task 8.1 completed in `frontend/src/api/client.ts`: successful TTS responses now require `provider: 'siliconflow' | 'edge'`; legacy `volc` and optional provider typing were removed; `ApiError.status` remains required and is documented as the trusted HTTP boundary for later fallback classification. No model/voice/cloning request parameters, UI, Secret, or provider-internal errors were added. Validation passed via `npm run build --workspace=frontend` (`tsc -b` plus Vite production build). Existing staged changes were preserved, build-generated unstaged tsbuildinfo output was restored to the staged version, tasks.md was not modified, and no commit or push was performed."
+**Context**: Construction — task 8.1 implementation and validation complete; task status remains orchestrator-owned.
+
+---
+## Code Generation Complete — SiliconFlow AI TTS Task 3.1
+**Timestamp**: 2026-08-19T04:45:00Z
+**User Input**: "No additional user input; completion of task 3.1 logged above."
+**AI Response**: "Implemented a bounded, dependency-free MP3 inspector with validated ID3v2 prefix handling, MPEG-1/2/2.5 Layer III CBR/VBR frame walking, optional ID3v1 tail handling, samples-per-frame duration measurement, bounded error codes, and explicit byte/tag/frame/duration limits. Added 8 offline tests using generated auditable bytes only. Targeted Vitest passed 8/8 and the backend production build passed. No online response, user data, Secret, dependency, tasks.md change, deployment, commit, or push was used."
+**Context**: Construction — task 3.1 implementation and validation complete; status transition remains with the orchestrator.
+
+---
+## Code Generation Complete — SiliconFlow AI TTS Task 1.2
+**Timestamp**: 2026-08-19T04:46:49Z
+**User Input**: "No additional user input; completion of task 1.2 logged above."
+**AI Response**: "Created a strict frozen-routing JSON schema, bounded fail-closed manifest loader, canonical SHA-256 validation, duplicate-key detection, global/per-language failure isolation, and a language-only Model Router. Added one explicitly synthetic non-production five-language fixture and 15 targeted unit tests covering exact five-language routing, schema constraints, missing/duplicate mappings, international scope, fixed host/path, `.cn`, allowlists, evidence IDs, digest, environment overrides, and file errors. Validation passed: 15/15 targeted tests and `npm run build --workspace=backend`. The production routing directory contains only `schema.json`; no model/voice manifest, network call, Secret, dependency, deployment, commit, push, or tasks.md edit was performed."
+**Context**: Construction — task 1.2 implementation complete; status transition remains orchestrator-owned. Security Baseline applicable controls are compliant; named routing PBT remains assigned to task 9.4 and was not run in this non-PBT leaf.
+
+---
+
+## Code Generation Resume — SiliconFlow AI TTS Task 6.2
+**Timestamp**: 2026-08-20T05:17:13Z
+**User Input**: "工作区 `/home/abc/lingq-copy`。完成现有规格任务 `6.2 实现原子 reserve/markStarted/release Cost Guard`，规格目录 `.kiro/specs/siliconflow-ai-tts`。先保留已有部分改动。\n\n实现 `backend/src/services/tts/tts-cost-guard.ts`：better-sqlite3 immediate transaction；原子检查短窗口、UTC 每日请求/字符、全局并发；reserve、exactly-once markStarted 记账、幂等 release、stale expiry、重启恢复、Unicode code-point 计费、用户隔离、DB 错误 fail-closed。仅使用临时 DB 验证边界/午夜/重启/重复终止/竞争，并运行后端构建。不得使用真实 Secret/数据库，不联网，不改 tasks.md，不提交推送。完成后报告结果。"
+**AI Response**: "恢复已开始的任务 6.2，保留现有部分实现；读取规格、迁移、共享类型和启用的 Security/PBT 规则，按临时 SQLite 验证与后端构建范围继续。"
+**Context**: Construction — scoped Cost Guard task resume; no real data, Secret, network, task-status edit, commit, or push.
+
+---
+
+## Code Generation Complete — SiliconFlow AI TTS Task 6.2
+**Timestamp**: 2026-08-20T05:24:56Z
+**User Input**: "No additional user input; completion of the resumed task 6.2 logged above."
+**AI Response**: "Completed the SQLite Cost Guard with immediate transactions, atomic short-window/daily/global checks, reserved-to-started exactly-once charging, idempotent release, stale lease expiry, UTC-day reset, restart recovery, Unicode code-point billing, per-user isolation, and fail-closed persistence handling. Backend build passed. A disposable SQLite harness passed boundary, midnight, close/reopen, duplicate terminal, stale, user-isolation, closed-database, and two-worker competing-reservation checks; all temporary databases and the harness were deleted. No real data, Secret, network, dependency, tasks.md edit, deployment, commit, or push was used."
+**Context**: Construction — task 6.2 implementation and scoped validation complete; task status remains orchestrator-owned.
+
+---
+
+## Code Generation — SiliconFlow AI TTS Task 3.2
+**Timestamp**: 2026-08-20T05:28:26Z
+**User Input**: "工作区 `/home/abc/lingq-copy`。执行规格 `/home/abc/lingq-copy/.kiro/specs/siliconflow-ai-tts/tasks.md` 的叶子任务 `3.2 实现五语 grapheme-aware Speakable Unit 与 Timeline Estimator`（无子任务）。阅读同目录 requirements.md、design.md、tasks.md 获取全部验收标准，并遵循现有 AI-DLC 状态与已启用扩展。实现日语、粤语、德语、意大利语、韩语的 grapheme-aware speakable units 与基于 MP3 时长的 timeline estimator，严格按设计失败语义处理；补测试并运行相关测试和后端构建。保留其他代理改动，不修改 tasks.md，不联网、不使用或输出 Secret/真实数据库，不部署、不提交、不推送。兼容并行改动。完成后报告文件、行为、验证及遗留问题。"
+**AI Response**: "恢复已批准的 Fast Task 规格并执行叶子任务 3.2；读取 requirements.md、design.md、tasks.md、.config.kiro、AI-DLC 状态与已启用扩展。仅实现 grapheme-aware speakable units、timeline estimator 和本任务测试，保留并行改动，不修改 tasks.md，不联网、不接触 Secret/真实数据库，不部署、不提交、不推送。"
+**Context**: Construction — scoped timeline estimator implementation and offline validation.
+
+---
+## Code Generation — SiliconFlow AI TTS Task 5.1
+**Timestamp**: 2026-08-20T05:28:16Z
+**User Input**: "工作区 `/home/abc/lingq-copy`。执行规格 `/home/abc/lingq-copy/.kiro/specs/siliconflow-ai-tts/tasks.md` 的叶子任务 `5.1 实现不透明 cache identity 和 metadata v2 严格解析`（无子任务）。阅读同目录 requirements.md、design.md、tasks.md 获取全部验收标准，并遵循现有 AI-DLC 状态与已启用扩展。实现不可反推出文本/Secret 的 cache identity，以及 metadata v2 的严格、fail-closed 解析；补测试并运行相关测试和后端构建。保留其他代理改动，不修改 tasks.md，不联网、不使用或输出 Secret/真实数据库，不部署、不提交、不推送。兼容并行改动。完成后报告文件、行为、验证及遗留问题。"
+**AI Response**: "Loaded the approved feature specification, existing AI-DLC state, enabled Security Baseline and Partial PBT rules, current TTS contracts, working tree, and test conventions. Began the explicitly requested leaf-task implementation without modifying tasks.md or unrelated work."
+**Context**: Construction — Code Generation continuation for approved fast-task leaf 5.1; direct execution request serves as authorization for the scoped implementation plan.
+
+---
+## Code Generation — SiliconFlow AI TTS Task 2.1
+**Timestamp**: 2026-08-20T05:27:48Z
+**User Input**: "工作区 `/home/abc/lingq-copy`。执行规格 `/home/abc/lingq-copy/.kiro/specs/siliconflow-ai-tts/tasks.md` 的叶子任务 `2.1 实现固定国际站 HTTPS transport`（无子任务）。阅读同目录 requirements.md、design.md、tasks.md 获取全部验收标准，并遵循现有 AI-DLC 状态与已启用扩展。端点必须固定为 SiliconFlow 国际站 `.com`，严格 HTTPS/host/path，拒绝 `.cn`、重定向以及客户端 URL/model/voice override；实现本任务代码、测试和相关验证。保留其他代理改动，不修改 tasks.md，不联网、不调用真实服务、不使用或输出 Secret/真实数据库，不部署、不提交、不推送。若有并行改动，兼容而非回退。完成后报告文件、行为、验证及遗留问题。"
+**AI Response**: "恢复已批准的 fast-task 规格并限定到叶子任务 2.1；读取 feature 配置、requirements.md、design.md、tasks.md、AI-DLC 状态、共享 TTS 类型/路由代码、现有工作树以及启用的 Security Baseline 与 Partial PBT 规则。将仅创建固定国际站 transport、离线 fake-adapter 测试和任务执行计划，不修改 tasks.md，不联网或使用 Secret。"
+**Context**: Construction — scoped task 2.1 implementation; preserve concurrent changes and prohibit real network, Secret, database, deployment, commit, and push.
+
+---
+## Code Generation — SiliconFlow AI TTS Task 7.1
+**Timestamp**: 2026-08-20T05:28:56Z
+**User Input**: "工作区 `/home/abc/lingq-copy`。执行规格 `/home/abc/lingq-copy/.kiro/specs/siliconflow-ai-tts/tasks.md` 的叶子任务 `7.1 实现固定 shape 的 TTS observability`（无子任务）。阅读同目录 requirements.md、design.md、tasks.md 获取全部验收标准，并遵循现有 AI-DLC 状态与已启用扩展。实现固定 shape、低基数、不得记录文本/Secret/敏感标识的 TTS observability；补测试并运行相关测试和后端构建。保留其他代理改动，不修改 tasks.md，不联网、不使用或输出 Secret/真实数据库，不部署、不提交、不推送。兼容并行改动。完成后报告文件、行为、验证及遗留问题。"
+**AI Response**: "恢复已批准的 Fast Task 规格并限定到叶子任务 7.1；读取 requirements.md、design.md、tasks.md、.config.kiro、AI-DLC 状态、启用的 Security Baseline/PBT Partial 规则、现有 TTS 合同和并行工作树。仅新增 observability 模块、对应示例单元测试及本任务 AI-DLC 记录，不修改 tasks.md，不联网或接触 Secret/真实数据库。"
+**Context**: Construction — scoped task 7.1 implementation; explicit execution authorization serves as plan approval.
+
+---
+## SiliconFlow AI TTS Task 1.3 - Code Generation Execution
+**Timestamp**: 2026-08-20T05:30:46Z
+**User Input**: "工作区 `/home/abc/lingq-copy`。执行规格 `/home/abc/lingq-copy/.kiro/specs/siliconflow-ai-tts/tasks.md` 的叶子任务 `1.3 实现后端专用、fail-closed 的 TTS 运行时配置`（无子任务）。阅读同目录 requirements.md、design.md、tasks.md 获取全部验收标准，并遵循现有 AI-DLC 状态与已启用扩展。保留其他代理改动，只修改本任务必要文件；实现代码与测试并运行最相关测试、类型/构建检查。不得修改 tasks.md 状态，不得联网或使用/输出 Secret、真实数据库，不得部署、提交或推送。若发现并行冲突，兼容现有改动而非回退。完成后报告文件、行为、验证及遗留问题。"
+**AI Response**: "Resumed the approved feature specification at leaf task 1.3, loaded requirements/design/tasks, common AI-DLC rules, reverse-engineering artifacts, and enabled Security Baseline/Partial PBT rules. The orchestrator task assignment is treated as approval to execute the scoped code-generation plan; no task status, deployment, cloud, Git commit, Git push, network call, real Secret, or real database operation will be performed."
+**Context**: Construction / Code Generation for the already-approved `siliconflow-ai-tts` feature; task 1.3 only.
+
+---
+## Code Generation Complete — SiliconFlow AI TTS Task 7.1
+**Timestamp**: 2026-08-20T05:37:00Z
+**User Input**: "No additional user input; completion of task 7.1 logged from the scoped execution request above."
+**AI Response**: "Implemented a dependency-injected TTS observability module with an exact JSON completion-event shape, validated/generated bounded correlation IDs, allowlisted outcome/provider/fallback dimensions, bounded latency/code-point/status values, aggregate request/cache/provider/quota/concurrency/character metrics, and synchronous/asynchronous sink failure isolation. Added six example-based unit tests covering fixed shape, canary redaction, invalid dimension bounding, low-cardinality Cost Guard metrics, raw-content-insensitive labels, and sink failures. Targeted tests passed 6/6. The backend build was attempted twice but remains blocked solely by a parallel task error in `backend/src/services/tts/providers/siliconflow-http.ts:97` where resolver `family: number` is not assignable to `4 | 6`; task 7.1 files produced no reported build error. No Secret, real database, network, dependency, deployment, tasks.md edit, commit, or push was used."
+**Context**: Construction — task 7.1 implementation and targeted verification complete; full backend build has an external parallel-change blocker. Security Baseline task-applicable controls are compliant. Partial PBT implementation is intentionally deferred to named Property 21 task 9.22 and was not run in this non-PBT leaf.
+
+---
+
+## Code Generation Complete — SiliconFlow AI TTS Task 3.2
+**Timestamp**: 2026-08-20T05:37:18Z
+**User Input**: "No additional user input; completion of task 3.2 logged above."
+**AI Response**: "Implemented five-language source-aligned speakable-unit extraction using existing tokenizers with Intl.Segmenter grapheme gap filling, Unicode whitespace omission, zero-duration punctuation alignment, cumulative weighted MP3-duration boundaries, 95% coverage/final-end/invariant validation, and bounded invalid_duration/invalid_timeline outcomes. Added 19 offline unit tests covering Japanese, Cantonese, German, Italian, Korean, combining marks, surrogate pairs, repeated words, tokenizer gaps/failure, punctuation, invalid durations and timeline bounds. Targeted Vitest passed 19/19. The first backend build was temporarily blocked by a concurrent siliconflow-http.ts type error; without modifying that parallel file, a subsequent backend production build passed after the concurrent change completed. No Secret, real database, network call, dependency, tasks.md edit, deployment, commit, or push was used."
+**Context**: Construction — task 3.2 implementation and scoped validation complete; task status remains orchestrator-owned. Named timeline PBT remains assigned to task 9.14 and was not implemented or run in this non-PBT leaf.
+
+---
+## Code Generation Complete — SiliconFlow AI TTS Task 2.1
+**Timestamp**: 2026-08-20T05:38:00Z
+**User Input**: "No additional user input; completion of task 2.1 logged above."
+**AI Response**: "Created a dependency-free fixed SiliconFlow international HTTPS transport and 13 offline fake-adapter tests. The transport exposes no URL/model/voice override surface, accepts only the exact HTTPS `api.siliconflow.com:443/v1/audio/speech` endpoint, pins validated public DNS results, enforces SNI/TLS 1.2+/certificate validation, never follows redirects, bounds request/response bytes, handles timeout/abort with idempotent cleanup, and serializes only bounded non-sensitive errors. Validation passed: targeted Vitest 13/13 and `npm run build --workspace=backend`. No real network call, Secret, user data, database, dependency, deployment, `tasks.md` edit, commit, or push was used. Applicable Security Baseline controls are compliant; named endpoint-confinement PBT remains intentionally assigned to task 9.3 and was not implemented or run in this non-PBT leaf."
+**Context**: Construction — task 2.1 implementation and scoped validation complete; spec task status remains orchestrator-owned.
+
+---
+## Code Generation Resume — SiliconFlow AI TTS Task 5.1
+**Timestamp**: 2026-08-20T05:53:41Z
+**User Input**: "工作区 `/home/abc/lingq-copy`，规格目录 `.kiro/specs/siliconflow-ai-tts`。恢复并完成叶子任务 `5.1 实现不透明 cache identity 和 metadata v2 严格解析`（无子任务）。先检查并保留上次中断留下的正确改动；按 requirements.md/design.md/tasks.md 实现不可反推出文本/Secret 的 provider-aware cache identity，以及 metadata v2 的严格 schema/parse/serialize、边界和 fail-closed 行为，补针对性测试并运行 backend build。不要改 tasks.md，不联网、不用真实 Secret/数据库，不部署、不提交推送，保留其他代理改动。完成后报告文件和验证。"
+**AI Response**: "恢复任务 5.1，重新核对规格、执行计划、共享 TTS 类型、路由/时间轴约束和工作树；确认中断期间尚未创建 tts-cache.ts 或对应测试，将仅新增 provider-aware identity、严格 metadata v2 纯函数与离线测试，并运行定向测试和后端构建。"
+**Context**: Construction — approved leaf-task 5.1 resume; preserve parallel changes, no task-status edit, network, real Secret/database, deployment, commit, or push.
+
+---
+## Code Generation Complete — SiliconFlow AI TTS Task 5.1
+**Timestamp**: 2026-08-20T06:00:42Z
+**User Input**: "No additional user input; completion of the resumed task 5.1 logged above."
+**AI Response**: "Implemented provider-aware opaque cache identities using fixed-order UTF-8 byte-length-prefixed canonical input, canonical finite rates, full lowercase SHA-256 collision guards, and 32-character external IDs. Added strict metadata v2 unknown-value/JSON parsing and serialization with exact fields, duplicate-key/UTF-8/size rejection, trusted frozen-route allowlisting, identifier/hash/file/numeric/date/timeline bounds, immutable safe copies, and fail-closed null results. Added 25 offline example tests; targeted Vitest passed 25/25. The first backend build identified one template-literal type narrowing issue, which was corrected; the final backend production build passed. No raw normalized text or Secret field is exposed or persisted by the identity/metadata schema, and no network, real database, dependency, deployment, tasks.md edit, commit, or push was used. Applicable Security Baseline controls (SECURITY-05, -11, -12, -13, -15) are compliant; cloud/network/deployment-only controls are N/A for this pure module. Formal fast-check Properties 8/9 remain intentionally assigned to tasks 9.9/9.10; no PBT suite was run in this non-PBT leaf."
+**Context**: Construction — task 5.1 implementation, targeted tests, backend build, and scoped review complete; task status remains orchestrator-owned.
+
+---
+
+## Code Generation Resume Complete — SiliconFlow AI TTS Task 1.3
+**Timestamp**: 2026-08-20T14:02:00Z
+**User Input**: "工作区 `/home/abc/lingq-copy`，规格目录 `.kiro/specs/siliconflow-ai-tts`。恢复并完成叶子任务 `1.3 实现后端专用、fail-closed 的 TTS 运行时配置`（无子任务）。先检查并保留上次中断留下的正确改动；按 requirements.md/design.md/tasks.md 实现和测试，配置仅后端、严格解析、默认关闭、缺失/无效 Secret 或 routing/config 时 fail-closed 跳过 SiliconFlow，禁止前端/日志暴露 Secret 或 model/voice/URL override。运行针对性测试和 backend build。不要改 tasks.md，不联网、不用真实 Secret/数据库，不部署、不提交推送，保留其他代理改动。完成后报告文件和验证。"
+**AI Response**: "恢复检查确认此前未留下 tts-config 文件；创建后端专用不可变运行时配置与 26 个离线单元测试。实现默认关闭、固定国际站 host、严格整数边界、冻结路由、轮换证明、后端环境/云注入 Secret 私有访问、每语言 availability 和安全 JSON 描述；缺失或无效控制均 fail-closed 且不读取/序列化 Secret。定向测试 26/26 与 backend production build 通过。未修改 tasks.md、前端、真实数据库、Secret、依赖或 Git 历史，未联网、部署、提交或推送。"
+**Context**: Construction — scoped leaf task 1.3 completed. Security Baseline applicable controls compliant; named config PBT remains assigned to task 9.16 and was not executed in this non-PBT leaf.
+
+---
+
+## Code Generation — SiliconFlow AI TTS Task 5.2
+**Timestamp**: 2026-08-20T14:10:00Z
+**User Input**: "工作区 `/home/abc/lingq-copy`，规格目录 `.kiro/specs/siliconflow-ai-tts`。执行叶子任务 `5.2 实现缓存 lookup、原子发布、失效与 legacy migration-on-read`（无子任务）。阅读 requirements.md/design.md/tasks.md，基于已完成 `tts-cache.ts` metadata v2/identity 实现 bounded lookup、audio hash/size 校验、损坏即 miss+安全失效、同目录 temp write/fsync/atomic rename 发布、失败清理、并发可恢复和 legacy migration-on-read，确保旧条目不可绕过 provider-aware identity/授权。仅临时目录离线测试，运行相关测试与 backend build。保留其他代理改动，不改 tasks.md，不联网、不用真实 Secret/数据库，不部署、不提交推送。完成后报告。"
+**AI Response**: "恢复已批准的 Fast Task 规格并执行叶子任务 5.2；先加载强制工作区规则、完整规格、现有缓存实现和测试，再仅实现 bounded lookup、原子发布、安全失效与 legacy migration-on-read，使用临时目录离线验证并运行 backend build。"
+**Context**: Construction — scoped task 5.2 implementation; preserve concurrent changes and prohibit task-status edits, network, real Secret/database, deployment, commit, and push.
+
+---
+## Code Generation Resume — SiliconFlow AI TTS Task 2.2
+**Timestamp**: 2026-08-20T06:07:16Z
+**User Input**: "工作区 `/home/abc/lingq-copy`。恢复并完成规格 `.kiro/specs/siliconflow-ai-tts` 的叶子任务 `2.2 实现 SiliconFlow Provider 请求与响应边界`（无子任务）。检查并保留中断前改动。依照 requirements.md/design.md/tasks.md，复用 tts-config、model-router、siliconflow-http、mp3-inspector、timeline-estimator 和共享 provider 类型；严格实现服务端冻结 model/voice 请求、国际站状态/content-type/MP3/时长/时间轴验证、取消/超时与有界错误。禁止客户端 URL/model/voice override，禁止泄露 Secret、原文或上游 body。补离线 fake transport 测试并运行相关测试与 backend build。不得修改 tasks.md，不联网、不用真实 Secret/数据库、不部署、不提交推送；兼容其他改动。完成后报告。"
+**AI Response**: "恢复已批准的 Fast Task 规格并限定到叶子任务 2.2；读取完整 requirements/design/tasks、feature 配置、现有工作树、复用边界及启用的 Security Baseline/Partial PBT 规则。确认中断前尚未创建 siliconflow-provider 文件，将仅新增 Provider、离线 fake-transport 测试与任务执行记录，不修改 tasks.md 或并行改动。"
+**Context**: Construction — scoped task 2.2 implementation; explicit task assignment serves as execution approval, with no network, real Secret/database, deployment, dependency, commit, or push.
+
+---
+## Code Generation Resume — SiliconFlow AI TTS Task 5.2
+**Timestamp**: 2026-08-20T06:10:02Z
+**User Input**: "工作区 `/home/abc/lingq-copy`。恢复并完成规格 `.kiro/specs/siliconflow-ai-tts` 的叶子任务 `5.2 实现缓存 lookup、原子发布、失效与 legacy migration-on-read`（无子任务）。检查并保留中断前改动。依照 requirements.md/design.md/tasks.md，基于 tts-cache.ts metadata v2/identity 实现有界 lookup、音频 hash/size 校验、损坏即 miss 并安全失效、同目录临时写入/fsync/atomic rename 发布、失败清理、并发恢复以及 legacy migration-on-read；旧条目不得绕过 provider-aware identity 或授权。仅临时目录离线测试，运行相关测试与 backend build。不得修改 tasks.md，不联网、不用真实 Secret/数据库、不部署、不提交推送；兼容其他改动。完成后报告。"
+**AI Response**: "恢复任务 5.2，读取完整规格、现有缓存与 legacy 实现、共享类型、MP3 inspector、工作树、AI-DLC 状态及启用的 Security/PBT 规则；保留 5.1 中断前改动，开始按临时目录离线验证范围补全 store。"
+**Context**: Construction — approved leaf-task 5.2 resume; no task-status edit, network, real Secret/database, deployment, commit, or push.
+
+---
+## Code Generation Resume — SiliconFlow AI TTS Task 5.2
+**Timestamp**: 2026-08-20T06:14:17Z
+**User Input**: "在 `/home/abc/lingq-copy` 完成规格 `.kiro/specs/siliconflow-ai-tts` 的任务 `5.2 实现缓存 lookup、原子发布、失效与 legacy migration-on-read`（叶子任务，无子任务）。从已有部分改动继续；按 requirements.md、design.md、tasks.md 基于 tts-cache metadata v2/identity 实现有界 lookup、hash/size 校验、损坏安全失效、同目录临时写入+fsync+atomic rename、失败清理/并发恢复和受控 legacy migration-on-read。使用临时目录测试并运行 backend build。禁止真实网络、Secret、数据库；保留其他改动，不修改 tasks.md，不提交推送。报告结果。"
+**AI Response**: "恢复已有任务 5.2 计划和 metadata v2/identity 实现；核对完整规格、旧 Edge 缓存格式、MP3 inspector、工作区并行改动及启用的 Security Baseline/Partial PBT 规则。仅实现缓存 store 和临时目录离线测试，不修改 tasks.md，不联网、不接触真实 Secret/数据库，不部署、不提交或推送。"
+**Context**: Construction — approved leaf-task 5.2 resume; existing plan step 1 is complete and task status remains orchestrator-owned.
+
+---
+## Code Generation Resume — SiliconFlow AI TTS Task 2.2
+**Timestamp**: 2026-08-20T06:14:22Z
+**User Input**: "在 `/home/abc/lingq-copy` 完成规格 `.kiro/specs/siliconflow-ai-tts` 的任务 `2.2 实现 SiliconFlow Provider 请求与响应边界`（叶子任务，无子任务）。从已有部分改动继续；按 requirements.md、design.md、tasks.md 实现并测试，复用现有固定国际站 transport、冻结路由、MP3 inspector 和 timeline estimator。严格验证请求/响应并返回有界非敏感错误；禁止客户端 URL/model/voice override，禁止真实网络、Secret、数据库。运行定向测试和 backend build。保留其他改动，不修改 tasks.md，不提交推送。报告结果。"
+**AI Response**: "恢复中断的任务 2.2；完整规格、现有部分 Provider、固定国际站 transport、冻结路由、MP3 inspector、timeline estimator、运行时配置及启用的 Security Baseline/PBT Partial 规则均已加载。确认 Provider 文件中断于响应处理且尚无测试；继续补全实现与纯离线 fake-transport 测试。"
+**Context**: Construction — scoped leaf task 2.2 resume; no real network, Secret, database, deployment, task-status edit, commit, or push.
+
+---
+## Code Generation Complete — SiliconFlow AI TTS Task 5.2
+**Timestamp**: 2026-08-20T06:25:53Z
+**User Input**: "执行 `/home/abc/lingq-copy/.kiro/specs/siliconflow-ai-tts/tasks.md` 叶子任务 `5.2 实现缓存 lookup、原子发布、失效与 legacy migration-on-read`（无子任务）。从现有修改继续，依据同目录 requirements.md/design.md 完成实现、临时目录离线测试和 backend build。基于 metadata v2 实现有界 lookup、hash/size 校验、损坏失效、同目录 temp+fsync+atomic rename、失败清理/并发恢复、受控 legacy migration-on-read。保留他人改动；不改 tasks.md，不联网，不用真实 Secret/数据库，不提交推送。"
+**AI Response**: "完成并复核已有 5.2 中断实现：provider-aware bounded lookup 校验 metadata、identity、MP3 size/hash/playability/duration；损坏条目 fail-closed 失效；同目录 exclusive temp 写入、文件 fsync/close、audio-first rename、manifest-last commit 和目录 fsync；失败清理、不可变命中、带 inode 检查的有界锁与 stale recovery；仅 Edge 且按历史 key 重新计算、完整 MP3/timeline 验证后的 legacy migration-on-read。临时目录离线 Vitest 44/44 通过，backend production build 通过。未修改 tasks.md，未联网、未使用真实 Secret/数据库、未部署、提交或推送。"
+**Context**: Construction — scoped leaf task 5.2 complete; Security Baseline applicable file-integrity/fail-safe controls compliant. Named cache PBT remains assigned to later property tasks and was not run in this non-PBT leaf.
 
 ---

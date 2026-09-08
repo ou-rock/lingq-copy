@@ -1,82 +1,108 @@
 /**
- * Server-side TTS with word-level timings.
+ * Compatibility façade for server-side TTS.
  *
  * Why this exists: the browser's SpeechSynthesis API fires `boundary` events
- * inconsistently. Edge emits one per word for CJK text; Chrome emits them
- * sparsely or only at sentence ends, so read-along fell back to guessing word
- * durations from character counts — which is why highlighting tracked poorly in
- * Chrome but acceptably in Edge.
+ * inconsistently, so read-along highlighting used to depend on the engine.
+ * Synthesizing here produces one MP3 plus an authoritative timeline that
+ * behaves identically in every browser.
  *
- * Generating the audio here fixes that: one MP3 plus an authoritative timeline,
- * identical in every browser. The client just plays the file and follows the
- * timeline, with no engine-specific behaviour left to diverge.
+ * Edge synthesis itself now lives in the injectable `EdgeProvider` adapter
+ * (MsEdgeTTS, SSML escaping, word-boundary parsing, voices, timeout and stream
+ * cleanup), and provider selection lives in `ProviderChain`. This module keeps
+ * the existing cache layout, request validation, public exports and response
+ * shape so current routes and importers stay stable.
+ *
+ * SiliconFlow is now wired into the chain, but only when the backend runtime
+ * configuration reports it available. The kill switch defaults to off, so a
+ * deployment that sets nothing keeps running Edge-only exactly as before. The
+ * provider-aware cache identity, Cost Guard reservation, user grants and
+ * observability wiring arrive with task 7.2.
  */
 
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
-import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
-import { TargetLanguage } from '../types';
+import type { TargetLanguage } from '../types';
 import { getDataDirectory } from '../runtime-paths';
+import { EdgeProvider, EDGE_VOICES } from './tts/providers/edge-provider';
+import { SiliconFlowProvider } from './tts/providers/siliconflow-provider';
+import { SiliconFlowHttpTransport } from './tts/providers/siliconflow-http';
+import type { TtsProviderAdapter } from './tts/providers/tts-provider';
+import { ProviderChain } from './tts/provider-chain';
+import { loadTtsRuntimeConfig } from './tts/tts-config';
+import {
+  MAX_TTS_CHARS,
+  RetryableTtsUnavailableError,
+  type ProviderArtifact,
+  type TtsResult,
+  type WordTiming,
+} from './tts/tts-types';
 
-/**
- * Which engine produced the audio.
- *
- * Only Edge remains. Doubao's large-model voices were tried and removed: they
- * accept a `language` parameter for Cantonese, German and Italian and return
- * well-formed audio with timestamps, but they pronounce all of them through a
- * Mandarin phoneme set. For a learner training their ear that is worse than a
- * plain neutral voice, since the pronunciation being learned is wrong. Only
- * Japanese was acceptable, which isn't worth a second engine.
- *
- * Lesson for any future provider: HTTP 200 proves nothing about pronunciation.
- * Listen to every language before shipping it.
- */
-export type TtsProvider = 'edge';
-
-/**
- * Neural voices per language. These are the same voices Edge's Read Aloud uses,
- * so quality is well above the local system voices Chrome falls back to.
- */
-const VOICES: Record<string, string> = {
-  japanese: 'ja-JP-NanamiNeural',
-  cantonese: 'zh-HK-HiuGaaiNeural',
-  german: 'de-DE-KatjaNeural',
-  italian: 'it-IT-ElsaNeural',
-  korean: 'ko-KR-SunHiNeural',
-};
-
-const DEFAULT_VOICE = 'ja-JP-NanamiNeural';
+export { parseTimings, VOICES } from './tts/providers/edge-provider';
+export { MAX_TTS_CHARS } from './tts/tts-types';
+export type { TtsProvider, TtsResult, WordTiming } from './tts/tts-types';
 
 /** Audio + timeline cache. Regenerating on every play would be slow and rude. */
 const CACHE_DIR = path.join(getDataDirectory(), 'tts-cache');
 
-/** Cap per request; a whole lesson page is well within this. */
-const MAX_TTS_CHARS = 4000;
+/** Fallback voice for an unexpected language value, as before the refactor. */
+const DEFAULT_VOICE = EDGE_VOICES.japanese;
 
-const REQUEST_TIMEOUT = 60_000;
+const edgeProvider = new EdgeProvider();
 
-/** Offsets from the service are in 100-nanosecond ticks. */
-const TICKS_PER_MS = 10_000;
+/** Built once on first use so importing this module stays side-effect free. */
+let providerChain: ProviderChain | null = null;
 
-export interface WordTiming {
-  /** Word text as the synthesizer segmented it. */
-  text: string;
-  /** Start time in milliseconds from the beginning of the audio. */
-  startMs: number;
-  /** Spoken duration in milliseconds. */
-  durationMs: number;
+/**
+ * Assemble the server chain. SiliconFlow joins only when the backend-only
+ * runtime configuration reports it available with complete bounds; any
+ * configuration problem, missing Secret or construction error leaves the chain
+ * Edge-only rather than failing the request.
+ */
+function getProviderChain(): ProviderChain {
+  if (providerChain !== null) return providerChain;
+
+  const providers: TtsProviderAdapter[] = [];
+  const siliconflow = createSiliconFlowProvider();
+  if (siliconflow !== null) providers.push(siliconflow);
+  providers.push(edgeProvider);
+
+  providerChain = new ProviderChain({ providers });
+  return providerChain;
 }
 
-export interface TtsResult {
-  /** Relative URL the client can play. */
-  audioUrl: string;
-  timings: WordTiming[];
-  /** True when served from cache (no synthesis was performed). */
-  cached: boolean;
-  voice: string;
-  audioBytes: number;
-  provider: TtsProvider;
+function createSiliconFlowProvider(): TtsProviderAdapter | null {
+  try {
+    const config = loadTtsRuntimeConfig();
+    const runtime = config.runtimeConfig.siliconflow;
+    if (
+      !runtime.enabled ||
+      !runtime.availability.available ||
+      runtime.timeoutMs === null ||
+      runtime.maxAudioBytes === null
+    ) {
+      // Kill switch off or fail-closed configuration: Edge-only, no Secret use.
+      console.log(
+        `[TTS] SiliconFlow 未启用（${
+          runtime.availability.available ? 'disabled' : runtime.availability.reason
+        }），使用 Edge`,
+      );
+      return null;
+    }
+
+    return new SiliconFlowProvider({
+      config,
+      transport: new SiliconFlowHttpTransport({
+        timeoutMs: runtime.timeoutMs,
+        maxResponseBytes: runtime.maxAudioBytes,
+      }),
+    });
+  } catch {
+    // Configuration/transport construction is a control: never fail open, and
+    // never surface configuration or Secret detail.
+    console.warn('[TTS] SiliconFlow 配置不可用，使用 Edge');
+    return null;
+  }
 }
 
 function ensureCacheDir(): void {
@@ -95,103 +121,39 @@ function cacheKey(text: string, voice: string, rate: number, provider: string): 
     .slice(0, 32);
 }
 
-/** Proxy support: this machine reaches the service through a local proxy. */
-function getAgent(): any {
-  const proxy =
-    process.env.https_proxy ||
-    process.env.HTTPS_PROXY ||
-    process.env.http_proxy ||
-    process.env.HTTP_PROXY;
-  if (!proxy) return undefined;
+/** Edge voice for a language; unknown values keep the legacy default. */
+function edgeVoiceFor(language: TargetLanguage): string {
+  return Object.prototype.hasOwnProperty.call(EDGE_VOICES, language)
+    ? EDGE_VOICES[language]
+    : DEFAULT_VOICE;
+}
+
+/** Read a complete legacy cache entry, or null when it is unusable. */
+function readCachedResult(
+  key: string,
+  voice: string,
+  provider: TtsResult['provider'],
+): TtsResult | null {
+  const mp3Path = path.join(CACHE_DIR, `${key}.mp3`);
+  const jsonPath = path.join(CACHE_DIR, `${key}.json`);
+  if (!fs.existsSync(mp3Path) || !fs.existsSync(jsonPath)) return null;
+
   try {
-    // Optional dependency: absent in environments that don't need it.
-    const { HttpsProxyAgent } = require('https-proxy-agent');
-    return new HttpsProxyAgent(proxy);
+    const timings = JSON.parse(fs.readFileSync(jsonPath, 'utf-8')) as WordTiming[];
+    const bytes = fs.statSync(mp3Path).size;
+    console.log(`[TTS] ♻️  缓存命中 ${key}（${provider}）`);
+    return {
+      audioUrl: `/api/tts/audio/${key}.mp3`,
+      timings,
+      cached: true,
+      voice,
+      audioBytes: bytes,
+      provider,
+    };
   } catch {
-    console.warn('[TTS] 检测到代理设置但 https-proxy-agent 不可用，将直连');
-    return undefined;
+    console.warn(`[TTS] 缓存 ${key} 损坏，重新生成`);
+    return null;
   }
-}
-
-/**
- * Parse the raw metadata stream into a flat word timeline.
- *
- * Each event arrives as a JSON buffer holding a `Metadata` array. Only
- * WordBoundary entries are kept — sentence boundaries would double-count.
- */
-export function parseTimings(chunks: Buffer[]): WordTiming[] {
-  const timings: WordTiming[] = [];
-
-  // Concatenate first, then split on JSON object boundaries. Decoding each
-  // chunk on its own corrupts multi-byte characters whenever a frame is split
-  // mid-character, which turned Japanese words into mojibake.
-  const whole = Buffer.concat(chunks).toString('utf-8');
-
-  for (const jsonText of splitJsonObjects(whole)) {
-    let parsed: any;
-    try {
-      parsed = JSON.parse(jsonText);
-    } catch {
-      continue; // partial frame; skip rather than fail the whole request
-    }
-    for (const entry of parsed?.Metadata ?? []) {
-      if (entry?.Type !== 'WordBoundary') continue;
-      const d = entry.Data ?? {};
-      const text = d.text?.Text;
-      if (typeof text !== 'string') continue;
-      timings.push({
-        text,
-        startMs: Math.round((d.Offset ?? 0) / TICKS_PER_MS),
-        durationMs: Math.round((d.Duration ?? 0) / TICKS_PER_MS),
-      });
-    }
-  }
-
-  return timings.sort((a, b) => a.startMs - b.startMs);
-}
-
-/**
- * Split a stream of concatenated top-level JSON objects.
- * Brace counting is enough here: the payload has no strings containing braces.
- */
-function splitJsonObjects(text: string): string[] {
-  const out: string[] = [];
-  let depth = 0;
-  let start = -1;
-  let inString = false;
-  let escaped = false;
-
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    if (inString) {
-      if (escaped) escaped = false;
-      else if (ch === '\\') escaped = true;
-      else if (ch === '"') inString = false;
-      continue;
-    }
-    if (ch === '"') { inString = true; continue; }
-    if (ch === '{') {
-      if (depth === 0) start = i;
-      depth++;
-    } else if (ch === '}') {
-      depth--;
-      if (depth === 0 && start >= 0) {
-        out.push(text.slice(start, i + 1));
-        start = -1;
-      }
-    }
-  }
-  return out;
-}
-
-/** SSML-escape user text so it can't alter the markup. */
-function escapeText(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
 }
 
 /**
@@ -202,7 +164,7 @@ function escapeText(text: string): string {
 export async function synthesize(
   text: string,
   language: TargetLanguage,
-  rate = 1
+  rate = 1,
 ): Promise<TtsResult> {
   const trimmed = (text ?? '').trim();
   if (!trimmed) {
@@ -211,113 +173,93 @@ export async function synthesize(
   if (trimmed.length > MAX_TTS_CHARS) {
     throw Object.assign(
       new Error(`朗读内容过长（${trimmed.length} 字符，上限 ${MAX_TTS_CHARS}）`),
-      { status: 400 }
+      { status: 400 },
     );
   }
 
   console.log(`[TTS] ▶  合成 ${trimmed.length} 字符，语言 ${language}，速率 ${rate}`);
-  return synthesizeWithEdge(trimmed, language, rate);
-}
 
-/** Edge TTS — native neural voices for all five target languages. */
-async function synthesizeWithEdge(
-  trimmed: string,
-  language: TargetLanguage,
-  rate: number
-): Promise<TtsResult> {
-  const voice = VOICES[language] || DEFAULT_VOICE;
-  const key = cacheKey(trimmed, voice, rate, 'edge');
+  // Cache lookup precedes synthesis: a hit must never call a provider, and a
+  // hit is reported with the provider that actually produced the stored audio.
+  // Only Edge entries exist in this legacy layout, so a SiliconFlow identity
+  // always misses here; task 7.2 replaces this with provider-aware identity.
+  const edgeVoice = edgeVoiceFor(language);
+  const edgeKey = cacheKey(trimmed, edgeVoice, rate, edgeProvider.id);
   ensureCacheDir();
-  const mp3Path = path.join(CACHE_DIR, `${key}.mp3`);
-  const jsonPath = path.join(CACHE_DIR, `${key}.json`);
 
-  if (fs.existsSync(mp3Path) && fs.existsSync(jsonPath)) {
-    try {
-      const timings = JSON.parse(fs.readFileSync(jsonPath, 'utf-8')) as WordTiming[];
-      const bytes = fs.statSync(mp3Path).size;
-      console.log(`[TTS] ♻️  缓存命中 ${key}（edge）`);
-      return {
-        audioUrl: `/api/tts/audio/${key}.mp3`,
-        timings, cached: true, voice, audioBytes: bytes, provider: 'edge',
-      };
-    } catch {
-      console.warn(`[TTS] 缓存 ${key} 损坏，重新生成`);
-    }
-  }
+  const cached = readCachedResult(edgeKey, edgeVoice, edgeProvider.id);
+  if (cached) return cached;
 
   const startedAt = Date.now();
-  const tts = new MsEdgeTTS({ agent: getAgent() });
-  // Word boundaries are opt-in; without this the service returns audio only.
-  await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3, {
-    wordBoundaryEnabled: true,
-    sentenceBoundaryEnabled: false,
-  });
-
-  // toStream wraps the input in its own <prosody> element, so rate goes through
-  // the options parameter. Nesting a second <prosody> produces invalid SSML and
-  // the service closes the socket before turn.end.
-  const ratePct = Math.round((rate - 1) * 100);
-  const rateAttr = `${ratePct >= 0 ? '+' : ''}${ratePct}%`;
-
-  const { audioStream, metadataStream } = tts.toStream(escapeText(trimmed), {
-    rate: rateAttr,
-  });
-
-  const audioChunks: Buffer[] = [];
-  const metaChunks: Buffer[] = [];
-
-  await new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(() => reject(new Error('语音合成超时')), REQUEST_TIMEOUT);
-    const done = () => {
-      clearTimeout(timer);
-      resolve();
-    };
-    const fail = (e: Error) => {
-      clearTimeout(timer);
-      reject(e);
-    };
-
-    audioStream.on('data', (c: Buffer) => audioChunks.push(Buffer.from(c)));
-    audioStream.on('end', done);
-    audioStream.on('error', fail);
-    // Chunks may arrive as Buffer or as string depending on stream encoding.
-    // Buffer.from(string) defaults to utf-8, but Buffer.from(buffer) copies
-    // bytes — passing the wrong one through a single path mangles multi-byte
-    // characters, which is what turned Japanese words into mojibake.
-    metadataStream?.on('data', (m: Buffer | string) => {
-      metaChunks.push(typeof m === 'string' ? Buffer.from(m, 'utf-8') : Buffer.from(m));
-    });
-  });
-
-  const audio = Buffer.concat(audioChunks);
-  const timings = parseTimings(metaChunks);
+  const artifact = await synthesizeWithChain(trimmed, language, rate);
   const elapsed = Date.now() - startedAt;
 
-
-  if (audio.length === 0) {
-    throw Object.assign(new Error('语音合成失败：未返回音频'), { status: 502 });
-  }
-
+  const audio = artifact.audio;
+  const timings = artifact.timings;
   console.log(
-    `[TTS] ✅ Edge 合成完成，耗时 ${elapsed}ms，音频 ${audio.length} 字节，` +
-    `词时间点 ${timings.length} 个`
+    `[TTS] ✅ ${artifact.provider} 合成完成，耗时 ${elapsed}ms，` +
+      `音频 ${audio.length} 字节，词时间点 ${timings.length} 个`,
   );
   if (timings.length === 0) {
     // Audio still plays; read-along just can't follow along.
     console.warn('[TTS] ⚠️  未获得词级时间轴，跟读高亮将不可用');
   }
 
-  fs.writeFileSync(mp3Path, audio);
-  fs.writeFileSync(jsonPath, JSON.stringify(timings));
+  // The artifact is authoritative: publish and report its own voice/provider.
+  const artifactKey = cacheKey(trimmed, artifact.voice, rate, artifact.provider);
+  fs.writeFileSync(path.join(CACHE_DIR, `${artifactKey}.mp3`), audio);
+  fs.writeFileSync(path.join(CACHE_DIR, `${artifactKey}.json`), JSON.stringify(timings));
 
   return {
-    audioUrl: `/api/tts/audio/${key}.mp3`,
+    audioUrl: `/api/tts/audio/${artifactKey}.mp3`,
     timings,
     cached: false,
-    voice,
+    voice: artifact.voice,
     audioBytes: audio.length,
-    provider: 'edge',
+    provider: artifact.provider,
   };
+}
+
+/**
+ * Run the provider chain with a request-scoped abort controller so timers,
+ * sockets and streams are released on every terminal path. When every server
+ * provider fails retryably the client receives the sanitized 503 shape, which
+ * is what lets the frontend fall back to browser speech.
+ */
+async function synthesizeWithChain(
+  trimmed: string,
+  language: TargetLanguage,
+  rate: number,
+): Promise<ProviderArtifact> {
+  const controller = new AbortController();
+  try {
+    const result = await getProviderChain().synthesize(
+      {
+        text: trimmed,
+        language,
+        rate,
+        correlationId: crypto.randomUUID(),
+      },
+      controller.signal,
+    );
+    const fallbacks = result.attempts.filter(
+      (candidate) => candidate.outcome !== 'succeeded',
+    );
+    for (const candidate of fallbacks) {
+      // Reason codes only: no upstream body, text, path or credential detail.
+      console.log(
+        `[TTS] ↪ ${candidate.provider} ${candidate.outcome}：${candidate.reason}`,
+      );
+    }
+    return result.artifact;
+  } catch (error) {
+    if (error instanceof RetryableTtsUnavailableError) throw error;
+    // Unexpected internal error: keep the generic retryable projection.
+    throw new RetryableTtsUnavailableError();
+  } finally {
+    // Idempotent: adapters have already cleaned up their own terminal path.
+    controller.abort();
+  }
 }
 
 /** Absolute path of a cached MP3, or null when absent/unsafe. */
@@ -327,5 +269,3 @@ export function getCachedAudioPath(fileName: string): string | null {
   const full = path.join(CACHE_DIR, fileName);
   return fs.existsSync(full) ? full : null;
 }
-
-export { VOICES, MAX_TTS_CHARS };

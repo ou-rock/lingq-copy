@@ -88,6 +88,12 @@ export interface Lesson {
   importedAt: string;
   sourceUrl?: string;
   audioUrl?: string;
+  /** JSON string of BilingualPair[] — line-aligned DE/EN reference translations. */
+  translationPairs?: string;
+  videoId?: string;
+  sourceChannelId?: string;
+  /** JSON string: { source: string; target?: string } — caption track languages used. */
+  captionTrackLanguages?: string;
 }
 
 

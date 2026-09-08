@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "routingVersion": "fixture-2026-08-19",
+  "accountScope": "siliconflow-international",
+  "apiHost": "api.siliconflow.com",
+  "endpointPath": "/v1/audio/speech",
+  "allowedModels": [
+    "fixture-model-japanese",
+    "fixture-model-cantonese",
+    "fixture-model-german",
+    "fixture-model-italian",
+    "fixture-model-korean"
+  ],
+  "allowedVoices": [
+    "fixture-voice-japanese",
+    "fixture-voice-cantonese",
+    "fixture-voice-german",
+    "fixture-voice-italian",
+    "fixture-voice-korean"
+  ],
+  "mappings": {
+    "japanese": {
+      "model": "fixture-model-japanese",
+      "voice": "fixture-voice-japanese",
+      "evidenceId": "acceptance-20260819-japanese-001"
+    },
+    "cantonese": {
+      "model": "fixture-model-cantonese",
+      "voice": "fixture-voice-cantonese",
+      "evidenceId": "acceptance-20260819-cantonese-001"
+    },
+    "german": {
+      "model": "fixture-model-german",
+      "voice": "fixture-voice-german",
+      "evidenceId": "acceptance-20260819-german-001"
+    },
+    "italian": {
+      "model": "fixture-model-italian",
+      "voice": "fixture-voice-italian",
+      "evidenceId": "acceptance-20260819-italian-001"
+    },
+    "korean": {
+      "model": "fixture-model-korean",
+      "voice": "fixture-voice-korean",
+      "evidenceId": "acceptance-20260819-korean-001"
+    }
+  },
+  "contentSha256": "53ad7f616e823b503dfddb945979eb3c4d89c88638a2bccd9fafa8b733123e0b"
+}

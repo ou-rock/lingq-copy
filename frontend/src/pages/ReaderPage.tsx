@@ -5,12 +5,15 @@ import CardArea from '../components/Reader/CardArea';
 import ReadingAidPanel from '../components/Reader/ReadingAidPanel';
 import ReaderTopBar from '../components/Reader/ReaderTopBar';
 import WordListPanel, { WordListEntry } from '../components/Reader/WordListPanel';
+import YoutubePlayer, { YoutubePlayerHandle } from '../components/Reader/YoutubePlayer';
+import SubtitleRail, { SubtitleCue } from '../components/Reader/SubtitleRail';
 import { isNonWordToken } from '../utils/token-classify';
 import { wordKey } from '../utils/word-key';
 import { getLesson, getWords, getReviewCount, createPhrase, markWordKnown, updateWordStatus, WordInfo, getReadingAids, ReadingAidMetadata, getPhrasesForLesson, deletePhraseById, scanArticlePhrases, ScannedPhrase, ScannedProperNoun, simplifyLesson } from '../api/client';
 import { useMinimalist } from '../hooks/useMinimalist';
 import { useAutoSpeak } from '../hooks/useAutoSpeak';
 import { speak } from '../utils/tts';
+import { speakChinese } from '../utils/web-speech';
 import { getImmersionSettings } from '../api/client';
 import type { ReadingAidType } from '../utils/reading-aids-storage';
 import '../components/Reader/reader-mobile.css';
@@ -22,6 +25,11 @@ interface LessonData {
   tokens: TokenData[];
   sourceUrl?: string;
   audioUrl?: string;
+  videoId?: string;
+  sourceChannelId?: string;
+  captionTrackLanguages?: string;
+  /** Raw JSON string of {de,en}[] from the backend (parsed lazily below). */
+  translationPairs?: string;
 }
 
 
@@ -77,6 +85,14 @@ export default function ReaderPage() {
   const [readingAidsMeta, setReadingAidsMeta] = useState<ReadingAidMetadata[]>([]);
   const [enabledAids, setEnabledAids] = useState<ReadingAidType[]>([]);
   const enabledAidsRef = useRef<ReadingAidType[]>([]);
+  // YouTube iframe ref + current playback position (ms) for subtitle tracking.
+  const youtubeRef = useRef<YoutubePlayerHandle>(null);
+  const [playerTimeMs, setPlayerTimeMs] = useState(0);
+  // YouTube lesson display mode: watch the video, background audio only, or
+  // pure text reading (the ArticleArea below always carries the normal
+  // page/sentence/zen reading modes — this controls the video panel only).
+  const [ytMode, setYtMode] = useState<'video' | 'audio' | 'text'>('video');
+  const [playing, setPlaying] = useState(false);
 
   // Keep ref in sync for use in callbacks
   useEffect(() => {
@@ -144,7 +160,13 @@ export default function ReaderPage() {
           reading: t.reading,
           partOfSpeech: t.partOfSpeech,
           baseForm: t.baseForm,
+          startTime: t.startTime,
+          endTime: t.endTime,
         })),
+        videoId: lessonData.videoId,
+        sourceChannelId: lessonData.sourceChannelId,
+        captionTrackLanguages: lessonData.captionTrackLanguages,
+        translationPairs: lessonData.translationPairs,
       });
 
       const words = await getWords(lessonData.language);
@@ -443,6 +465,66 @@ export default function ReaderPage() {
     return { newWords, learning, known };
   }, [lesson, wordLevels]);
 
+  // Parsed translation-pairs array derived from the JSON string the backend
+  // stores. We only parse once per lesson so the ArticleArea's row index stays
+  // stable across renders. Malformed JSON is treated as "no translation pairs".
+  const parsedTranslationPairs = useMemo<{ de: string; en: string }[]>(() => {
+    if (!lesson?.translationPairs) return [];
+    try {
+      const parsed = JSON.parse(lesson.translationPairs);
+      if (!Array.isArray(parsed)) return [];
+      return parsed
+        .filter((p: any) => p && typeof p.de === 'string' && typeof p.en === 'string')
+        .map((p: any) => ({ de: p.de, en: p.en }));
+    } catch {
+      return [];
+    }
+  }, [lesson?.translationPairs]);
+
+  // Timestamped subtitle cues for the bottom rail. Backend stores these as
+  // { de, en, startMs, endMs }[] in the same translationPairs JSON; entries
+  // without a Chinese track carry en="" but keep their timestamps so the rail
+  // can still track the original-language audio.
+  const parsedSubtitles = useMemo<SubtitleCue[]>(() => {
+    if (!lesson?.translationPairs) return [];
+    try {
+      const parsed = JSON.parse(lesson.translationPairs);
+      if (!Array.isArray(parsed)) return [];
+      return parsed
+        .filter((p: any) => p && typeof p.de === 'string' && typeof p.startMs === 'number' && typeof p.endMs === 'number')
+        .map((p: any) => ({ source: p.de, target: p.en ?? '', startMs: p.startMs, endMs: p.endMs }));
+    } catch {
+      return [];
+    }
+  }, [lesson?.translationPairs]);
+
+  // Seek the embedded YouTube iframe to a cue's start (no-op when the embed
+  // is gated and not playing — the rail still shows the transcript).
+  function handleSubtitleSeek(seconds: number) {
+    youtubeRef.current?.seekTo(seconds);
+  }
+
+  // Read a subtitle line aloud. Prefers the Chinese translation; falls back to
+  // the original-language line via the existing TTS service. This works even
+  // when the video embed is blocked, so the rail is useful standalone.
+  function handleSubtitleSpeak(cue: SubtitleCue) {
+    if (cue.target) {
+      speakChinese(cue.target);
+      return;
+    }
+    if (cue.source && lesson) {
+      speak(cue.source, lesson.language);
+    }
+  }
+
+  // Play a Chinese line via browser Web Speech. Called from the 对照译文 panel
+  // when the lesson is a YouTube import with a Chinese track. Returns silently
+  // when the browser has no voices available.
+  function handleChineseSpeak(text: string) {
+    if (!text) return;
+    speakChinese(text);
+  }
+
   // Derive position → phrase text for EVERY occurrence of each saved phrase.
   // Whitespace is ignored so the same matcher works for space-separated languages
   // (Italian/German/Korean) and CJK alike. Case is significant, matching how
@@ -628,6 +710,118 @@ export default function ReaderPage() {
               <audio controls src={lesson.audioUrl} style={{ height: '32px' }} />
             </div>
           )}
+          {lesson.videoId && (
+            <div style={{
+              padding: '12px 16px',
+              backgroundColor: '#fef2f2',
+              borderBottom: '1px solid #fecaca',
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, gap: 8, flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '13px', color: '#991b1b', fontWeight: 600 }}>
+                  🎬 YouTube 双语课程（{(() => {
+                    try {
+                      const langs = lesson.captionTrackLanguages ? JSON.parse(lesson.captionTrackLanguages) : null;
+                      const target = langs?.target;
+                      return target ? `原文 + ${target}` : '原文（该视频无中文字幕）';
+                    } catch { return '原文'; }
+                  })()}）
+                </span>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                  <div style={{ display: 'flex', border: '1px solid #991b1b', borderRadius: '6px', overflow: 'hidden' }}>
+                    {([['video', '📺 看视频'], ['audio', '🎧 背景音'], ['text', '📖 文字']] as const).map(([m, label]) => (
+                      <button
+                        key={m}
+                        onClick={() => {
+                          setYtMode(m);
+                          if (m === 'text') { setPlaying(false); youtubeRef.current?.pause(); }
+                        }}
+                        style={{
+                          padding: '2px 10px',
+                          fontSize: '12px',
+                          cursor: 'pointer',
+                          fontWeight: 600,
+                          border: 'none',
+                          background: ytMode === m ? '#991b1b' : 'transparent',
+                          color: ytMode === m ? '#fff' : '#991b1b',
+                        }}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                  <a href="https://accounts.google.com/ServiceLogin?continue=https%3A//www.youtube.com" target="_blank" rel="noreferrer" style={{ color: '#991b1b', fontSize: '12px', textDecoration: 'none', fontWeight: 600 }}>
+                    🔓 登录 YouTube
+                  </a>
+                  <a href={`https://www.youtube.com/watch?v=${lesson.videoId}`} target="_blank" rel="noreferrer" style={{ color: '#991b1b', fontSize: '12px', textDecoration: 'none' }}>
+                    在 YouTube 打开 ↗
+                  </a>
+                </div>
+              </div>
+              <p style={{ fontSize: '11px', color: '#b91c1c', margin: '0 0 6px', opacity: 0.85 }}>
+                视频无法播放？点「登录 YouTube」在新标签登录后，回到本页按 Ctrl+Shift+R 刷新即可（需允许浏览器第三方 Cookie）。
+              </p>
+              {/* Player stays mounted across modes so audio keeps playing when
+                  switching video → audio. Container visible only in 'video'. */}
+              <div style={{ display: ytMode === 'video' ? 'flex' : 'none', gap: 12, alignItems: 'stretch', flexWrap: 'wrap' }}>
+                <div style={{ flex: '0 0 58%', minWidth: 280 }}>
+                  <YoutubePlayer
+                    ref={youtubeRef}
+                    videoId={lesson.videoId}
+                    onTimeUpdate={setPlayerTimeMs}
+                  />
+                </div>
+                <div style={{ flex: '1 1 0', minWidth: 260, maxHeight: 360, overflow: 'hidden' }}>
+                  {parsedSubtitles.length > 0 && (
+                    <SubtitleRail
+                      subtitles={parsedSubtitles}
+                      currentTimeMs={playerTimeMs}
+                      onSeekTo={handleSubtitleSeek}
+                      onSpeakLine={handleSubtitleSpeak}
+                    />
+                  )}
+                </div>
+              </div>
+
+              {/* Background-audio mode: video hidden, compact control bar +
+                  full-width subtitle rail so the article below stays readable. */}
+              {ytMode === 'audio' && (
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '4px 0 8px' }}>
+                    <button
+                      onClick={() => {
+                        if (playing) { youtubeRef.current?.pause(); setPlaying(false); }
+                        else { youtubeRef.current?.play(); setPlaying(true); }
+                      }}
+                      style={{
+                        padding: '4px 14px', fontSize: '13px', cursor: 'pointer',
+                        border: '1px solid #991b1b', borderRadius: '6px',
+                        background: '#991b1b', color: '#fff', fontWeight: 600,
+                      }}
+                    >
+                      {playing ? '⏸ 暂停' : '▶ 播放'}
+                    </button>
+                    <span style={{ fontVariantNumeric: 'tabular-nums', fontSize: 13, color: '#7f1d1d' }}>
+                      {Math.floor(playerTimeMs / 60000)}:{String(Math.floor((playerTimeMs % 60000) / 1000)).padStart(2, '0')}
+                    </span>
+                    <span style={{ fontSize: 11, color: '#b91c1c', opacity: 0.75 }}>背景音播放中，字幕跟随高亮</span>
+                  </div>
+                  {parsedSubtitles.length > 0 && (
+                    <div style={{ height: 200, overflow: 'hidden' }}>
+                      <SubtitleRail
+                        subtitles={parsedSubtitles}
+                        currentTimeMs={playerTimeMs}
+                        onSeekTo={handleSubtitleSeek}
+                        onSpeakLine={handleSubtitleSpeak}
+                      />
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* 'text' mode: nothing here — the ArticleArea below is the whole
+                  experience, exactly like a non-YouTube lesson. */}
+            </div>
+          )}
 
 
         </>
@@ -655,6 +849,8 @@ export default function ReaderPage() {
           suggestedNouns={suggestedNouns}
           onIgnoreAllNouns={handleIgnoreAllNouns}
           onIgnoreNoun={handleIgnoreNoun}
+          translationPairs={parsedTranslationPairs}
+          onChineseLineSpeak={lesson.videoId ? handleChineseSpeak : undefined}
         />
         <div
           className={[

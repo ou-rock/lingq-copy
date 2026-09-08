@@ -7,6 +7,7 @@ const BASE_URL = '/api';
 
 export interface ApiError {
   message: string;
+  /** Trusted HTTP status boundary for client-side fallback classification. */
   status: number;
 }
 
@@ -43,6 +44,11 @@ export interface LessonSummary {
   progress?: number;
   /** Present on import only: how many lessons a long text was split into. */
   partCount?: number;
+  /** Set when the lesson came from a YouTube video. */
+  videoId?: string;
+  sourceChannelId?: string;
+  /** JSON string: { source: string; target?: string } — caption track languages. */
+  captionTrackLanguages?: string;
 }
 
 export interface LessonDetail {
@@ -50,8 +56,22 @@ export interface LessonDetail {
   title: string;
   language: string;
   content: string;
-  tokens: { text: string; position: number; sentenceIndex: number; reading?: string; partOfSpeech?: string; baseForm?: string }[];
+  tokens: {
+    text: string;
+    position: number;
+    sentenceIndex: number;
+    reading?: string;
+    partOfSpeech?: string;
+    baseForm?: string;
+    startTime?: number;
+    endTime?: number;
+  }[];
   created_at: string;
+  /** JSON string of {de,en}[] — line-aligned reference translations, if the lesson has them. */
+  translationPairs?: string;
+  videoId?: string;
+  sourceChannelId?: string;
+  captionTrackLanguages?: string;
 }
 
 export function getLessons(language?: string, sort?: string): Promise<LessonSummary[]> {
@@ -95,6 +115,20 @@ export function importFromUrl(url: string, language: string, title?: string): Pr
   });
 }
 
+/**
+ * Import a lesson from a YouTube video URL. The server fetches the original
+ * caption track and (best-effort) Chinese track via TranscriptAPI, aligns them
+ * by cue order, and persists a normal lesson with translationPairs populated.
+ *
+ * The returned LessonSummary carries videoId when successful.
+ */
+export function importYouTube(url: string, language: string, title?: string): Promise<LessonSummary> {
+  return request<LessonSummary>('/lessons/import-youtube', {
+    method: 'POST',
+    body: JSON.stringify({ url, language, title: title || undefined }),
+  });
+}
+
 // ─── TTS ────────────────────────────────────────────────────────────────────────
 
 export interface WordTiming {
@@ -110,8 +144,8 @@ export interface TtsResult {
   cached: boolean;
   voice: string;
   audioBytes: number;
-  /** Which engine produced the audio: Doubao large-model or Edge. */
-  provider?: 'volc' | 'edge';
+  /** Server engine that produced the successful audio response. */
+  provider: 'siliconflow' | 'edge';
 }
 
 /**

@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef, DragEvent } from 'react';
-import { importLesson, importFromUrl } from '../api/client';
+import { importLesson, importFromUrl, importYouTube } from '../api/client';
 import { useDarkMode } from '../hooks/useDarkMode';
 import { colors, darkColors } from '../styles/tokens';
 
@@ -21,7 +21,7 @@ const LANGUAGES = [
 export default function ImportModal({ onClose, onSuccess }: ImportModalProps) {
   const dark = useDarkMode();
   const c = dark ? darkColors : colors;
-  const [mode, setMode] = useState<'file' | 'text' | 'url'>('file');
+  const [mode, setMode] = useState<'file' | 'text' | 'url' | 'youtube'>('file');
   const [file, setFile] = useState<File | null>(null);
   const [text, setText] = useState('');
   const [url, setUrl] = useState('');
@@ -140,6 +140,22 @@ export default function ImportModal({ onClose, onSuccess }: ImportModalProps) {
         return;
       }
 
+      if (mode === 'youtube') {
+        if (!url.trim()) {
+          setError('请输入 YouTube 视频链接');
+          setLoading(false);
+          return;
+        }
+        if (!url.startsWith('http://') && !url.startsWith('https://')) {
+          setError('请输入有效的 YouTube 链接（以 http:// 或 https:// 开头）');
+          setLoading(false);
+          return;
+        }
+        await importYouTube(url, language, title.trim() || undefined);
+        onSuccess();
+        return;
+      }
+
       const formData = new FormData();
       formData.append('language', language);
       if (title.trim()) {
@@ -237,6 +253,17 @@ export default function ImportModal({ onClose, onSuccess }: ImportModalProps) {
           >
             网页导入
           </button>
+          <button
+            onClick={() => setMode('youtube')}
+            aria-pressed={mode === 'youtube'}
+            style={{
+              ...styles.modeBtn,
+              backgroundColor: mode === 'youtube' ? c.primary : c.bgTertiary,
+              color: mode === 'youtube' ? '#fff' : c.textSecondary,
+            }}
+          >
+            YouTube
+          </button>
         </div>
 
         {/* File upload */}
@@ -311,6 +338,27 @@ export default function ImportModal({ onClose, onSuccess }: ImportModalProps) {
           </div>
         )}
 
+        {/* YouTube import */}
+        {mode === 'youtube' && (
+          <>
+            <div className="import-modal__field" style={styles.field}>
+              <label style={{ ...styles.label, color: c.textSecondary }}>YouTube 视频链接</label>
+              <input
+                type="url"
+                inputMode="url"
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                placeholder="https://www.youtube.com/watch?v=... 或 youtu.be/..."
+                className="import-modal__input"
+                style={{ ...styles.input, borderColor: c.border, backgroundColor: c.bgPrimary, color: c.textPrimary }}
+              />
+              <p style={{ ...styles.dropHint, color: c.textMuted, marginTop: '6px' }}>
+                服务端将抓取原语字幕并（若视频提供）中文字幕轨，按字幕顺序对齐成双语课程。
+              </p>
+            </div>
+          </>
+        )}
+
         {/* Language selector */}
         <div className="import-modal__field" style={styles.field}>
           <label style={{ ...styles.label, color: c.textSecondary }}>目标语言</label>
@@ -349,7 +397,13 @@ export default function ImportModal({ onClose, onSuccess }: ImportModalProps) {
           disabled={loading}
           style={{ ...styles.submitBtn, backgroundColor: c.primary, opacity: loading ? 0.6 : 1 }}
         >
-          {loading ? (mode === 'url' ? '正在抓取网页...' : '导入中...') : '开始导入'}
+          {loading
+            ? mode === 'url'
+              ? '正在抓取网页...'
+              : mode === 'youtube'
+                ? '正在抓取字幕...'
+                : '导入中...'
+            : '开始导入'}
         </button>
       </div>
     </div>

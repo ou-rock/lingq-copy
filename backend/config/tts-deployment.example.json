@@ -1,0 +1,234 @@
+{
+  "$comment": [
+    "Reviewable, non-secret deployment contract example for the SiliconFlow TTS provider.",
+    "Every value here is a placeholder or a non-secret setting. Never place credential",
+    "material in this file, in any Git-tracked file, or in a frontend build variable.",
+    "This example documents required conditions only. It performs no deployment and",
+    "creates or modifies no cloud resource."
+  ],
+  "configVersion": 1,
+  "deploymentName": "__DEPLOYMENT_NAME__",
+  "reviewedBy": "__REVIEWER_IDENTITY__",
+  "reviewedAt": "__RFC3339_TIMESTAMP__",
+
+  "killSwitch": {
+    "environmentVariable": "SILICONFLOW_TTS_ENABLED",
+    "value": "false",
+    "semantics": "Only the literal strings 'true' and 'false' are accepted; anything else disables SiliconFlow.",
+    "rollback": "Set SILICONFLOW_TTS_ENABLED=false and restart the backend. Edge and browser fallback keep working; no cache or quota data has to be deleted."
+  },
+
+  "secret": {
+    "environmentVariable": "SILICONFLOW_API_KEY",
+    "injection": "backend-process-environment-or-cloud-secret-injection",
+    "secretResourceReference": "__SECRET_RESOURCE_REFERENCE__",
+    "readerIdentity": "__BACKEND_TTS_RUNTIME_IDENTITY__",
+    "valueInThisFile": "prohibited",
+    "frontendExposure": "prohibited",
+    "notes": [
+      "The backend reads the rotated Secret once at startup and keeps it in a private field.",
+      "No VITE_* variable, frontend build variable, API response, log, metric label, cache",
+      "metadata entry, or cache identity may carry it.",
+      "Rotation replaces the Secret resource version only; no application source change and",
+      "no frontend rebuild is required.",
+      "When the Secret is absent or invalid, SiliconFlow stays unavailable and Edge continues."
+    ],
+    "rotationAttestation": {
+      "environmentVariable": "SILICONFLOW_ROTATION_ATTESTATION_REF",
+      "reference": "__ROTATION_ATTESTATION_REFERENCE__",
+      "requiredShape": {
+        "status": "revoked-and-rotated",
+        "timestamp": "__RFC3339_TIMESTAMP__"
+      },
+      "notes": [
+        "The reference must resolve to exactly the two non-secret fields above.",
+        "A missing, malformed, future-dated, or credential-bearing attestation keeps",
+        "SiliconFlow disabled."
+      ]
+    }
+  },
+
+  "network": {
+    "hostAllowlist": {
+      "environmentVariable": "SILICONFLOW_API_HOST",
+      "value": "api.siliconflow.com",
+      "endpointPath": "/v1/audio/speech",
+      "port": 443,
+      "tls": "TLS 1.2 or higher, SNI required",
+      "rejected": [
+        "any .cn or suffix-confusable host",
+        "IP-literal or user-info authorities",
+        "private, loopback, and link-local DNS results",
+        "redirects and non-fixed paths",
+        "plaintext HTTP"
+      ]
+    },
+    "egressAllowlist": [
+      "required DNS resolvers",
+      "required cloud service endpoints (Secret store, log sink, cache store, quota store)",
+      "api.siliconflow.com:443"
+    ],
+    "publicIngressPorts": [80, 443],
+    "applicationAndDataTierSources": "approved private sources only (no public ingress to the application or data tier)",
+    "publicIntermediary": {
+      "type": "__LOAD_BALANCER_OR_API_GATEWAY_OR_CDN__",
+      "accessLoggingEnabled": true,
+      "accessLogDestinationReference": "__ACCESS_LOG_DESTINATION_REFERENCE__"
+    }
+  },
+
+  "routing": {
+    "environmentVariable": "TTS_ROUTING_VERSION",
+    "value": "__VERIFIED_IMMUTABLE_ROUTING_VERSION__",
+    "manifestDirectory": "backend/config/tts-routing",
+    "accountScope": "siliconflow-international",
+    "notes": [
+      "The runtime accepts a version identifier only. Model and voice values come from the",
+      "immutable manifest and are never accepted from env, API input, or frontend code.",
+      "A version becomes selectable only after five-language delivery verification and",
+      "recorded reviewer acceptance. Promotion writes a new file; existing files are never edited."
+    ],
+    "edgeFallbackVoices": {
+      "japanese": "ja-JP-NanamiNeural",
+      "cantonese": "zh-HK-HiuGaaiNeural",
+      "german": "de-DE-KatjaNeural",
+      "italian": "it-IT-ElsaNeural",
+      "korean": "ko-KR-SunHiNeural"
+    }
+  },
+
+  "requestLimits": {
+    "SILICONFLOW_TIMEOUT_MS": { "example": 15000, "bounds": [1000, 60000] },
+    "TTS_MAX_AUDIO_BYTES": { "example": 16777216, "bounds": [1048576, 67108864] },
+    "TTS_MAX_CODEPOINTS": { "example": 4000, "bounds": [1, 4000] }
+  },
+
+  "costThresholds": {
+    "TTS_SHORT_WINDOW_SECONDS": { "example": 60, "bounds": [1, 3600] },
+    "TTS_SHORT_WINDOW_REQUESTS": { "example": 10, "bounds": [1, 100] },
+    "TTS_DAILY_REQUESTS": { "example": 100, "bounds": [1, 10000] },
+    "TTS_DAILY_CHARACTERS": { "example": 100000, "bounds": [1, 10000000] },
+    "TTS_GLOBAL_CONCURRENCY": { "example": 4, "bounds": [1, 100] },
+    "notes": [
+      "All five thresholds must be positive integers inside the documented bounds.",
+      "A missing, zero, negative, fractional, or out-of-bounds value disables SiliconFlow",
+      "and preserves Edge (fail-closed, never fail-open)."
+    ]
+  },
+
+  "cacheStore": {
+    "environmentVariable": "TTS_CACHE_DIR",
+    "destinationReference": "__TTS_CACHE_LOCATION_REFERENCE__",
+    "localExample": "./data/tts-cache",
+    "encryptionAtRest": "required",
+    "transportEncryption": "TLS 1.2 or higher for every cache transfer",
+    "contents": "MP3 artifacts plus strict non-secret metadata; no raw learner text, no credential material"
+  },
+
+  "quotaStore": {
+    "kind": "__SINGLE_INSTANCE_SQLITE_OR_SHARED_TRANSACTIONAL_STORE__",
+    "singleInstanceSqlite": {
+      "supported": true,
+      "condition": "Valid only for one application deployment whose processes share exactly one database file."
+    },
+    "multiInstance": {
+      "blockedUnless": "every backend instance shares one transactional Cost Guard store",
+      "onUnmetCondition": "keep SILICONFLOW_TTS_ENABLED=false"
+    },
+    "encryptionAtRest": "required",
+    "transportEncryption": "TLS 1.2 or higher for every quota or authorization data transfer"
+  },
+
+  "logging": {
+    "destinationReference": "__CENTRAL_LOG_DESTINATION_REFERENCE__",
+    "storageMode": "append-only-or-tamper-evident",
+    "minimumRetentionDays": 90,
+    "scope": ["application logs", "public intermediary access logs"],
+    "emittedFields": [
+      "timestamp",
+      "correlationId",
+      "level",
+      "outcome",
+      "provider",
+      "fallbackReason",
+      "elapsedMs",
+      "cacheHit",
+      "codePointCount",
+      "httpStatus"
+    ],
+    "excluded": [
+      "Secret values and authorization headers",
+      "cookies and session material",
+      "raw learner text",
+      "generated audio bytes",
+      "full cache identities",
+      "upstream response bodies",
+      "personally identifying profile data"
+    ],
+    "configChangeAudit": "Record actor identity, timestamp, changed setting names, and before/after non-secret values for security-relevant TTS configuration changes."
+  },
+
+  "monitoring": {
+    "alerts": [
+      "repeated authentication failures",
+      "authorization denials",
+      "invalid SiliconFlow configuration",
+      "sustained provider fallback rate",
+      "quota exhaustion",
+      "concurrency saturation"
+    ],
+    "dashboardMetrics": [
+      "request count",
+      "cache-hit ratio",
+      "provider selection",
+      "fallback reasons",
+      "latency",
+      "daily characters",
+      "active concurrency"
+    ],
+    "labelConstraint": "Bounded label values only; no learner text, user identity, or cache digest dimensions.",
+    "metricSinkFailure": "A non-security metric publish failure must not change authentication, validation, Cost Guard, or provider-chain behavior."
+  },
+
+  "identityAndAccess": {
+    "principle": "least-privilege",
+    "statements": [
+      {
+        "identity": "__BACKEND_TTS_RUNTIME_IDENTITY__",
+        "actions": ["read the configured Secret version"],
+        "resources": ["__SECRET_RESOURCE_REFERENCE__"]
+      },
+      {
+        "identity": "__BACKEND_TTS_RUNTIME_IDENTITY__",
+        "actions": ["write log events"],
+        "resources": ["__CENTRAL_LOG_DESTINATION_REFERENCE__"]
+      },
+      {
+        "identity": "__BACKEND_TTS_RUNTIME_IDENTITY__",
+        "actions": ["read cache objects", "write cache objects"],
+        "resources": ["__TTS_CACHE_LOCATION_REFERENCE__"]
+      },
+      {
+        "identity": "__BACKEND_TTS_RUNTIME_IDENTITY__",
+        "actions": ["read quota records", "write quota records"],
+        "resources": ["__QUOTA_STORE_RESOURCE_REFERENCE__"]
+      }
+    ],
+    "wildcardActions": "prohibited",
+    "wildcardResources": "prohibited unless the service lacks resource-level permissions and the exception is documented here",
+    "documentedExceptions": []
+  },
+
+  "pipeline": {
+    "definitionsAccessControlled": true,
+    "deploymentApprovalIdentity": "__DEPLOYMENT_APPROVER_IDENTITY__",
+    "distinctFromApplicationRuntimeIdentity": true
+  },
+
+  "deliveryBoundary": {
+    "cloudResourceCreationOrModification": "not performed by this specification",
+    "deployment": "not performed by this specification",
+    "gitCommitPushOrPublication": "not performed by this specification",
+    "acceptanceEvidence": "non-secret status, timestamps, references, and aggregate metrics only"
+  }
+}

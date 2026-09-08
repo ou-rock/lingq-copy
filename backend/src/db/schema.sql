@@ -65,7 +65,13 @@ CREATE TABLE IF NOT EXISTS lessons (
   title TEXT NOT NULL,
   language TEXT NOT NULL,
   content TEXT NOT NULL,
-  imported_at TEXT NOT NULL DEFAULT (datetime('now'))
+  imported_at TEXT NOT NULL DEFAULT (datetime('now')),
+  source_url TEXT,
+  audio_url TEXT,
+  translation_pairs TEXT,
+  video_id TEXT,
+  source_channel_id TEXT,
+  caption_track_languages TEXT
 );
 
 -- 分词结果表
@@ -234,6 +240,37 @@ CREATE TABLE IF NOT EXISTS daily_ai_quota (
   PRIMARY KEY (user_id, endpoint_key, usage_date)
 );
 
+-- TTS 每日已计费使用量。按用户和 UTC 日期持久化，重启后继续执行硬性配额。
+CREATE TABLE IF NOT EXISTS tts_daily_quota (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  usage_date TEXT NOT NULL,
+  request_count INTEGER NOT NULL DEFAULT 0 CHECK (request_count >= 0),
+  character_count INTEGER NOT NULL DEFAULT 0 CHECK (character_count >= 0),
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, usage_date)
+);
+
+-- TTS 费用与全局并发预留。生命周期状态由 Cost Guard 原子推进。
+CREATE TABLE IF NOT EXISTS tts_cost_reservations (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  usage_date TEXT NOT NULL,
+  character_count INTEGER NOT NULL CHECK (character_count > 0),
+  reserved_at_ms INTEGER NOT NULL,
+  started_at_ms INTEGER,
+  expires_at_ms INTEGER NOT NULL,
+  released_at_ms INTEGER,
+  state TEXT NOT NULL CHECK (state IN ('reserved', 'started', 'released', 'expired'))
+);
+
+-- 已通过完整缓存校验后授予的用户级音频访问权。
+CREATE TABLE IF NOT EXISTS tts_cache_grants (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  cache_id TEXT NOT NULL,
+  granted_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, cache_id)
+);
+
 -- 索引
 CREATE INDEX IF NOT EXISTS idx_writing_records_user_language_time ON writing_records(user_id, language, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_writing_feedback_record ON writing_feedback_items(record_id);
@@ -247,4 +284,12 @@ CREATE INDEX IF NOT EXISTS idx_word_definitions_lookup ON word_definitions(word_
 CREATE INDEX IF NOT EXISTS idx_discovery_sources_user ON discovery_sources(user_id);
 CREATE INDEX IF NOT EXISTS idx_discovery_inbox_user ON discovery_inbox(user_id, language, status);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_discovery_inbox_dedup ON discovery_inbox(user_id, url_hash);
+CREATE INDEX IF NOT EXISTS idx_tts_daily_quota_usage
+  ON tts_daily_quota(usage_date, user_id);
+CREATE INDEX IF NOT EXISTS idx_tts_cost_reservations_user_time
+  ON tts_cost_reservations(user_id, reserved_at_ms);
+CREATE INDEX IF NOT EXISTS idx_tts_cost_reservations_active
+  ON tts_cost_reservations(state, expires_at_ms);
+CREATE INDEX IF NOT EXISTS idx_tts_cache_grants_lookup
+  ON tts_cache_grants(cache_id, user_id);
 

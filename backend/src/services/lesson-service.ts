@@ -39,7 +39,7 @@ export function listLessons(
 ): LessonWithProgress[] {
   const db = getDatabase();
 
-  let query = 'SELECT id, title, language, content, imported_at, source_url, audio_url FROM lessons WHERE 1=1';
+  let query = 'SELECT id, title, language, content, imported_at, source_url, audio_url, video_id, source_channel_id, caption_track_languages FROM lessons WHERE 1=1';
   const params: any[] = [];
 
   if (userId) {
@@ -62,6 +62,9 @@ export function listLessons(
     imported_at: string;
     source_url?: string | null;
     audio_url?: string | null;
+    video_id?: string | null;
+    source_channel_id?: string | null;
+    caption_track_languages?: string | null;
   }[];
 
   const lessons: LessonWithProgress[] = rows.map((row) => {
@@ -76,6 +79,9 @@ export function listLessons(
       importedAt: row.imported_at,
       sourceUrl: row.source_url || undefined,
       audioUrl: row.audio_url || undefined,
+      videoId: row.video_id || undefined,
+      sourceChannelId: row.source_channel_id || undefined,
+      captionTrackLanguages: row.caption_track_languages || undefined,
       totalWords,
       knownWords,
       progress,
@@ -92,7 +98,7 @@ export function listLessons(
 export function getLesson(id: string, userId?: string): Lesson | null {
   const db = getDatabase();
 
-  let query = 'SELECT id, title, language, content, imported_at, source_url, audio_url FROM lessons WHERE id = ?';
+  let query = 'SELECT id, title, language, content, imported_at, source_url, audio_url, video_id, source_channel_id, caption_track_languages FROM lessons WHERE id = ?';
   const params: any[] = [id];
 
   if (userId) {
@@ -108,6 +114,9 @@ export function getLesson(id: string, userId?: string): Lesson | null {
     imported_at: string;
     source_url?: string | null;
     audio_url?: string | null;
+    video_id?: string | null;
+    source_channel_id?: string | null;
+    caption_track_languages?: string | null;
   } | undefined;
 
   if (!row) {
@@ -122,6 +131,9 @@ export function getLesson(id: string, userId?: string): Lesson | null {
     importedAt: row.imported_at,
     sourceUrl: row.source_url || undefined,
     audioUrl: row.audio_url || undefined,
+    videoId: row.video_id || undefined,
+    sourceChannelId: row.source_channel_id || undefined,
+    captionTrackLanguages: row.caption_track_languages || undefined,
   };
 }
 
@@ -143,7 +155,7 @@ export function deleteLesson(id: string, userId?: string): boolean {
 
 export function getLessonWithTokens(id: string, userId?: string): LessonWithTokens | null {
   const db = getDatabase();
-  let query = 'SELECT id, title, language, content, imported_at FROM lessons WHERE id = ?';
+  let query = 'SELECT id, title, language, content, imported_at, translation_pairs, video_id, source_channel_id, caption_track_languages FROM lessons WHERE id = ?';
   const params: any[] = [id];
 
   if (userId) {
@@ -157,6 +169,10 @@ export function getLessonWithTokens(id: string, userId?: string): LessonWithToke
     language: string;
     content: string;
     imported_at: string;
+    translation_pairs: string | null;
+    video_id: string | null;
+    source_channel_id: string | null;
+    caption_track_languages: string | null;
   } | undefined;
 
   if (!lessonRow) {
@@ -164,8 +180,8 @@ export function getLessonWithTokens(id: string, userId?: string): LessonWithToke
   }
 
   const tokenRows = db.prepare(
-    'SELECT text, position, sentence_index, reading, part_of_speech, base_form FROM lesson_tokens WHERE lesson_id = ? ORDER BY position ASC'
-  ).all(id) as { text: string; position: number; sentence_index: number; reading: string | null; part_of_speech: string | null; base_form: string | null }[];
+    'SELECT text, position, sentence_index, reading, part_of_speech, base_form, start_time, end_time FROM lesson_tokens WHERE lesson_id = ? ORDER BY position ASC'
+  ).all(id) as { text: string; position: number; sentence_index: number; reading: string | null; part_of_speech: string | null; base_form: string | null; start_time: number | null; end_time: number | null }[];
 
   const tokens: Token[] = tokenRows.map((row) => ({
     text: row.text,
@@ -174,6 +190,8 @@ export function getLessonWithTokens(id: string, userId?: string): LessonWithToke
     ...(row.reading ? { reading: row.reading } : {}),
     ...(row.part_of_speech ? { partOfSpeech: row.part_of_speech } : {}),
     ...(row.base_form ? { baseForm: row.base_form } : {}),
+    ...(row.start_time != null ? { startTime: row.start_time } : {}),
+    ...(row.end_time != null ? { endTime: row.end_time } : {}),
   }));
 
   return {
@@ -182,6 +200,10 @@ export function getLessonWithTokens(id: string, userId?: string): LessonWithToke
     language: lessonRow.language as TargetLanguage,
     content: lessonRow.content,
     importedAt: lessonRow.imported_at,
+    translationPairs: lessonRow.translation_pairs || undefined,
+    videoId: lessonRow.video_id || undefined,
+    sourceChannelId: lessonRow.source_channel_id || undefined,
+    captionTrackLanguages: lessonRow.caption_track_languages || undefined,
     tokens,
   };
 }
