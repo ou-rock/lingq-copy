@@ -1,0 +1,69 @@
+{
+  "feature": "siliconflow-ai-tts",
+  "mode": "full",
+  "generatedAt": "2026-09-08T13:06:36.030Z",
+  "ok": true,
+  "blockingFailures": [],
+  "checks": [
+    {
+      "name": "runtime",
+      "status": "pass",
+      "blocking": true,
+      "detail": "Node 22.20.0"
+    },
+    {
+      "name": "secret-scan",
+      "status": "pass",
+      "blocking": true,
+      "detail": "no credential or canary in sources/build/config/history"
+    },
+    {
+      "name": "vite-secret",
+      "status": "pass",
+      "blocking": true,
+      "detail": "no frontend build var references a SiliconFlow secret"
+    },
+    {
+      "name": "dep-audit",
+      "status": "pass",
+      "blocking": true,
+      "detail": "no high/critical production vulnerabilities"
+    },
+    {
+      "name": "sbom",
+      "status": "pass",
+      "blocking": false,
+      "detail": "257 production packages inventoried"
+    },
+    {
+      "name": "manifest-digest",
+      "status": "pass",
+      "blocking": false,
+      "detail": "schema.json:632dedf62d5981b1"
+    },
+    {
+      "name": "security-headers",
+      "status": "pass",
+      "blocking": true,
+      "detail": "nosniff/frame/referrer/same-origin present, no wildcard ACAO"
+    },
+    {
+      "name": "no-deployment",
+      "status": "pass",
+      "blocking": true,
+      "detail": "no deploy/push/commit in the delivery path"
+    },
+    {
+      "name": "tests",
+      "status": "pass",
+      "blocking": true,
+      "detail": "backend + frontend suites green"
+    },
+    {
+      "name": "build",
+      "status": "pass",
+      "blocking": true,
+      "detail": "backend + frontend build ok"
+    }
+  ]
+}

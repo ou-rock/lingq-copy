@@ -396,7 +396,7 @@
     - **Verification:** 运行 `npm test`、`npm run build:backend`、`npm run build:frontend` 及交付验证脚本；记录 PBT seed、dependency/SBOM 和 Secret scan 非敏感摘要。
     - _Requirements: 9.8, 11.7-11.10, 12.2, 12.4-12.10, 13.1, 13.10-13.13_
 
-- [ ] 11. Final checkpoint - Ensure all tests pass
+- [x] 11. Final checkpoint - Ensure all tests pass
   - Ensure all tests pass, ask the user if questions arise.
   - 确认 SiliconFlow 在无已轮换新 Secret、无有效轮换证明或无已验收冻结路由时保持关闭，Edge 与 Browser fallback 正常。
   - 确认未部署、未创建/修改云资源、未写入真实 Secret、未执行 Git commit 或 Git push。
