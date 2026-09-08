@@ -24,17 +24,20 @@ describe('countTtsCodePoints', () => {
     expect(countTtsCodePoints('粤语测试')).toBe(4);
   });
 
-  it('counts combining marks and zero-width joiners correctly', () => {
-    // é = U+0065 (e) + U+0301 (combining acute) — must count as 2 code points
-    expect(countTtsCodePoints('é')).toBe(2);
-    // emoji with ZWJ sequence: 👨‍👩‍👧 = man + ZWJ + woman + ZWJ + girl
-    expect(countTtsCodePoints('👨‍👩‍👧')).toBe(5);
+  it('counts combining marks and zero-width joiners by code point', () => {
+    // Explicit escapes so the assertion does not depend on how the editor
+    // saved the literal (precomposed vs decomposed).
+    // e + combining acute = 2 code points.
+    expect(countTtsCodePoints('e\u0301')).toBe(2);
+    // Precomposed é (U+00E9) = 1 code point.
+    expect(countTtsCodePoints('\u00e9')).toBe(1);
+    // Family emoji: man ZWJ woman ZWJ girl = 3 astral + 2 ZWJ = 5 code points.
+    expect(countTtsCodePoints('\u{1F468}\u200D\u{1F469}\u200D\u{1F467}')).toBe(5);
   });
 
   it('counts astral symbols (surrogate pairs) as one code point', () => {
-    // U+1F600 = 😀
-    expect(countTtsCodePoints('😀')).toBe(1);
-    expect(countTtsCodePoints('a😀b')).toBe(3);
+    expect(countTtsCodePoints('\u{1F600}')).toBe(1);
+    expect(countTtsCodePoints('a\u{1F600}b')).toBe(3);
   });
 });
 

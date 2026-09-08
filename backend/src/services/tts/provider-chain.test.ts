@@ -355,13 +355,17 @@ describe('ProviderChain.synthesize', () => {
       synthesize: vi.fn(async () => makeArtifact('edge')),
     });
     const costGate = {
-      reserve: vi.fn(async () => {
-        throw new Error('db gone');
+      reserve: vi.fn(async (provider: TtsProvider) => {
+        if (provider === 'siliconflow') throw new Error('db gone');
+        return null; // edge is unmetered here, so it still runs
       }),
     };
     const chain = new ProviderChain({ providers: [sf, edge], costGate });
 
     const result = await chain.synthesize(makeRequest(), new AbortController().signal);
+    expect(sf.synthesize).not.toHaveBeenCalled();
+    expect(edge.synthesize).toHaveBeenCalledTimes(1);
+    expect(result.artifact.provider).toBe('edge');
     expect(
       result.attempts.find((a) => a.provider === 'siliconflow'),
     ).toEqual({ provider: 'siliconflow', outcome: 'skipped', reason: 'invalid_cost_config' });
