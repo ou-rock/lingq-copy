@@ -131,6 +131,23 @@ export async function postLibraryTest() {
   return res.json();
 }
 
+/* ---------------- 频道追踪（免费 channel/resolve + channel/latest） ---------------- */
+
+async function getJSONOrThrow(url) {
+  const res = await fetch(url);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `请求失败（HTTP ${res.status}）`);
+  return data;
+}
+
+export async function fetchChannel(input) {
+  return getJSONOrThrow(`${BASE}/api/library/channel?input=${encodeURIComponent(input)}`);
+}
+
+export async function fetchChannelLatest(channel, { limit = 12 } = {}) {
+  const params = new URLSearchParams({ channel, limit: String(limit) });
+  return getJSONOrThrow(`${BASE}/api/library/channel/latest?${params}`);
+}
 /* ---------------- 高频词汇库（主题音频闪卡） ---------------- */
 
 export async function fetchVocabBank() {

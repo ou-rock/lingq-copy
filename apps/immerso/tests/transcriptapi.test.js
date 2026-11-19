@@ -213,3 +213,37 @@ test('真实响应结构锁定：info 的 metadata/available_languages(kind) 与
   assert.equal(tr.sentences[0].duration, 3.484);
   assert.equal(tr.lang, 'ja');
 });
+
+test('getChannelLatest 归一化多种响应结构并缓存', async () => {
+  writeKey('ta-test-key');
+  let calls = 0;
+  mockFetch((url) => {
+    calls += 1;
+    assert.ok(url.includes('/channel/latest'), `URL 异常: ${url}`);
+    assert.ok(url.includes('channel=UC123'), '应带频道 ID');
+    return {
+      body: {
+        videos: [
+          { videoId: 'vidA', title: '视频 1', author: 'ChanA', duration: '10:00' },
+          { id: 'vidB', title: '视频 2', url: 'https://youtu.be/vidB' },
+          { title: '无 ID 应被过滤' },
+        ],
+      },
+    };
+  });
+
+  const first = await ta.getChannelLatest('UC123', { limit: 5 });
+  assert.equal(first.videos.length, 2, '应过滤掉没有视频 ID 的条目');
+  assert.equal(first.videos[0].videoId, 'vidA');
+  assert.equal(first.videos[1].videoId, 'vidB');
+  assert.ok(first.videos[1].thumbnail.includes('vidB'), '缺缩略图应回退 ytimg');
+
+  const second = await ta.getChannelLatest('UC123', { limit: 5 });
+  assert.equal(calls, 1, '第二次应命中缓存');
+  assert.equal(second.cached, true);
+});
+
+test('getChannelLatest：缺频道 ID 明确报错', async () => {
+  writeKey('ta-test-key');
+  await assert.rejects(() => ta.getChannelLatest(''), /缺少频道 ID/);
+});

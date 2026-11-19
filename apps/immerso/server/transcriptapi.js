@@ -251,8 +251,39 @@ export async function enrichWithCaptions(videos, langPrefix = '') {
   });
 }
 
-export async function resolveChannel(input) {  const data = await call('/channel/resolve', { input });
+export async function resolveChannel(input) {
+  const data = await call('/channel/resolve', { input });
   return { channelId: data?.channelId || data?.channel_id || data?.id || null, raw: data };
+}
+
+// 频道最新视频（设计文档 §2.4 第 1 步「发现与检索」：channel/latest 免费追踪优质母语频道）。
+// 响应结构按公开文档防御性解析：兼容 {videos:[...]} / {items:[...]} / {results:[...]} 与裸数组。
+export async function getChannelLatest(channelId, { limit = 12 } = {}) {
+  if (!channelId) throw Object.assign(new Error('缺少频道 ID（请先 resolve）'), { code: 'BAD_CHANNEL' });
+  const cacheKey = `channel:${hash(`${channelId}|${limit}`)}`;
+  const cached = readCache(cacheKey);
+  if (cached) return { ...cached, cached: true };
+
+  const data = await call('/channel/latest', { channel: channelId, limit });
+  const raw = data?.videos || data?.items || data?.results || (Array.isArray(data) ? data : []);
+  const videos = raw.map((v) => {
+    // 先归一化出视频 ID，再据此回填缩略图/链接（否则 {id:...} 形状会漏回填）
+    const videoId = v.videoId || v.id || v.video_id || parseVideoId(v.url || v.link) || null;
+    return {
+      videoId,
+      title: v.title || v.name || '',
+      author: v.author || v.channel || v.channelTitle || v.channel_name || data?.channelName || data?.author || '',
+      thumbnail: v.thumbnail || v.thumb || (videoId ? `https://img.youtube.com/vi/${videoId}/mqdefault.jpg` : null),
+      url: v.url || v.link || (videoId ? `https://www.youtube.com/watch?v=${videoId}` : null),
+      duration: v.duration || v.length || null,
+      views: v.views || v.viewCount || v.view_count || null,
+      publishedAt: v.publishedAt || v.published_at || v.uploadDate || null,
+    };
+  }).filter((v) => v.videoId);
+
+  const result = { channelId, videos };
+  writeCache(cacheKey, result, 30 * 60 * 1000); // 频道列表缓存 30 分钟
+  return result;
 }
 
 // 连接测试：用一句固定搜索验证 key（消耗 1 credit）。

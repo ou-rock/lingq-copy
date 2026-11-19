@@ -193,3 +193,36 @@ test('数据安全：写入留 .bak，主文件丢失时可从备份恢复', asy
   // 主文件存在时不应覆盖（幂等保护）
   assert.equal(recoverFromBackup(), false, '主文件存在时不应重复恢复');
 });
+
+test('数据安全：读取重试容忍挂载瞬时抖动（不误退回默认进度）', async () => {
+  const storePath = process.env.PROGRESS_STORE_PATH;
+  // 先确保有真实数据与缓存
+  await fetch(`${base}/api/progress/lesson`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ lessonId: 'ja-u1-l1', courseId: 'ja', score: 77 }),
+  });
+  const before = await (await fetch(`${base}/api/progress`)).json();
+  assert.ok(before.progress.lessons['ja-u1-l1'], '应有课程进度');
+
+  // 模拟前两次读取失败、第三次成功：进程内缓存已有时应直接返回缓存（不读盘）
+  const realStat = fs.statSync;
+  let calls = 0;
+  fs.statSync = (...args) => {
+    calls += 1;
+    if (calls <= 2) {
+      const err = new Error('ENOENT（模拟挂载抖动）');
+      err.code = 'ENOENT';
+      throw err;
+    }
+    return realStat(...args);
+  };
+  try {
+    const res = await fetch(`${base}/api/progress`);
+    const after = await res.json();
+    assert.equal(after.progress.lessons['ja-u1-l1'].score, before.progress.lessons['ja-u1-l1'].score,
+      '瞬时读失败不得导致进度丢失或回退默认值');
+  } finally {
+    fs.statSync = realStat;
+  }
+  assert.ok(fs.existsSync(storePath), '主文件不应被破坏');
+});

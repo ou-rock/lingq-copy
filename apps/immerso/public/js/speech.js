@@ -52,8 +52,12 @@ function playBlobUrl(url) {
     audio.onerror = () => finish(false);
     // 兜底：个别环境（自动播放被拦截、事件不触发）里 Promise 可能永不 settle，
     // 8 秒后按失败收尾，避免调用方（播放按钮/跟读流程）一直等待。
+    // 同时把音频停掉：否则兜底触发后音频可能还在播，调用方降级到浏览器语音时两道声音重叠。
     // unref：Node 测试环境下不拖住事件循环（浏览器中为 no-op）
-    const fallbackTimer = setTimeout(() => finish(false), 8000);
+    const fallbackTimer = setTimeout(() => {
+      try { audio.pause(); } catch { /* noop */ }
+      finish(false);
+    }, 8000);
     fallbackTimer.unref?.();
     try {
       const played = audio.play?.();
@@ -150,7 +154,10 @@ export function mediaRecorderAvailable() {
   return typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
 }
 
-// 录音，返回 { blob, url, mime }；stop() 结束。
+// 录音，返回 { stop }；stop() 结束并 resolve 出 { blob, url, mime }。
+// 三个调用方（课程跟读页 / 情景对话 / 视频影子跟读）都写
+// `const { blob, url } = await recording.stop()`，因此 stop() 必须 resolve 出结果对象——
+// 早先实现让 stop() 返回 undefined，解构直接 TypeError，整条降级链路不可用（BUG-R3-01）。
 export function record() {
   return new Promise((resolve, reject) => {
     if (!mediaRecorderAvailable()) {
@@ -161,16 +168,41 @@ export function record() {
       const mime = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '';
       const rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
       const chunks = [];
-      rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
-      rec.onstop = () => {
+      let pending = null;   // stop() 正在等待 onstop 产出结果
+      let result = null;    // onstop 已产出的结果（重复 stop() 直接复用）
+
+      const buildResult = () => {
         stream.getTracks().forEach((t) => t.stop());
         const blob = new Blob(chunks, { type: mime || 'audio/webm' });
-        resolve({ blob, url: URL.createObjectURL(blob), mime: blob.type });
+        return { blob, url: URL.createObjectURL(blob), mime: blob.type };
       };
-      rec.onerror = (e) => { stream.getTracks().forEach((t) => t.stop()); reject(e.error || new Error('rec-error')); };
+
+      rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+      rec.onstop = () => {
+        result = result || buildResult();
+        if (pending) { pending.resolve(result); pending = null; }
+      };
+      rec.onerror = (e) => {
+        const err = e?.error || new Error('rec-error');
+        stream.getTracks().forEach((t) => t.stop());
+        if (pending) { pending.reject(err); pending = null; }
+        reject(err);
+      };
       rec.start();
       resolve({
-        stop: () => { try { rec.state !== 'inactive' && rec.stop(); } catch { /* noop */ } },
+        stop: () => new Promise((res, rej) => {
+          if (result) { res(result); return; }        // 已经停过：直接复用同一份结果
+          pending = { resolve: res, reject: rej };
+          try {
+            if (rec.state === 'inactive') {          // 已停但 onstop 未触发：就地取材
+              result = buildResult();
+              pending.resolve(result);
+              pending = null;
+            } else {
+              rec.stop();
+            }
+          } catch (err) { rej(err); }
+        }),
       });
     }).catch(reject);
   });

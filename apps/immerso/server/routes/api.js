@@ -353,6 +353,40 @@ api.post('/library/test', async (_req, res) => {
   res.json(await transcriptapi.testConnection());
 });
 
+/* ---------------- 频道追踪（设计文档 §2.4 发现与检索：免费 channel/latest） ---------------- */
+
+// 解析频道句柄/ID（免费）。
+api.get('/library/channel', async (req, res) => {
+  const { input } = req.query;
+  if (!input) return res.status(400).json({ error: 'input is required（@handle 或频道 ID）' });
+  try {
+    const { channelId, raw } = await transcriptapi.resolveChannel(input);
+    if (!channelId) {
+      return res.status(404).json({ error: '未找到该频道', code: 'CHANNEL_NOT_FOUND' });
+    }
+    res.json({ channelId, channel: raw?.channel || raw });
+  } catch (err) {
+    const status = String(err.code || '').startsWith('HTTP_') ? Number(String(err.code).slice(5)) : 502;
+    res.status(status === 400 || status === 401 || status === 429 ? status : 502)
+      .json({ error: String(err.message || err), code: String(err.code || '') });
+  }
+});
+
+// 频道最新视频（免费）：用于持续追踪优质母语频道更新。
+api.get('/library/channel/latest', async (req, res) => {
+  const { channel, limit } = req.query;
+  if (!channel) return res.status(400).json({ error: 'channel is required（频道 ID）' });
+  try {
+    const result = await transcriptapi.getChannelLatest(channel, {
+      limit: Math.min(24, Math.max(1, Number(limit) || 12)),
+    });
+    res.json(result);
+  } catch (err) {
+    const status = String(err.code || '').startsWith('HTTP_') ? Number(String(err.code).slice(5)) : 502;
+    res.status(status === 400 || status === 401 || status === 429 ? status : 502)
+      .json({ error: String(err.message || err), code: String(err.code || '') });
+  }
+});
 /* ---------------- 多设备进度同步（导出 / 导入） ---------------- */
 
 // 导出进度快照（带元数据与摘要，便于另一台设备预览）。

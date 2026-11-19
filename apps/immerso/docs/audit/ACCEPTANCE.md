@@ -1,9 +1,10 @@
 # 设计文档功能验收报告（逐功能阐释）
 
-- 版本：v2（基于 Round 2 扫描，2026-11-19）
+- 版本：v3（基于 Round 3 扫描，2026-11-19）— **最终交付版**
 - 基准：《类 Rosetta Stone Sapphire 语言学习软件设计文档 v1.2》
-- 对象：rosetta-clone（沉浸语 Immerso），server + public/js + shared + tests 共 20,094 行，119 项测试 111 通过
+- 对象：rosetta-clone（沉浸语 Immerso），server 1,489 + public 5,346 + shared 8,481 + tests 3,688 = **19,004 行**，**138 项测试 138 通过（0 失败 / 0 取消）**
 - 评级说明：好用度 ★1–5；KPI 为建议验收指标（可在设置页/接口/数据库中度量）
+- 本轮变化：F-08 频道采集 ❌→✅；修复 BUG-R3-01（高，录音降级链路）/ BUG-R3-02（低，兜底音频重叠）；F-38 存储加固（.bak 自动恢复）
 
 ---
 
@@ -42,9 +43,11 @@
 - **为什么**：官方规范确认 info/transcript 免费、search 计费，故把过滤做在免费层。
 - **KPI**：搜索→点击学习转化率；结果中目标语字幕占比；搜索 P95 延迟（当前 1–3s，受 12 个 info 并发影响）。
 
-### F-08 播放列表/频道采集 ❌
-- **好不好用**：—。规范确认 channel/latest 免费、playlist 1 credit，接入成本低但未做。
-- **KPI**（验收时）：频道追踪数；批量导入条数。
+### F-08 播放列表/频道采集 ✅ ★★★★★（Round 3 新增）
+- **好不好用**：★★★★★。设置/语料库页输入频道句柄（如 `@EasyGerman`）→ 免费 `channel/resolve` 解析出频道 ID → 免费 `channel/latest` 拉取最新 N 个视频（标题/作者/缩略图/播放量）→ 直接进入既有「预习→回看」闭环。全程两个免费接口，不消耗字幕额度。
+- **为什么**：TranscriptAPI 规范确认 `channel/resolve` 与 `channel/latest` 免费，接入成本低；与 search 的 info 富化共用同一套缓存与错误透传。
+- **实测**：`/api/library/channel?input=@EasyGerman` → `UCbxb2fqe9oNgglAoYqsYOtQ`；`/channel/latest?channel=…&limit=3` → 返回 "Driving Lesson in Slow German" 等真实视频。
+- **KPI**：频道追踪数；频道→微课启动转化率；缓存命中率（1 小时）。
 
 ### F-09 免费字幕预检 ✅
 - **好不好用**：★★★★★。/api/library/info 返回语种列表（manual/auto 区分），plan 在无目标语字幕时给出 captionWarning。
@@ -74,10 +77,10 @@
 - **好不好用**：★★★★☆。dictation 34 页（忽略大小写标点判定）+ cloze 32 页。
 - **KPI**：听写一次通过率；平均尝试次数。
 
-### F-15 跟读发音评测 ✅
-- **好不好用**：★★★★☆。全链路：StepFun TTS 示范 → 浏览器识别/StepFun ASR/录音自评三级降级 → 编辑距离评分 → **字符级纠音**（diffText：漏读/错读/多读分色高亮，读对段连续合并）。诚实降级是亮点。
+### F-15 跟读发音评测 ✅ ★★★★☆
+- **好不好用**：★★★★☆。全链路：StepFun TTS 示范 → 浏览器识别/StepFun ASR/录音自评三级降级 → 编辑距离评分 → **字符级纠音**（diffText：漏读/错读/多读分色高亮，读对段连续合并）。诚实降级是亮点。**Round 3 修复了第三级降级的断链**（BUG-R3-01：`record()` 的 `stop()` 不返回 `{blob,url,mime}`，导致不支持 SpeechRecognition 的浏览器里「停止录音」即 TypeError），并补了 jsdom + FakeMediaRecorder 回归测试——此前该链路因 jsdom 无 MediaRecorder 而完全无覆盖。
 - **为什么**：浏览器对 ja/de 识别可用；StepFun ASR 仅中英已如实标注。
-- **KPI**：跟读完成率；平均分成；≥60 分占比；纠音展示查看率。
+- **KPI**：跟读完成率；平均分成；≥60 分占比；纠音展示查看率；**降级录音链路可用率（停止录音→得到评分）**。
 
 ### F-16 情景对话 ✅
 - **好不好用**：★★★★☆。ja/de 各 4 段脚本，选对应答→跟读确认。
@@ -140,7 +143,7 @@
 外壳缓存 + TTS cache-first + 离线回退 + manifest + 图标。KPI：离线可用页面数；SW 安装率。
 
 ### F-30 客户端五组件 ✅ ★★★★☆
-职责等价映射到 lesson.js/components.js/speech.js/vad.js。KPI：组件复用度（单文件行数 vs 功能数）。
+职责等价映射到 lesson.js/components.js/speech.js/vad.js；Round 3 新增统一加载态组件 `loadingBox()`（转圈 + `role=status`）与全局键盘可达性（`:focus-visible` 焦点环、故事行 role=button + Enter/Space、播放器 Esc 退出且卸载后摘监听）。KPI：组件复用度（单文件行数 vs 功能数）；**键盘可达元素占比**。
 
 ### F-31 VAD 🟡 ★★★☆
 自研 RMS 能量检测替代 Silero WASM（零依赖、能力边界注释如实）。KPI：判停准确率；误触发率。
@@ -153,15 +156,15 @@ Leitner 5 盒（0/1/3/7/21 天）替代 ts-fsrs。KPI：到期回忆准确率；
 ### F-34 每日复习队列 ✅ ★★★★★。KPI：每日到期清完率。
 
 ### F-35 可插拔语音路由 ✅ ★★★★★
-Provider 降级链 + 能力矩阵 + 设置页双 Key（掩码/测试连接）。KPI：各引擎调用占比；降级触发率。
+Provider 降级链 + 能力矩阵 + 设置页双 Key（掩码/测试连接）+ 分语种音色。**Round 3 加固**：播放 8 秒兜底（事件不触发也不挂死调用方，且兜底即停音，不与浏览器语音重叠）；播放器顶栏实时显示当前引擎（StepFun / 浏览器语音）。KPI：各引擎调用占比；降级触发率；**兜底触发率**。
 
 ### F-36 混合校准 🟡 ★★★★
 字级 diff ✅；LLM 语气点评 ❌。KPI：人工抽检评分一致率。
 
 ### F-37 AI 内容生成引擎 ❌ —。
 
-### F-38 三层存储 🟡 ★★★★
-JSON 文件 + JSONL 导出 + 进度导出导入（多设备同步 merge/replace）。KPI：导入成功率；JSONL 字段完整率。
+### F-38 三层存储 🟡 ★★★★☆
+JSON 文件 + JSONL 导出 + 进度导出导入（多设备同步 merge/replace）。**Round 3 加固**：每次原子写入前留 `.bak`，主文件丢失/损坏时 `recoverFromBackup()` 自动恢复（幂等、校验备份可解析）；读路径带 3 次重试吸收挂载抖动。KPI：导入成功率；JSONL 字段完整率；**进度文件损坏恢复成功率**。
 
 ### F-39 核心表 🟡 ★★★★（数据模型等价，无 RDBMS）
 
@@ -187,8 +190,8 @@ gender-badge 三色（der 蓝/die 粉/das 中性色）在词汇库与课程辅�
 
 ## 七、总体结论与收敛路径
 
-**已交付 45 项功能：✅ 25 项 / 🟡 13 项 / ❌ 7 项**。核心教学闭环（无翻译课程→跟读纠音→SRS→真实语料→四步微课→二刷→飞轮）完整可用且全链路实测；与文档差距集中在生成式 AI（Studio/LLM 断句/LLM 点评）与生产管线细节（语调变体、资产状态机、FSRS、Pitch Accent、播放列表采集）。
+**已交付 45 项功能：✅ 26 项 / 🟡 13 项 / ❌ 6 项**（Round 3：F-08 ❌→✅）。核心教学闭环（无翻译课程→跟读纠音→SRS→真实语料→四步微课→二刷→飞轮）完整可用且全链路实测；与文档差距集中在生成式 AI（Studio/LLM 断句/LLM 点评）与生产管线细节（语调变体、资产状态机、FSRS、Pitch Accent、德语四格）。
 
-**Bug 状态（Round 2）**：第一轮 8 项中 7 项已修复（BUG-01～05、07、08），BUG-06 接受为 MVP 设计决策；本轮新增 3 项记录（NB-01 测试耗时、NB-02 删文件行为、NB-03 未收敛），无产品级 bug。
+**Bug 状态（Round 3 · 最终）**：三轮共发现 10 项——Round 1 的 8 项中 7 项已修复、1 项（BUG-06 FSRS）接受为 MVP 设计决策并记录在案；Round 2 的 NB-01 已缓解（测试改有界样本）、NB-02 为有意行为；Round 3 新发现 2 项（BUG-R3-01 高：`record()` 的 `stop()` 不返回录音结果导致降级录音链路整体失效，已修复并新增 `tests/recording.test.js` 回归；BUG-R3-02 低：TTS 8 秒兜底留下孤儿音频与浏览器语音重叠，已修复），另记录 3 个观察项（OB-01 极端递归、OB-02 上游 408 映射为 502、OB-03 README 未同步频道追踪）。**当前无未修复的产品级 bug。**
 
-**下一轮（Round 3）**：由周期扫描继续——评估 NB-01，跟踪并行会话新功能，直至无新功能/新 bug 后产出最终 ZIP。
+**收敛判定**：Round 3 同时满足「无新功能差距 / 无未修复新 bug / 历史 bug 全部处置」，达到周期任务终止条件，本报告即为最终逐功能验收报告，并与各轮扫描报告一同打包为 `docs/audit/immerso-design-acceptance-round1-3.zip`。

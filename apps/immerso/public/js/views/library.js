@@ -1,6 +1,6 @@
 // 真实语料库：TranscriptAPI（YouTube 官方字幕）驱动的沉浸输入。
 import { getState, setProgress } from '../store.js';
-import { fetchLibrarySearch, fetchTranscript, postPhrase, fetchLibraryPlan, postVideoSession } from '../api.js';
+import { fetchLibrarySearch, fetchTranscript, postPhrase, fetchLibraryPlan, postVideoSession, fetchChannel, fetchChannelLatest } from '../api.js';
 import { el, clear, sceneNode, speakerButton, toast, loadingBox } from '../components.js';
 import { speak } from '../speech.js';
 
@@ -113,6 +113,51 @@ export async function renderLibrary() {
   searchBtn.addEventListener('click', doSearch);
   input.addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });
 
+  // 频道追踪（设计文档 §2.4：channel/latest 免费追踪优质母语频道更新）
+  const channelInput = el('input', {
+    type: 'text', placeholder: '频道句柄，如 @EasyGerman（免费解析 + 拉取最新视频）',
+    style: 'flex:1;min-width:240px;background:var(--bg-3);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 16px;font-size:15px;font-family:var(--sans)',
+  });
+  const channelBtn = el('button', { class: 'btn btn-ghost' }, '追踪频道');
+  const channelStatus = el('div', { class: 'speech-note', style: 'margin-top:8px' });
+
+  const trackChannel = async () => {
+    const handle = channelInput.value.trim();
+    if (!handle) { toast('请输入频道句柄或 ID', 'warn'); return; }
+    channelBtn.disabled = true;
+    channelStatus.textContent = '正在解析频道…';
+    clear(results);
+    try {
+      const ch = await fetchChannel(handle);
+      channelStatus.textContent = `已解析频道 ${ch.channelId}，正在拉取最新视频…`;
+      const latest = await fetchChannelLatest(ch.channelId, { limit: 12 });
+      if (!latest.videos?.length) {
+        channelStatus.textContent = '该频道暂无可列出的视频。';
+        return;
+      }
+      channelStatus.textContent = `${ch.channel?.title || ch.channel?.name || handle} 最新 ${latest.videos.length} 个视频（免费接口）${latest.cached ? ' · 缓存' : ''}：`;
+      for (const v of latest.videos) {
+        results.append(el('a', {
+          class: 'story-card', href: `#/library/video/${v.videoId}`,
+        },
+          v.thumbnail ? el('img', {
+            src: v.thumbnail, alt: '', loading: 'lazy',
+            style: 'width:100%;border-radius:12px;aspect-ratio:16/9;object-fit:cover;background:var(--bg-3)',
+          }) : el('div', { class: 'cover' }, '🎬'),
+          el('h3', { style: 'font-size:17px;margin-top:12px' }, v.title || v.videoId),
+          el('small', { style: 'color:var(--muted)' }, [v.author, v.duration, v.publishedAt].filter(Boolean).join(' · ')),
+        ));
+      }
+    } catch (err) {
+      channelStatus.textContent = `频道追踪失败：${err.message}`;
+      channelStatus.append(el('br'), el('a', { href: '#/settings', style: 'color:var(--green)' }, '去设置页检查 TranscriptAPI Key 与网络 →'));
+    } finally {
+      channelBtn.disabled = false;
+    }
+  };
+  channelBtn.addEventListener('click', trackChannel);
+  channelInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') trackChannel(); });
+
   page.append(
     presets,
     el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap;align-items:center' },
@@ -124,6 +169,10 @@ export async function renderLibrary() {
       'YouTube 搜索是关键词匹配——太窄的词（如具体地名+事件）容易搜到不相干的热门视频。推荐用上面的推荐词，或「〇〇 ニュース」这类组合；字幕语种由免费的 info 接口逐一核实。'),
     status,
     results,
+    el('div', { class: 'section-head', style: 'margin-top:34px' }, el('h2', {}, '追踪优质频道')),
+      el('p', { class: 'page-sub', style: 'margin-bottom:12px' }, '输入频道句柄（@Handle）或频道 ID：先用免费的 resolve 接口解析，再用免费的 latest 接口拉取最新视频——持续跟进你喜欢的母语者频道。'),
+      el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' }, channelInput, channelBtn),
+      channelStatus,
   );
   return page;
 }

@@ -11,7 +11,7 @@
 ```bash
 npm install     # 安装 express（开发测试另需 jsdom）
 npm start       # 启动 http://localhost:3210
-npm test        # 128 项测试（API / SRS / 课程递进 / 前端组件 / 播放器走查 / 语料分析 / 视频学习闭环）
+npm test        # 138 项测试（API / SRS / 课程递进 / 前端组件 / 播放器走查 / 语料分析 / 视频学习闭环）
 ```
 
 ### 配置 StepFun 语音（推荐）
@@ -155,7 +155,7 @@ rosetta-clone/
 │   ├── add-unit4.py        # 第四单元课程内容脚本（天气/爱好/出行/计划，A1→A2，幂等）
 │   ├── build-vocab-bank.py # 高频词汇库生成脚本（对齐设计文档概念/词条模型）
 │   └── make-icons.py       # PWA 图标生成（纯 Python PNG 编码，无第三方依赖）
-└── tests/                  # node --test，128 项（含 views-smoke 全视图冒烟 / sync 数据安全）
+└── tests/                  # node --test，138 项（含 views-smoke 全视图冒烟 / sync 数据安全）
 ```
 
 前端为**零构建 ES Modules SPA**（无打包步骤），`/data/courses.json` 作为离线回退数据源，可整体静态部署。
@@ -203,6 +203,8 @@ rosetta-clone/
 | GET | `/api/library/transcript` | 带时间戳字幕提取（长期缓存） |
 | GET | `/api/library/info` | 免费元数据预检（可用字幕语种） |
 | GET | `/api/library/plan?video=&courseId=` | 理解度缺口分析 + 关键生词切片 + 会话状态 |
+| GET | `/api/library/channel?input=@handle` | 频道解析（**免费** resolve）|
+| GET | `/api/library/channel/latest?channel=&limit=` | 频道最新视频（**免费** latest，30 分钟缓存）|
 | POST | `/api/progress/video-session` | 记录视频会话；完成二刷则攻克词写入 SRS |
 | GET | `/api/export.jsonl` | 课程资产导出为 JSONL（text_items 字段规范） |
 | GET | `/api/progress/export` | 进度快照导出（带元数据与摘要，供其它设备导入） |
@@ -251,7 +253,7 @@ rosetta-clone/
 
 ## 已验证
 
-- `npm test`：128/128 完成（课程递进完整性、全部题型播放器走查、API 集成、SRS、前端组件、jsdom 语音降级、语料分析、视频学习闭环、JSONL 导出、PWA 清单/外壳一致性/SW 缓存行为、VAD 判停逻辑、多设备进度合并与导入往返、分语种音色透传、词汇库数据与闪卡交互、全视图冒烟、键盘可达性、数据安全恢复）。
+- `npm test`：138/138 完成（课程递进完整性、全部题型播放器走查、API 集成、SRS、前端组件、jsdom 语音降级、语料分析、视频学习闭环、JSONL 导出、PWA 清单/外壳一致性/SW 缓存行为、VAD 判停逻辑、多设备进度合并与导入往返、分语种音色透传、词汇库数据与闪卡交互、全视图冒烟、键盘可达性、数据安全（.bak 恢复 + 挂载抖动重试）、频道追踪）。
 - 手工验证路径：首页 → 课程地图（4 单元）→ 播放器七种题型 → 结算 → 复习 → 生词簿 → 故事 → 词汇库闪卡 → 情景对话 → 设置（难度切换 / 音频离线包 / JSONL 导出 / 多设备同步 / 分语种音色）→ 语料库 → 视频学习闭环四步 + 二刷三档模式。
 - 浏览器视觉验证（可选）：需安装 browser-act CLI 或 playwright 插件后截图确认。
 

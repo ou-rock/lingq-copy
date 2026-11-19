@@ -31,19 +31,31 @@ function defaultProgress() {
 let cache = null;
 let cacheMtimeMs = 0;
 
-function load() {
+// 挂载瞬时抖动（WSL/网络盘）会让 stat/read 偶发 ENOENT：短暂让出后重试，
+// 避免把一次读失败误判成「文件丢失」而退回默认进度（那会覆盖真实数据）。
+function settleBriefly(ms = 25) {
   try {
-    const stat = fs.statSync(STORE_PATH);
-    // 文件被外部修改（手动编辑/另一进程）时自动重载，避免内存缓存陈旧（BUG-04）
-    if (cache && stat.mtimeMs === cacheMtimeMs) return cache;
-    const raw = fs.readFileSync(STORE_PATH, 'utf8');
-    cache = { ...defaultProgress(), ...JSON.parse(raw) };
-    cacheMtimeMs = stat.mtimeMs;
-  } catch {
-    // 文件丢失/损坏：优先从 .bak 恢复，其次才用默认空进度
-    if (!cache && recoverFromBackup()) return load();
-    if (!cache) cache = defaultProgress();
-    cacheMtimeMs = 0;
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+  } catch { /* 环境不允许时放弃等待，直接进入下一次尝试 */ }
+}
+
+function load() {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const stat = fs.statSync(STORE_PATH);
+      // 文件被外部修改（手动编辑/另一进程）时自动重载，避免内存缓存陈旧（BUG-04）
+      if (cache && stat.mtimeMs === cacheMtimeMs) return cache;
+      const raw = fs.readFileSync(STORE_PATH, 'utf8');
+      cache = { ...defaultProgress(), ...JSON.parse(raw) };
+      cacheMtimeMs = stat.mtimeMs;
+      return cache;
+    } catch {
+      if (attempt < 2) { settleBriefly(); continue; }
+      // 连续读取失败：优先从 .bak 恢复，其次才用默认空进度
+      if (!cache && recoverFromBackup()) return load();
+      if (!cache) cache = defaultProgress();
+      cacheMtimeMs = 0;
+    }
   }
   return cache;
 }

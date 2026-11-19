@@ -352,3 +352,15 @@ test('打磨项：发音双链路都不可用时给出明确提示（不伪造�
   assert.ok(r.reason, '失败时应返回原因');
   assert.ok(['no-engine', 'stepfun-unavailable', 'stepfun-error', 'no-synth', 'synth-error'].includes(r.reason), `未知原因: ${r.reason}`);
 });
+
+test('打磨项：语料库页提供频道追踪入口', async () => {
+  const { renderLibrary } = await import('../public/js/views/library.js');
+  const page = await renderLibrary();
+  assert.ok(page.textContent.includes('追踪优质频道'), '应有频道追踪区块');
+  const channelInput = [...page.querySelectorAll('input[type="text"]')]
+    .find((i) => (i.placeholder || '').includes('频道句柄'));
+  assert.ok(channelInput, '应有频道句柄输入框');
+  const trackBtn = [...page.querySelectorAll('button')].find((b) => b.textContent === '追踪频道');
+  assert.ok(trackBtn, '应有追踪频道按钮');
+  noErrors('library channel entry');
+});

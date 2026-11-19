@@ -378,3 +378,31 @@ test('分语种音色：ttsVoices 可保存/清除，/api/tts 透传 voice 并�
   assert.notEqual(seen.at(-1).voice, 'cloned-ja-voice-001', '未配置音色时用服务端默认音色');
   global.fetch = originalFetch;
 });
+test('频道追踪：resolve 与 latest 路由（含参数校验与 404）', async () => {
+  mockTranscriptApi((url) => {
+    if (url.includes('/channel/resolve')) {
+      return { body: { channelId: 'UC123', channel: { title: 'Easy German' } } };
+    }
+    if (url.includes('/channel/latest')) {
+      return { body: { videos: [{ videoId: 'vidA', title: '视频 1' }] } };
+    }
+    return { body: {} };
+  });
+
+  // 缺参数 → 400
+  assert.equal((await fetch(`${base}/api/library/channel`)).status, 400);
+  assert.equal((await fetch(`${base}/api/library/channel/latest`)).status, 400);
+
+  // resolve 成功
+  const ch = await (await fetch(`${base}/api/library/channel?input=@EasyGerman`)).json();
+  assert.equal(ch.channelId, 'UC123');
+
+  // latest 成功
+  const latest = await (await fetch(`${base}/api/library/channel/latest?channel=UC123&limit=3`)).json();
+  assert.equal(latest.channelId, 'UC123');
+  assert.equal(latest.videos.length, 1);
+
+  // resolve 不到频道 → 404
+  mockTranscriptApi(() => ({ body: {} }));
+  assert.equal((await fetch(`${base}/api/library/channel?input=@nope`)).status, 404);
+});
