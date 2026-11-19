@@ -103,10 +103,12 @@ npm start        # 构建后用产物起 3 个服务
 合并期间，`rosetta-clone` 正被另一个会话持续修改（`docs/audit/ROUND_1.md` → `ROUND_2.md`、验收报告 zip、`public/js/**`、`server/data/store.js`、多个测试文件）。合并仓库采取的策略是：
 
 1. 以快照方式拷入，并在 `npm run verify:merge` 中逐文件比对，任何漂移都会被报出来；
-2. 发现漂移就重新同步（Round 1 → Round 2 已同步两次，最新一次同步后 Immerso 测试 119/119 全绿）；
+2. 发现漂移就重新同步（合并期间共同步 5 轮：Round 1 修复 → Round 2 功能与打磨 → 4 个运行时文件 → 8 个测试文件 → `tests/sync.test.js`）；
 3. 不修改对方正在改的文件——只做搬运。
 
 如果之后原项目再次变化，重跑 `npm run verify:merge` 会列出差异清单，按清单重新同步即可（注意不要覆盖 6 个已重定位路径的 Python 脚本）。
+
+> **说明**：合并本质上是快照。`rosetta-clone` 在合并期间几乎每几分钟就被并行会话改一次（还包括随建随删的 `tests/zz-*.test.js` 临时验证脚本），因此"零漂移"只能在某一时刻成立。本仓库收尾时已完成一次全量同步并通过校验；原项目之后若再变，按上面的清单重新同步即可，脚本会明确告诉你差在哪、差几个文件。
 
 ---
 
@@ -140,7 +142,7 @@ npm start        # 构建后用产物起 3 个服务
 
 | 验证项 | 命令 | 结果 |
 | --- | --- | --- |
-| Immerso 测试 | `npm run test:immerso` | 128 项：127 通过、0 失败、1 取消（见 §6.4，原项目同样取消） |
+| Immerso 测试 | `npm run test:immerso` | 131 项：130 通过、0 失败、1 取消（见 §6.4，原项目同样取消） |
 | LingQ 前端测试 | `npm run test:lingq`（前端部分） | 13 个文件 / 97 条用例全通过 |
 | LingQ 后端测试 | `npm run test:lingq`（后端部分） | 42 个文件 / 585 条用例，582 通过；3 条为 5s 超时（见 §6） |
 | 后端构建 | `npm run build:backend` | `tsc` 0 错误 |
