@@ -406,3 +406,32 @@ test('频道追踪：resolve 与 latest 路由（含参数校验与 404）', asy
   mockTranscriptApi(() => ({ body: {} }));
   assert.equal((await fetch(`${base}/api/library/channel?input=@nope`)).status, 404);
 });
+
+test('分页上限参数净化：非数字/非正数回退默认，不产生意外小值', async () => {
+  // review/due：默认 50；limit=0/-3/abc 都应回退默认而非 clamp 成 1
+  const count = async (q) => (await (await fetch(`${base}/api/review/due${q}`)).json()).items.length;
+  const def = await count('');
+  assert.ok(def > 1, `默认应返回多条（实际 ${def}）`);
+  assert.equal(await count('?limit=0'), def, 'limit=0 应回退默认');
+  assert.equal(await count('?limit=-3'), def, 'limit=-3 应回退默认（曾被 clamp 成 1）');
+  assert.equal(await count('?limit=abc'), def, 'limit=abc 应回退默认');
+  assert.equal(await count('?limit=3'), 3, '合法上限仍生效');
+  assert.ok((await count('?limit=9999')) <= 200, '上限不应超过 200');
+
+  // search/channel/latest：同样净化（无 Key 时走错误路径，仅验证不 500）
+  for (const p of ['/api/library/search?q=x&limit=-1', '/api/library/channel/latest?channel=UC1&limit=-1']) {
+    const res = await fetch(`${base}${p}`);
+    assert.ok([200, 400, 404, 502].includes(res.status), `${p} 不应 500（实际 ${res.status}）`);
+  }
+});
+
+test('transcript：courseId 非法时 404（与 plan 一致，不静默返回默认语种）', async () => {
+  mockTranscriptApi(() => ({ body: { transcript: [{ text: 'こんにちは', start: 0, duration: 1 }] } }));
+  const bad = await fetch(`${base}/api/library/transcript?video=dQw4w9WgXcQ&courseId=fr`);
+  assert.equal(bad.status, 404);
+  assert.match((await bad.json()).error, /课程不存在/);
+
+  // 不传 courseId 时仍按默认语种提取（既有行为不回退）
+  const ok = await fetch(`${base}/api/library/transcript?video=dQw4w9WgXcQ`);
+  assert.equal(ok.status, 200);
+});

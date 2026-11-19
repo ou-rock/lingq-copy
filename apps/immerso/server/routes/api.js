@@ -24,6 +24,13 @@ const TTS_CACHE_DIR = process.env.TTS_CACHE_DIR
 
 export const api = Router();
 
+// 分页上限参数净化：非数字 / 非正数一律回退默认值（避免 limit=-3 被 clamp 成 1 这种意外值）。
+function clampLimit(value, { min = 1, max = 24, def = 12 } = {}) {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) return def;
+  return Math.min(max, Math.max(min, Math.round(n)));
+}
+
 api.get('/courses', (_req, res) => {
   res.json({ courses: loadCourses().courses });
 });
@@ -193,7 +200,7 @@ function clampCoverage(v) {
 
 api.get('/review/due', (req, res) => {
   const { courseId, limit } = req.query;
-  const cap = Math.min(200, Math.max(1, Number(limit) || 50)); // BUG-07：上限参数化，默认 50
+  const cap = clampLimit(limit, { max: 200, def: 50 }); // BUG-07：上限参数化，默认 50
   const progress = getProgress();
   const courses = loadCourses().courses;
   const scope = courseId ? courses.filter((c) => c.id === courseId) : courses;
@@ -317,7 +324,7 @@ api.get('/library/search', async (req, res) => {
   if (!q) return res.status(400).json({ error: 'q is required' });
   try {
     const result = await transcriptapi.searchVideos(q, {
-      limit: Math.min(24, Math.max(1, Number(limit) || 12)),
+      limit: clampLimit(limit, { max: 24, def: 12 }),
     });
     const course = courseId ? findCourse(courseId) : null;
     const langPrefix = course?.speechLang?.split('-')[0] || '';
@@ -345,6 +352,11 @@ api.get('/library/search', async (req, res) => {
 api.get('/library/transcript', async (req, res) => {
   const { video, courseId } = req.query;
   if (!video) return res.status(400).json({ error: 'video is required' });
+  // 与 /api/library/plan 一致：传了 courseId 就必须是真实课程，
+  // 否则静默返回默认语种字幕会给出错误语种的素材（R3-01 同类问题）
+  if (courseId && !findCourse(courseId)) {
+    return res.status(404).json({ error: `课程不存在: ${courseId}` });
+  }
   try {
     const course = courseId ? findCourse(courseId) : null;
     const lang = course?.speechLang?.split('-')[0] || '';
@@ -386,7 +398,7 @@ api.get('/library/channel/latest', async (req, res) => {
   if (!channel) return res.status(400).json({ error: 'channel is required（频道 ID，非 @handle——请先调 /api/library/channel?input=@handle 解析）', code: 'CHANNEL_REQUIRED' });
   try {
     const result = await transcriptapi.getChannelLatest(channel, {
-      limit: Math.min(24, Math.max(1, Number(limit) || 12)),
+      limit: clampLimit(limit, { max: 24, def: 12 }),
     });
     res.json(result);
   } catch (err) {
