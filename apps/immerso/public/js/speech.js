@@ -45,7 +45,9 @@ function playBlobUrl(url) {
     const finish = (ok) => {
       if (settled) return;
       settled = true;
-      currentAudio = null;
+      // 只清理自己的引用：若这期间又开始了新的播放，currentAudio 已指向新音频，
+      // 无条件置空会让后续 stopSpeaking() 停不掉正在播放的新音频（切页面后声音继续）。
+      if (currentAudio === audio) currentAudio = null;
       resolve(ok);
     };
     audio.onended = () => finish(true);

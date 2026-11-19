@@ -372,3 +372,30 @@ test('import：replace 策略下学习偏好随文件同步，仅语音偏好保
   assert.equal(progress.settings.ttsVoices.ja, 'local-ja-voice', '本机音色偏好应保留');
   assert.equal(progress.stats.xp, 10, '统计应随文件替换');
 });
+
+test('断句清洗：碎片后的短完整句不再被链成一句（BUG-R14-01）', () => {
+  // 自动字幕常见形态：一个无标点碎片 + 后续多个短而完整的句子。
+  // 修复前会被链成「あのはい。そうですね。わかりました。」一句，
+  // 导致切片听辨的片段横跨多轮对话、二刷字幕列表失真。
+  const caps = [
+    { text: 'あの', start: 0, duration: 0.7 },
+    { text: 'はい。', start: 0.7, duration: 0.8 },
+    { text: 'そうですね。', start: 1.5, duration: 1.2 },
+    { text: 'わかりました。', start: 2.7, duration: 1.4 },
+  ];
+  const out = analyze.cleanSentences(caps, 'ja');
+  assert.ok(out.length >= 3, `短完整句不应被链成一句（实际 ${out.length} 句）`);
+  assert.ok(out.every((s) => s.text.length <= 12), '每句不应横跨多轮对话');
+  assert.equal(out.at(-1).text, 'わかりました。', '最后一句应独立成句');
+  assert.equal(out.at(-1).start, 2.7, '时间戳应保留原始起点');
+
+  // 不回归：无标点碎片仍要拼成完整句
+  const caps2 = [
+    { text: 'あの', start: 0, duration: 0.8 },
+    { text: 'すみません', start: 0.8, duration: 1.2 },
+    { text: '駅はどこですか。', start: 4.0, duration: 2.0 },
+  ];
+  const out2 = analyze.cleanSentences(caps2, 'ja');
+  assert.equal(out2.length, 2);
+  assert.equal(out2[0].text, 'あのすみません');
+});

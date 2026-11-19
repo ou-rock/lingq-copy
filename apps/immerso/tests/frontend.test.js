@@ -562,3 +562,49 @@ test('设置页：分语种音色卡片可保存', async () => {
   await new Promise((r) => setTimeout(r, 30));
   assert.equal(saved.at(-1).ttsVoices.ja, 'cloned-ja-001', '音色 ID 应提交到服务端');  global.fetch = originalFetch;
 });
+
+test('音频引用隔离：旧播放迟到的 settle 不清掉新播放（BUG-R15-01）', async () => {
+  // 自给自足的 fetch 桩（不依赖前面用例的环境状态）
+  const prevFetch = global.fetch;
+  global.fetch = async () => new Response(JSON.stringify({}), { status: 200, headers: { 'content-type': 'application/json' } });
+
+  // 场景：A 正在播放（被 B 顶掉后悬挂）→ B 开始播放 → A 的 Promise 迟到 settle。
+  // 修复前 finish() 无条件把 currentAudio 置空，导致 stopSpeaking() 停不掉 B
+  // （用户切页面后新屏幕的发音继续播放）。
+  const elements = [];
+  let nextId = 1;
+  const pauses = [];
+  const RealAudio = dom.window.Audio;
+  dom.window.HTMLMediaElement.prototype.pause = function () { pauses.push(this.__id); };
+  class TrackedAudio extends RealAudio {
+    constructor(url) { super(url); this.__id = nextId++; elements.push(this); }
+  }
+  const prevAudio = global.Audio;
+  global.Audio = TrackedAudio;
+  const prevCreate = URL.createObjectURL;
+  URL.createObjectURL = () => `blob:test-${nextId}`;
+  const prevPlay = dom.window.HTMLMediaElement.prototype.play;
+  // 两个播放都不自动触发事件（保持"播放中"）
+  dom.window.HTMLMediaElement.prototype.play = function () { return Promise.resolve(); };
+
+  try {
+    const { speak, stopSpeaking } = await import('../public/js/speech.js');
+    speak('A', { lang: 'ja-JP' }).catch(() => {});
+    await new Promise((r) => setTimeout(r, 5));
+    speak('B', { lang: 'ja-JP' }).catch(() => {});
+    await new Promise((r) => setTimeout(r, 5));
+    assert.equal(elements.length, 2, '应创建两个播放（测试前置条件）');
+
+    elements[0].onerror(); // 旧播放迟到 settle
+    await new Promise((r) => setTimeout(r, 5));
+
+    pauses.length = 0;
+    stopSpeaking();
+    assert.ok(pauses.includes(2), '旧播放迟到 settle 后，新播放必须仍可被 stopSpeaking 停止');
+  } finally {
+    global.fetch = prevFetch;
+    global.Audio = prevAudio;
+    URL.createObjectURL = prevCreate;
+    dom.window.HTMLMediaElement.prototype.play = prevPlay;
+  }
+});

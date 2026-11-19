@@ -142,7 +142,8 @@ class Player {
     clear(this.stage);
     this.renderTop();
     this.renderDots();
-    const screen = this.screens[this.idx];    if (!screen) { this.renderSummary(); return; }
+    const screen = this.screens[this.idx];
+    if (!screen) { this.renderSummary(); return; }
     if (screen.type === 'intro') this.renderIntro(screen);
     else if (screen.type === 'choice') this.renderChoice(screen);
     else if (screen.type === 'speak') this.renderSpeak(screen);
@@ -268,8 +269,10 @@ class Player {
       voiceURI: this.settings.voiceURI,
       voice: ttsVoiceFor(this.course.speechLang, this.settings),
     });
-    // 播放期间已切屏：立即停掉本屏迟到的音频（BUG-03）
-    if (this.speakToken !== token) { stopSpeaking(); return; }
+    // 播放期间已切屏：本屏迟到的结果不再更新引擎 Chip/告警（BUG-03）。
+    // 注意不要在这里 stopSpeaking()：音频通道由「后开始的播放」接管
+    // （playBlobUrl 开头就会停掉上一个），此处停播反而可能掐掉新屏幕的发音。
+    if (this.speakToken !== token) return;
     if (r.engine && r.engine !== this.ttsEngineLabel) {
       this.ttsEngineLabel = r.engine;
       this.engineChipNode = null; // 下次 renderTop 时重建 chip

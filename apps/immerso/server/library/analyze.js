@@ -154,7 +154,6 @@ export function keysOf(text, lang) {
 /* ---------------- 字幕断句清洗（替代 LLM 合并，确定性规则） ---------------- */
 
 const ENDS_SENTENCE = /[。！？.!?…」』）)]\s*$/;
-const SHORT_FRAGMENT = { ja: 12, de: 30 };
 
 // 输入 TranscriptAPI 的句子（{text, start, duration}），输出合并后的完整句
 // [{text, start, end}]；end 供前端 YouTube IFrame 精准切片使用。
@@ -186,9 +185,10 @@ export function cleanSentences(sentences = [], lang = 'ja', { maxLen = 90 } = {}
       if (shouldMerge) {
         carry.text = `${carry.text}${joiner(lang)}${text}`;
         carry.end = end !== null ? end : carry.end;
-        if (ENDS_SENTENCE.test(carry.text) && carry.text.length >= SHORT_FRAGMENT[String(lang).startsWith('de') ? 'de' : 'ja']) {
-          pushCarry();
-        }
+        // 已成完整句（句末标点）立即收句，不再要求长度门槛：
+        // 对话类视频里「はい。」「そうですね。」这类短句若继续拼下去，
+        // 会把多轮对话链成一句，导致切片听辨的片段横跨多轮、字幕列表失真。
+        if (ENDS_SENTENCE.test(carry.text)) pushCarry();
         continue;
       }
       pushCarry();
