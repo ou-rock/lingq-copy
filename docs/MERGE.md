@@ -139,7 +139,7 @@ npm start        # 构建后用产物起 3 个服务
 
 | 验证项 | 命令 | 结果 |
 | --- | --- | --- |
-| Immerso 测试 | `npm run test:immerso` | 119/119 通过，0 失败 |
+| Immerso 测试 | `npm run test:immerso` | 128/128 通过，0 失败 |
 | LingQ 前端测试 | `npm run test:lingq`（前端部分） | 13 个文件 / 97 条用例全通过 |
 | LingQ 后端测试 | `npm run test:lingq`（后端部分） | 42 个文件 / 585 条用例，582 通过；3 条为 5s 超时（见 §6） |
 | 后端构建 | `npm run build:backend` | `tsc` 0 错误 |
@@ -149,6 +149,8 @@ npm start        # 构建后用产物起 3 个服务
 | Immerso 冒烟 | `PORT=3211 node server/index.js` | 首页 200；`/api/courses` 返回课程数据；`/shared/difficulty.js` 200；`/manifest.webmanifest` 200；`POST /api/progress/settings` 后 `server/data/progress.json` 正常落盘 |
 | 前端冒烟 | `vite preview` | 构建产物正常伺服（HTML + hashed JS/CSS） |
 | 编排脚本 | `npm run dev -- --only lingq-backend` | 三服务编排、前缀日志、Ctrl+C 全停均正常 |
+
+> `npm test` 由 `scripts/test-all.mjs` 编排：两套测试依次跑完再出汇总，不会因为第一套失败就跳过第二套。
 
 三条超时的后端用例单独跑均通过（`server-security.test.ts` 4/4、`reading-aids.test.ts` 6/6、
 `deepseek-model-routing.test.ts` 3/3——后者单独跑约 4s，与其它文件并行时超过 vitest 默认 5s），
