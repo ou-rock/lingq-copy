@@ -31,19 +31,17 @@ export function collectSpeakableTexts(course) {
 }
 
 // 逐条请求 TTS（Service Worker 会顺手缓存）。返回 { total, ok, failed }。
-export async function downloadCourseAudio(courseId, { speed = 1, onProgress } = {}) {
-  const courses = await fetchCourses();
-  const course = courses.find((c) => c.id === courseId);
-  if (!course) throw new Error(`课程不存在: ${courseId}`);
-  const texts = collectSpeakableTexts(course);
+// 抽出来便于测试：给定文本数组即可跑完整计数/进度/续传语义。
+export async function synthesizeAll(texts, { lang = 'ja-JP', speed = 1, onProgress } = {}) {
+  const list = (texts || []).filter(Boolean);
   let ok = 0;
   let failed = 0;
-  for (let i = 0; i < texts.length; i++) {
+  for (let i = 0; i < list.length; i++) {
     try {
       const res = await fetch('/api/tts', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ text: texts[i], lang: course.speechLang, speed }),
+        body: JSON.stringify({ text: list[i], lang, speed }),
       });
       // 501 = StepFun 不支持该语言（德语 MVP 走浏览器语音），不算失败
       if (res.ok) ok += 1;
@@ -52,9 +50,17 @@ export async function downloadCourseAudio(courseId, { speed = 1, onProgress } = 
     } catch {
       failed += 1; // 网络中断：已缓存的条目不受影响，重试即可续传
     }
-    onProgress?.({ done: i + 1, total: texts.length, text: texts[i], ok, failed });
+    onProgress?.({ done: i + 1, total: list.length, text: list[i], ok, failed });
   }
-  return { total: texts.length, ok, failed };
+  return { total: list.length, ok, failed };
+}
+
+export async function downloadCourseAudio(courseId, { speed = 1, onProgress } = {}) {
+  const courses = await fetchCourses();
+  const course = courses.find((c) => c.id === courseId);
+  if (!course) throw new Error(`课程不存在: ${courseId}`);
+  const texts = collectSpeakableTexts(course);
+  return synthesizeAll(texts, { lang: course.speechLang, speed, onProgress });
 }
 
 // 当前 Service Worker 是否已接管（否则刷新一次页面让缓存生效）。

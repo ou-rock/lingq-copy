@@ -389,27 +389,23 @@ test('音频离线包：收集全部可发音文本并逐条请求 TTS', async (
     return new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } });
   };
 
-  const { downloadCourseAudio } = await import('../public/js/audio-pack.js');
+  // 计数/进度语义用有界输入驱动（NB-01：不再串行打完全部 ~240 条）
+  const { synthesizeAll } = await import('../public/js/audio-pack.js');
+  const sample = ['こんにちは', 'ありがとう', 'さようなら', 'おはよう', 'こんばんは', 'いただきます'];
   const progress = [];
-  const result = await downloadCourseAudio('ja', { onProgress: (p) => progress.push(p) });
-  assert.equal(result.total, texts.length, '应请求每一条文本');
-  assert.equal(calls.length, texts.length, '每条文本一次 TTS 请求');
+  const result = await synthesizeAll(sample, { lang: 'ja-JP', onProgress: (p) => progress.push(p) });
+  assert.equal(result.total, sample.length, '应请求每一条文本');
+  assert.equal(calls.length, sample.length, '每条文本一次 TTS 请求');
   assert.equal(result.failed, 0, '501（语言不支持）不计失败');
-  assert.equal(result.ok, Math.floor(texts.length / 2), '非 501 的响应计为成功');
-  assert.equal(result.ok + result.failed < texts.length, true, '501 的条目被跳过而非计失败');
-  assert.equal(progress.length, texts.length, '应逐条上报进度');
-  assert.equal(progress.at(-1).total, texts.length);
+  assert.equal(result.ok, sample.length / 2, '非 501 的响应计为成功');
+  assert.equal(result.ok + result.failed < sample.length, true, '501 的条目被跳过而非计失败');
+  assert.equal(progress.length, sample.length, '应逐条上报进度');
+  assert.equal(progress.at(-1).total, sample.length);
 
   // 网络中断：失败计数 + 不中断流程
-  global.fetch = async (url) => {
-    const u = String(url);
-    if (u.includes('/api/courses')) {
-      return new Response(JSON.stringify({ courses }), { status: 200, headers: { 'content-type': 'application/json' } });
-    }
-    throw new Error('offline');
-  };
-  const offline = await downloadCourseAudio('ja');
-  assert.equal(offline.failed, texts.length, '离线时全部计为失败但不抛错');
+  global.fetch = async () => { throw new Error('offline'); };
+  const offline = await synthesizeAll(sample, { lang: 'ja-JP' });
+  assert.equal(offline.failed, sample.length, '离线时全部计为失败但不抛错');
   assert.equal(offline.ok, 0);
   global.fetch = originalFetch;
 });

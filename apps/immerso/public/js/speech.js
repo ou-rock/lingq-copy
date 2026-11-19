@@ -52,7 +52,9 @@ function playBlobUrl(url) {
     audio.onerror = () => finish(false);
     // 兜底：个别环境（自动播放被拦截、事件不触发）里 Promise 可能永不 settle，
     // 8 秒后按失败收尾，避免调用方（播放按钮/跟读流程）一直等待。
-    setTimeout(() => finish(false), 8000);
+    // unref：Node 测试环境下不拖住事件循环（浏览器中为 no-op）
+    const fallbackTimer = setTimeout(() => finish(false), 8000);
+    fallbackTimer.unref?.();
     try {
       const played = audio.play?.();
       if (played && typeof played.catch === 'function') played.catch(() => finish(false));

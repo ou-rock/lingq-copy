@@ -61,13 +61,25 @@ function persist() {
   try { cacheMtimeMs = fs.statSync(STORE_PATH).mtimeMs; } catch { /* noop */ }
 }
 
-// 进度文件丢失时从 .bak 恢复（兜底数据安全网）。
+// 进度文件丢失/损坏时从 .bak 恢复（兜底数据安全网）。
+// 只在主文件缺失或无法解析时才恢复，且校验备份自身可解析——避免把坏数据搬回来。
 export function recoverFromBackup() {
   const bak = STORE_PATH + '.bak';
-  if (fs.existsSync(STORE_PATH) || !fs.existsSync(bak)) return false;
+  let data = null;
+  try { data = JSON.parse(fs.readFileSync(bak, 'utf8')); } catch { return false; }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+
+  // 主文件已能正常解析：不覆盖（幂等保护）
+  try {
+    JSON.parse(fs.readFileSync(STORE_PATH, 'utf8'));
+    return false;
+  } catch { /* 主文件缺失或损坏，继续恢复 */ }
+
   try {
     fs.mkdirSync(path.dirname(STORE_PATH), { recursive: true });
-    fs.copyFileSync(bak, STORE_PATH);
+    const tmp = `${STORE_PATH}.restore.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(data, null, 2));
+    fs.renameSync(tmp, STORE_PATH);
     cache = null;
     return true;
   } catch {
