@@ -115,7 +115,7 @@ npm run test:immerso    # node --test tests/*.test.js
 | `npm run verify:merge` | 390 个源码文件逐一比对：375 个逐字节一致、15 个为已知的位置/依赖声明重定位、0 缺失、0 意外改动 |
 | LingQ 后端测试（vitest） | 42 个测试文件 / 585 条用例，582 通过；3 条为 5s 超时（见 §7 已知基线问题） |
 | LingQ 前端测试（vitest） | 13 个测试文件 / 97 条用例，全部通过 |
-| Immerso 测试（node --test） | 131 条用例，130 通过 / 0 失败 / 1 取消（该取消在原项目中同样出现，见 docs/MERGE.md §6） |
+| Immerso 测试（node --test） | 131 条用例，全部通过（0 失败 / 0 取消） |
 | 构建 | 后端 `tsc` 0 错误；前端 `vite build` 成功（6.2s） |
 | 冒烟 | 后端 `/health` → `{"status":"ok"}`（dev 与 dist 两种模式均验证）；Immerso 首页 200、`/api/courses` 返回课程数据、`/shared/difficulty.js` 200、设置写入后 `server/data/progress.json` 正常落盘；前端 `vite preview` 正常伺服构建产物 |
 

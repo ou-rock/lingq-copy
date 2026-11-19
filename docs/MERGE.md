@@ -94,7 +94,7 @@ npm start        # 构建后用产物起 3 个服务
 1. **LingQ 后端 `deepseek-model-routing.test.ts > uses Flash for sentence translation`**：该用例本身约 4s，接近 vitest 默认 5s 超时；单独运行通过，与其它 41 个测试文件并行时会超时。属于机器负载/IO 性能问题（合并仓库在 WSL 挂载的 Windows 盘上尤其明显），不是合并回归。
 2. **原项目 `lingq项目/node_modules` 当前已损坏**：缺 `@rollup/rollup-linux-x64-gnu`，在原项目里直接 `npm test --workspace=backend` 会以 Startup Error 失败。新仓库是干净安装，不受此影响。
 3. **Immerso 的 BUG-01**（jsdom 未实现 `HTMLMediaElement.play/pause` 导致 8 个冒烟测试失败）在合并时点的原项目中已由并行会话修复，新仓库同步了修复后的版本，测试 128 项中 127 项通过。
-4. **Immerso `tests/views-smoke.test.js` 的「打磨项：发音双链路都不可用时给出明确提示」被取消**：node --test 报 `Promise resolution is still pending but the event loop has already resolved`（该用例遗留了未决的定时器/Promise）。**原项目 `rosetta-clone` 运行同一文件结果完全一致**（19 项：18 通过 / 0 失败 / 1 取消），属于并行会话正在迭代的 Round 2 改动，不是合并引入的回归。
+4. **Immerso `tests/views-smoke.test.js` 的「打磨项：发音双链路都不可用时给出明确提示」曾被取消**：node --test 报 `Promise resolution is still pending but the event loop has already resolved`（该用例遗留了未决的定时器/Promise）。**原项目 `rosetta-clone` 运行结果完全一致**，属并行会话正在迭代的 Round 2 改动；对方随后在 `test` 脚本里加了 `--test-force-exit`，本仓库同步该改动后 131/131 全通过、0 取消。
 
 ---
 
@@ -142,7 +142,7 @@ npm start        # 构建后用产物起 3 个服务
 
 | 验证项 | 命令 | 结果 |
 | --- | --- | --- |
-| Immerso 测试 | `npm run test:immerso` | 131 项：130 通过、0 失败、1 取消（见 §6.4，原项目同样取消） |
+| Immerso 测试 | `npm run test:immerso` | 131 项：131 通过、0 失败、0 取消 |
 | LingQ 前端测试 | `npm run test:lingq`（前端部分） | 13 个文件 / 97 条用例全通过 |
 | LingQ 后端测试 | `npm run test:lingq`（后端部分） | 42 个文件 / 585 条用例，582 通过；3 条为 5s 超时（见 §6） |
 | 后端构建 | `npm run build:backend` | `tsc` 0 错误 |
