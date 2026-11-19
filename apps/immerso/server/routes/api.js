@@ -375,7 +375,7 @@ api.get('/library/channel', async (req, res) => {
 // 频道最新视频（免费）：用于持续追踪优质母语频道更新。
 api.get('/library/channel/latest', async (req, res) => {
   const { channel, limit } = req.query;
-  if (!channel) return res.status(400).json({ error: 'channel is required（频道 ID）' });
+  if (!channel) return res.status(400).json({ error: 'channel is required（频道 ID，非 @handle——请先调 /api/library/channel?input=@handle 解析）', code: 'CHANNEL_REQUIRED' });
   try {
     const result = await transcriptapi.getChannelLatest(channel, {
       limit: Math.min(24, Math.max(1, Number(limit) || 12)),
