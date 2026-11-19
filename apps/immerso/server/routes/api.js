@@ -54,6 +54,14 @@ api.post('/progress/lesson', (req, res) => {
   if (!lessonId || !courseId) {
     return res.status(400).json({ error: 'lessonId and courseId are required' });
   }
+  // 校验课程/课程存在：否则进度里会堆积查无此课的死条目（线上 progress.json 里
+  // 就出现过 en-u1-l1 这样的孤儿记录），统计与导出都会被污染（BUG-R8-01）。
+  // 注意：只校验这一入口；/api/progress/import 是数据恢复通道，保持宽松以兼容历史快照。
+  const course = loadCourses().courses.find((c) => c.id === courseId);
+  const lessonExists = course?.units?.some((u) => (u.lessons || []).some((l) => l.id === lessonId));
+  if (!course || !lessonExists) {
+    return res.status(404).json({ error: 'lesson not found', code: 'LESSON_NOT_FOUND' });
+  }
   const safeScore = Math.min(100, Math.max(0, Number(score) || 0));
   const progress = mutate((draft) => {
     const prev = draft.lessons[lessonId];
