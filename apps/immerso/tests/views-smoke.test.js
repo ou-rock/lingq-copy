@@ -47,9 +47,14 @@ before(() => {
   const origError = console.error;
   console.error = (...args) => { errors.push(args.map(String).join(' ')); origError(...args); };
 
-  // jsdom 未实现媒体播放：桩掉 play/pause，避免虚拟控制台噪音干扰质量门槛
+  // jsdom 未实现媒体播放：桩掉 play/pause（play 后触发 onended，模拟一次真实播放），
+  // 避免虚拟控制台噪音，同时让 speak() 的 Promise 正常 settle
   for (const m of ['play', 'pause', 'load']) {
-    dom.window.HTMLMediaElement.prototype[m] = function () { return m === 'play' ? Promise.resolve() : undefined; };
+    dom.window.HTMLMediaElement.prototype[m] = function () {
+      if (m !== 'play') return undefined;
+      setTimeout(() => { this.onended?.(); }, 0);
+      return Promise.resolve();
+    };
   }
 
   // jsdom 未实现 scrollTo：路由切屏时调用会打虚拟控制台噪音，一并桩掉
