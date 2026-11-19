@@ -375,9 +375,16 @@ api.post('/progress/import', (req, res) => {
   const preview = summarizeProgress(incoming);
   const progress = mutate((draft) => {
     const merged = mergeProgress(draft, incoming, strategy);
-    // 保留本机设置中的语音偏好（导入文件可能来自其它设备）
-    const localSettings = draft.settings || {};
-    Object.assign(draft, merged, { settings: { ...merged.settings, ...localSettings } });
+    // 只保留「本机设备相关」的语音偏好（音色/系统发音音色因机器而异）；
+    // 学习偏好（难度/辅助标识/语速）随文件同步，否则多设备同步后设置永远对不上。
+    const local = draft.settings || {};
+    Object.assign(draft, merged, {
+      settings: {
+        ...merged.settings,
+        voiceURI: local.voiceURI ?? null,
+        ttsVoices: local.ttsVoices || {},
+      },
+    });
   });
   res.json({ progress, imported: preview, strategy });
 });
@@ -415,7 +422,10 @@ api.get('/library/info', async (req, res) => {
 api.get('/library/plan', async (req, res) => {
   const { video, courseId } = req.query;
   if (!video) return res.status(400).json({ error: 'video is required' });
-  const course = courseId ? findCourse(courseId) : null;
+  // 指定了 courseId 就必须是真实课程——否则静默按日语分析会给出错误结论
+  if (courseId && !findCourse(courseId)) {
+    return res.status(404).json({ error: `课程不存在: ${courseId}` });
+  }
   const lang = courseId === 'de' ? 'de' : 'ja';
 
   // 第 1 步：免费预检（失败不阻塞，字幕提取自带错误透传）
@@ -433,9 +443,14 @@ api.get('/library/plan', async (req, res) => {
   try {
     transcript = await transcriptapi.getTranscript(video, { language: lang });
   } catch (err) {
-    const status = String(err.code || '').startsWith('HTTP_') ? Number(String(err.code).slice(5)) : 502;
+    const code = String(err.code || '');
+    // 链接无法解析成视频 ID 属于调用方错误（400），其余按上游状态映射
+    if (code === 'BAD_VIDEO') {
+      return res.status(400).json({ error: String(err.message || err), code });
+    }
+    const status = code.startsWith('HTTP_') ? Number(code.slice(5)) : 502;
     res.status(status === 400 || status === 401 || status === 429 ? status : 502)
-      .json({ error: String(err.message || err), code: String(err.code || '') });
+      .json({ error: String(err.message || err), code });
     return;
   }
 

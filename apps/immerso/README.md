@@ -169,8 +169,8 @@ rosetta-clone/
 - 设置页「🔄 多设备同步」→ **导出进度**（`GET /api/progress/export`，带元数据与摘要）→ 在另一台设备**导入进度**。
 - 导入前先预览（课程记录 / 复习词条 / 生词簿 / XP），再选策略：
   - **合并导入**：课程取更高分、复习取更先进盒位、生词簿取并集、视频会话按 (videoId, courseId) 合并完成状态、XP/连续天数取最大值（不叠加造虚数）；
-  - **整体替换**：用文件覆盖本机进度。
-- 本机的语音偏好（音色/语速/难度）始终保留，不随导入覆盖。
+  - **整体替换**：以文件为准（文件未包含的字段保留本机值，避免手工裁剪的文件把进度清空）。
+- 学习偏好（难度/辅助标识/语速）随文件同步；仅「本机发音音色」保留本地（换设备后音色 ID 可能不存在）。
 - 合并逻辑是 `server/data/merge.js` 里的纯函数，规则全部有测试覆盖。
 
 ---
@@ -206,7 +206,7 @@ rosetta-clone/
 | POST | `/api/progress/video-session` | 记录视频会话；完成二刷则攻克词写入 SRS |
 | GET | `/api/export.jsonl` | 课程资产导出为 JSONL（text_items 字段规范） |
 | GET | `/api/progress/export` | 进度快照导出（带元数据与摘要，供其它设备导入） |
-| POST | `/api/progress/import` | 进度导入（先校验；merge 合并 / replace 替换，保留本机语音偏好） |
+| POST | `/api/progress/import` | 进度导入（先校验；merge 合并 / replace 替换；学习偏好同步、音色偏好保留本机） |
 
 ---
 

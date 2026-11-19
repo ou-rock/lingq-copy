@@ -129,22 +129,22 @@ test('API：导出快照带元数据且可再次导入', async () => {
   assert.equal(body.progress.lessons['ja-u2-l1'].score, 77, '替换后应恢复导出时的进度');
 });
 
-test('API：合并导入不丢本机已学内容，且保留本机设置', async () => {
-  // 本机：ja-u1-l1 得 90 分，设置 speechRate=1.2
+test('API：合并导入不丢本机已学内容，学习偏好同步、音色偏好保留本机', async () => {
+  // 本机：ja-u1-l1 得 90 分，语速 1.2 + 日语音色
   await fetch(`${base}/api/progress/lesson`, {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ lessonId: 'ja-u1-l1', courseId: 'ja', score: 90 }),
   });
   await fetch(`${base}/api/progress/settings`, {
     method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ speechRate: 1.2 }),
+    body: JSON.stringify({ speechRate: 1.2, ttsVoices: { ja: 'local-ja-voice' } }),
   });
 
   // 导入一份「别的设备」的进度：同一课 60 分，另有一课 80 分
   const incoming = {
     lessons: { 'ja-u1-l1': { score: 60 }, 'de-u1-l1': { score: 80 } },
     review: { 'de:Buch': { box: 2, due: 1 } },
-    settings: { speechRate: 0.75, hints: false },
+    settings: { speechRate: 0.75, hints: false, ttsVoices: { ja: 'file-ja-voice' } },
     stats: { xp: 5, streak: 1 },
   };
   const res = await fetch(`${base}/api/progress/import`, {
@@ -156,7 +156,9 @@ test('API：合并导入不丢本机已学内容，且保留本机设置', async
   assert.equal(progress.lessons['ja-u1-l1'].score, 90, '本机更高分应保留');
   assert.equal(progress.lessons['de-u1-l1'].score, 80, '导入的课程应补入');
   assert.equal(progress.review['de:Buch'].box, 2, '导入的复习词应补入');
-  assert.equal(progress.settings.speechRate, 1.2, '本机语音偏好应保留');
+  assert.equal(progress.settings.speechRate, 0.75, '学习偏好（语速）应随文件同步');
+  assert.equal(progress.settings.hints, false, '学习偏好（辅助标识）应随文件同步');
+  assert.equal(progress.settings.ttsVoices.ja, 'local-ja-voice', '本机音色偏好应保留');
 });
 
 test('API：导入非法数据返回 400 且带原因', async () => {

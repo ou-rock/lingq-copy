@@ -38,8 +38,9 @@ before(() => {
   global.location = dom.window.location; // 应用代码使用浏览器全局 location 做哈希路由
   dom.window.scrollTo = () => {}; // jsdom 未实现滚动
   Object.defineProperty(global, 'navigator', { value: dom.window.navigator, configurable: true });
+  // 仅补全 Node 没有的全局，避免覆盖内置 Event/CustomEvent 等破坏 node:test 事件机制
   for (const k of ['HTMLElement', 'Node', 'FormData', 'Blob', 'FileReader', 'Audio', 'Event', 'CustomEvent', 'MutationObserver']) {
-    global[k] = dom.window[k];
+    if (!(k in global)) global[k] = dom.window[k];
   }
   // 捕获视图里的 console.error / 未捕获拒绝，作为质量门槛
   errors = [];

@@ -411,7 +411,7 @@ export async function renderSettings() {
 
   syncCard.append(
     el('p', { style: 'color:var(--muted);font-size:13px;margin-bottom:12px' },
-      '没有账户体系也能多设备同步：在一台设备「导出进度」，在另一台设备「导入进度」。合并导入会保留双方已学内容（课程取更高分、复习取更先进盒位、生词簿取并集），整体替换则用文件覆盖本机进度。'),
+      '没有账户体系也能多设备同步：在一台设备「导出进度」，在另一台设备「导入进度」。合并导入会保留双方已学内容（课程取更高分、复习取更先进盒位、生词簿取并集），整体替换则以文件为准。难度/辅助标识/语速等学习偏好随文件同步，只有本机的发音音色选择会保留（换设备后音色可能不存在）。'),
     el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' }, exportBtn, importBtn, fileInput),
     syncStatus,
   );

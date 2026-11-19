@@ -333,3 +333,42 @@ test('视频会话：参数校验 400 / 404', async () => {
   });
   assert.equal(badCourse.status, 404);
 });
+
+test('plan：courseId 非法时 404（不静默按日语分析）', async () => {
+  const res = await fetch(`${base}/api/library/plan?video=dQw4w9WgXcQ&courseId=fr`);
+  assert.equal(res.status, 404);
+  const body = await res.json();
+  assert.match(body.error, /课程不存在/);
+});
+
+test('plan：无法解析的视频 ID 返回 400（调用方错误）', async () => {
+  const res = await fetch(`${base}/api/library/plan?video=https://example.com/not-youtube`);
+  assert.equal(res.status, 400);
+  const body = await res.json();
+  assert.equal(body.code, 'BAD_VIDEO');
+});
+
+test('import：replace 策略下学习偏好随文件同步，仅语音偏好保留本机', async () => {
+  // 本机：难度 hard + 日语音色
+  await fetch(`${base}/api/progress/settings`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ difficulty: 'hard', ttsVoices: { ja: 'local-ja-voice' } }),
+  });
+
+  const res = await fetch(`${base}/api/progress/import`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      strategy: 'replace',
+      lessons: {},
+      review: {},
+      stats: { xp: 10, streak: 2, dailyGoal: 3 },
+      settings: { difficulty: 'easy', hints: false, speechRate: 1, voiceURI: null, ttsVoices: { ja: 'file-ja-voice' } },
+    }),
+  });
+  assert.equal(res.status, 200);
+  const { progress } = await res.json();
+  assert.equal(progress.settings.difficulty, 'easy', '学习偏好应随文件同步');
+  assert.equal(progress.settings.hints, false, '辅助标识应随文件同步');
+  assert.equal(progress.settings.ttsVoices.ja, 'local-ja-voice', '本机音色偏好应保留');
+  assert.equal(progress.stats.xp, 10, '统计应随文件替换');
+});

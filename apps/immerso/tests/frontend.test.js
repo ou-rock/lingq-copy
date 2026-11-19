@@ -16,15 +16,15 @@ before(async () => {
   global.window = dom.window;
   global.document = dom.window.document;
   Object.defineProperty(global, 'navigator', { value: dom.window.navigator, configurable: true });
-  global.HTMLElement = dom.window.HTMLElement;
-  global.Node = dom.window.Node;
-  global.FormData = dom.window.FormData;
-  global.Blob = dom.window.Blob;
-  global.FileReader = dom.window.FileReader;
-  global.Audio = dom.window.Audio;
-  global.Event = dom.window.Event;
-  global.CustomEvent = dom.window.CustomEvent;
-  global.MutationObserver = dom.window.MutationObserver;
+  if (!('HTMLElement' in global)) global.HTMLElement = dom.window.HTMLElement;
+  if (!('Node' in global)) global.Node = dom.window.Node;
+  if (!('FormData' in global)) global.FormData = dom.window.FormData;
+  if (!('Blob' in global)) global.Blob = dom.window.Blob;
+  if (!('FileReader' in global)) global.FileReader = dom.window.FileReader;
+  if (!('Audio' in global)) global.Audio = dom.window.Audio;
+  if (!('Event' in global)) global.Event = dom.window.Event;
+  if (!('CustomEvent' in global)) global.CustomEvent = dom.window.CustomEvent;
+  if (!('MutationObserver' in global)) global.MutationObserver = dom.window.MutationObserver;
 });
 test('el() 创建带属性的事件节点', async () => {
   const { el } = await import('../public/js/components.js');

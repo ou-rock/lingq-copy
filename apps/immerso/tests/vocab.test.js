@@ -19,8 +19,9 @@ before(() => {
   global.window = dom.window;
   global.document = dom.window.document;
   Object.defineProperty(global, 'navigator', { value: dom.window.navigator, configurable: true });
+  // 仅补全 Node 没有的全局，避免覆盖内置 Event/CustomEvent 等破坏 node:test 事件机制
   for (const k of ['HTMLElement', 'Node', 'FormData', 'Blob', 'FileReader', 'Audio', 'Event', 'CustomEvent']) {
-    global[k] = dom.window[k];
+    if (!(k in global)) global[k] = dom.window[k];
   }
 });
 
