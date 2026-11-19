@@ -249,9 +249,13 @@ export function userKnownWords(progress, courses = [], courseId = null) {
   for (const [id, state] of Object.entries(progress?.review || {})) {
     if ((state?.box || 0) < REVIEW_MASTERED_BOX) continue;
     if (target && !String(id).startsWith(`${target}:`)) continue;
-    // review 条目 id 形如 "ja:こんにちは"，文本部分是 id 后缀
-    const text = String(id).slice(String(id).indexOf(':') + 1);
-    addText(decodeURIComponent(text), target || 'ja');
+    // review 条目 id 形如 "ja:こんにちは"，文本部分是 id 后缀。
+    // wordId() 不做编码，字幕里的 "50%" 一类词会原样落库；decodeURIComponent
+    // 遇到孤立 '%' 会抛 URIError，直接把 /api/library/plan 打成 500（BUG-R12-01），
+    // 因此解码失败时原样使用该后缀（匹配键本来就是小写原串）。
+    let text = String(id).slice(String(id).indexOf(':') + 1);
+    try { text = decodeURIComponent(text); } catch { /* 非编码串，原样使用 */ }
+    addText(text, target || 'ja');
   }
 
   return known;
