@@ -23,7 +23,15 @@ export async function createVad(options = {}) {
   const opts = { ...DEFAULTS, ...options };
   const Ctx = window.AudioContext || window.webkitAudioContext;
   const ctx = new Ctx();
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (err) {
+    // 麦克风不可用（用户拒绝授权 / 设备占用）时，别忘了关掉已经建好的 AudioContext——
+    // 浏览器里它会占住音频设备引用，反复授权失败会累积泄漏（BUG-R13-01）。
+    try { ctx.close(); } catch { /* 已关闭 */ }
+    throw err;
+  }
 
   const source = ctx.createMediaStreamSource(stream);
   const analyser = ctx.createAnalyser();

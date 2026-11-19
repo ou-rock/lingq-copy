@@ -145,6 +145,33 @@ test('VAD：stop() 之后不再回调', async () => {
   fake.restore();
 });
 
+// BUG-R13-01：拿不到麦克风时，已创建的 AudioContext 必须关闭，
+// 否则浏览器里会占住音频设备引用，反复授权失败会累积泄漏。
+test('VAD：getUserMedia 失败时关闭 AudioContext 并原样抛出', async () => {
+  const fake = installFakeAudio([0.05]);
+  const closed = [];
+  class TrackingCtx {
+    constructor() { this.closed = false; }
+    createMediaStreamSource() { return { connect() {} }; }
+    createAnalyser() { return { fftSize: 1024, getFloatTimeDomainData() {} }; }
+    close() { this.closed = true; closed.push(this); return Promise.resolve(); }
+  }
+  dom.window.AudioContext = TrackingCtx;
+  global.window.AudioContext = TrackingCtx;
+  const realGetUserMedia = dom.window.navigator.mediaDevices.getUserMedia;
+  dom.window.navigator.mediaDevices = {
+    getUserMedia: async () => { throw new Error('PermissionDeniedError'); },
+  };
+
+  const { createVad } = await import('../public/js/vad.js');
+  await assert.rejects(() => createVad({}), /PermissionDeniedError/, '应原样抛出麦克风错误');
+  assert.equal(closed.length, 1, '失败路径必须关闭 AudioContext（修复前为 0）');
+  assert.equal(closed[0].closed, true);
+
+  dom.window.navigator.mediaDevices = { getUserMedia: realGetUserMedia };
+  fake.restore();
+});
+
 after(() => {
   delete global.requestAnimationFrame;
   delete global.cancelAnimationFrame;
