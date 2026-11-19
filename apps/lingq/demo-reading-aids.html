@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>沉浸模式阅读辅助 Demo - Reading Aids</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #1a1a2e; color: #eee; min-height: 100vh; }
+.container { max-width: 900px; margin: 0 auto; padding: 20px; }
+h1 { text-align: center; margin-bottom: 8px; font-size: 24px; color: #a8d8ea; }
+.subtitle { text-align: center; color: #888; margin-bottom: 24px; font-size: 14px; }
+
+/* Tab navigation */
+.tabs { display: flex; gap: 4px; margin-bottom: 20px; flex-wrap: wrap; justify-content: center; }
+.tab { padding: 8px 16px; border: 1px solid #333; border-radius: 6px; cursor: pointer;
+  background: #222; color: #aaa; font-size: 13px; transition: all 0.2s; }
+.tab.active { background: #4a9eff; color: #fff; border-color: #4a9eff; }
+.tab:hover { border-color: #4a9eff; }
+
+/* Control panel */
+.control-panel { background: #222; border-radius: 10px; padding: 16px; margin-bottom: 20px;
+  border: 1px solid #333; }
+.panel-title { font-size: 13px; color: #888; margin-bottom: 10px; font-weight: 600; }
+.toggle-group { margin-bottom: 12px; }
+.toggle-group-label { font-size: 11px; color: #666; text-transform: uppercase;
+  letter-spacing: 1px; margin-bottom: 6px; }
+.toggle-row { display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 0; }
+.toggle-label { font-size: 13px; color: #ccc; }
+.toggle-switch { position: relative; width: 40px; height: 22px; }
+.toggle-switch input { opacity: 0; width: 0; height: 0; }
+.toggle-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+  background: #444; border-radius: 11px; transition: 0.3s; }
+.toggle-slider:before { position: absolute; content: ""; height: 16px; width: 16px;
+  left: 3px; bottom: 3px; background: white; border-radius: 50%; transition: 0.3s; }
+.toggle-switch input:checked + .toggle-slider { background: #4a9eff; }
+.toggle-switch input:checked + .toggle-slider:before { transform: translateX(18px); }
+
+/* Reading area */
+.reading-area { background: #f8f6f0; border-radius: 10px; padding: 32px; color: #333;
+  font-size: 18px; line-height: 2.4; min-height: 300px; }
+.reading-area.dark { background: #16213e; color: #ddd; }
+
+/* Token styles */
+.token { display: inline; position: relative; padding: 2px 1px; border-radius: 3px;
+  cursor: pointer; transition: all 0.2s; }
+.token:hover { opacity: 0.8; }
+
+/* Level colors */
+.level-1 { background-color: rgba(108, 176, 255, 0.3); }
+.level-2 { background-color: rgba(255, 225, 0, 0.3); }
+.level-3 { background-color: rgba(198, 255, 192, 0.3); }
+.level-4 { background-color: transparent; }
+
+/* Bionic bold */
+.bionic-bold { font-weight: 700; }
+.bionic-normal { font-weight: 400; }
+
+/* POS underlines */
+.pos-noun { border-bottom: 2px solid #4a9eff; }
+.pos-verb { border-bottom: 2px solid #ff4a4a; }
+.pos-adj { border-bottom: 2px solid #4aff7a; }
+.pos-particle { border-bottom: 2px solid #888; }
+
+/* Morpheme separator */
+.morpheme-sep { border-right: 1px solid rgba(255,100,100,0.6); padding-right: 1px; margin-right: 1px; }
+
+/* Ruby annotations */
+ruby { ruby-align: center; }
+ruby rt { font-size: 50%; color: #666; font-weight: normal; }
+.reading-area.dark ruby rt { color: #aaa; }
+
+/* Tone colors for Jyutping */
+.tone-1 { color: #e74c3c !important; }
+.tone-2 { color: #e67e22 !important; }
+.tone-3 { color: #3498db !important; }
+.tone-4 { color: #27ae60 !important; }
+.tone-5 { color: #9b59b6 !important; }
+.tone-6 { color: #7f8c8d !important; }
+
+/* Korean romanization below */
+.roman-below { display: inline-flex; flex-direction: column; align-items: center; }
+.roman-text { font-size: 70%; color: #888; margin-top: 2px; }
+.reading-area.dark .roman-text { color: #aaa; }
+
+/* Opacity for level 3 */
+.aid-opacity-50 rt, .aid-opacity-50 .roman-text { opacity: 0.5; }
+.aid-opacity-50 .morpheme-sep { opacity: 0.5; }
+
+/* Legend */
+.legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 16px; padding: 12px;
+  background: #222; border-radius: 8px; }
+.legend-item { display: flex; align-items: center; gap: 4px; font-size: 11px; color: #aaa; }
+.legend-dot { width: 12px; height: 12px; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="container">
+<h1>🎯 沉浸模式阅读辅助 Demo</h1>
+<p class="subtitle">Bionic Reading × 多语言辅助 — 切换语言标签体验不同功能</p>
+
+<!-- Language tabs -->
+<div class="tabs">
+  <div class="tab active" data-lang="german">🇩🇪 德语</div>
+  <div class="tab" data-lang="italian">🇮🇹 意大利语</div>
+  <div class="tab" data-lang="japanese">🇯🇵 日语</div>
+  <div class="tab" data-lang="cantonese">🇭🇰 粤语</div>
+  <div class="tab" data-lang="korean">🇰🇷 韩语</div>
+</div>
+
+<!-- Control Panel -->
+<div class="control-panel">
+  <div class="panel-title">📋 阅读辅助开关 <span id="panel-lang-label">(德语)</span></div>
+  <div class="toggle-group">
+    <div class="toggle-group-label">通用辅助</div>
+    <div class="toggle-row">
+      <span class="toggle-label">等级颜色高亮</span>
+      <label class="toggle-switch"><input type="checkbox" id="toggle-level-color" checked>
+        <span class="toggle-slider"></span></label>
+    </div>
+  </div>
+  <div class="toggle-group" id="lang-specific-toggles">
+    <div class="toggle-group-label">语言专属辅助</div>
+    <!-- Dynamically populated -->
+  </div>
+</div>
+
+<!-- Reading Area -->
+<div class="reading-area" id="reading-area"></div>
+
+<!-- Legend -->
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:rgba(108,176,255,0.5)"></div>Level 1 新词</div>
+  <div class="legend-item"><div class="legend-dot" style="background:rgba(255,225,0,0.5)"></div>Level 2 学习中</div>
+  <div class="legend-item"><div class="legend-dot" style="background:rgba(198,255,192,0.5)"></div>Level 3 接近掌握</div>
+  <div class="legend-item"><div class="legend-dot" style="background:transparent;border:1px solid #555"></div>Level 4 已知</div>
+</div>
+</div>
+
+<script>
+// Sample data for each language
+const sampleData = {
+  german: {
+    label: '德语',
+    aids: [
+      { id: 'bionic', label: 'Bionic 加粗' },
+      { id: 'morpheme', label: '词根词缀标注' }
+    ],
+    tokens: [
+      { text: 'Der', level: 4, morphemes: null },
+      { text: ' ', level: 4, morphemes: null },
+      { text: 'Wissenschaftler', level: 1, morphemes: ['Wissen','schaft','ler'] },
+      { text: ' ', level: 4, morphemes: null },
+      { text: 'hat', level: 4, morphemes: null },
+      { text: ' ', level: 4, morphemes: null },
+      { text: 'eine', level: 4, morphemes: null },
+      { text: ' ', level: 4, morphemes: null },
+      { text: 'bahnbrechende', level: 1, morphemes: ['bahn','brech','ende'] },
+      { text: ' ', level: 4, morphemes: null },
+      { text: 'Entdeckung', level: 2, morphemes: ['Ent','deck','ung'] },
+      { text: ' ', level: 4, morphemes: null },
+      { text: 'gemacht', level: 3, morphemes: ['ge','mach','t'] },
+      { text: '.', level: 4, morphemes: null },
+      { text: ' ', level: 4, morphemes: null },
+      { text: 'Die', level: 4, morphemes: null },
+      { text: ' ', level: 4, morphemes: null },
+      { text: 'Forschungsergebnisse', level: 1, morphemes: ['Forsch','ung','s','ergebnis','se'] },
+      { text: ' ', level: 4, morphemes: null },
+      { text: 'sind', level: 4, morphemes: null },
+      { text: ' ', level: 4, morphemes: null },
+      { text: 'überraschend', level: 2, morphemes: ['über','rasch','end'] },
+      { text: '.', level: 4, morphemes: null },
+    ]
+  },
+  italian: {
+    label: '意大利语',
+    aids: [
+      { id: 'bionic', label: 'Bionic 加粗' },
+      { id: 'morpheme', label: '词根词缀标注' }
+    ],
+    tokens: [
+      { text: 'Lo', level: 4, morphemes: null },
+      { text: ' ', level: 4, morphemes: null },
+      { text: 'scienziato', level: 1, morphemes: ['scienz','iato'] },
+      { text: ' ', level: 4, morphemes: null },
+      { text: 'ha', level: 4, morphemes: null },
+      { text: ' ', level: 4, morphemes: null },
+      { text: 'fatto', level: 3, morphemes: ['fatt','o'] },
+      { text: ' ', level: 4, morphemes: null },
+      { text: 'una', level: 4, morphemes: null },
+      { text: ' ', level: 4, morphemes: null },
+      { text: 'scoperta', level: 2, morphemes: ['scop','erta'] },
+      { text: ' ', level: 4, morphemes: null },
+      { text: 'rivoluzionaria', level: 1, morphemes: ['ri','voluzion','aria'] },
+      { text: '.', level: 4, morphemes: null },
+      { text: ' ', level: 4, morphemes: null },
+      { text: 'I', level: 4, morphemes: null },
+      { text: ' ', level: 4, morphemes: null },
+      { text: 'risultati', level: 2, morphemes: ['risult','ati'] },
+      { text: ' ', level: 4, morphemes: null },
+      { text: 'sono', level: 4, morphemes: null },
+      { text: ' ', level: 4, morphemes: null },
+      { text: 'sorprendenti', level: 1, morphemes: ['sor','prend','enti'] },
+      { text: '.', level: 4, morphemes: null },
+    ]
+  },
+  japanese: {
+    label: '日语',
+    aids: [
+      { id: 'furigana', label: '振り仮名注音' },
+      { id: 'pos', label: '词性高亮' }
+    ],
+    tokens: [
+      { text: '科学者', level: 1, reading: 'かがくしゃ', pos: '名詞' },
+      { text: 'は', level: 4, reading: null, pos: '助詞' },
+      { text: '画期的', level: 1, reading: 'かっきてき', pos: '形容詞' },
+      { text: 'な', level: 4, reading: null, pos: '助詞' },
+      { text: '発見', level: 2, reading: 'はっけん', pos: '名詞' },
+      { text: 'を', level: 4, reading: null, pos: '助詞' },
+      { text: '成し遂げ', level: 1, reading: 'なしとげ', pos: '動詞' },
+      { text: 'ました', level: 4, reading: null, pos: '助動詞' },
+      { text: '。', level: 4, reading: null, pos: null },
+      { text: '研究', level: 2, reading: 'けんきゅう', pos: '名詞' },
+      { text: '結果', level: 3, reading: 'けっか', pos: '名詞' },
+      { text: 'は', level: 4, reading: null, pos: '助詞' },
+      { text: '驚く', level: 2, reading: 'おどろく', pos: '動詞' },
+      { text: 'べき', level: 4, reading: null, pos: '助動詞' },
+      { text: 'もの', level: 4, reading: null, pos: '名詞' },
+      { text: 'です', level: 4, reading: null, pos: '助動詞' },
+      { text: '。', level: 4, reading: null, pos: null },
+    ]
+  },
+  cantonese: {
+    label: '粤语',
+    aids: [
+      { id: 'jyutping', label: '粤拼标注 + 声调颜色' }
+    ],
+    tokens: [
+      { text: '科學家', level: 1, jyutping: 'fo1hok6gaa1', tones: [1,6,1] },
+      { text: '做', level: 4, jyutping: 'zou6', tones: [6] },
+      { text: '咗', level: 2, jyutping: 'zo2', tones: [2] },
+      { text: '一', level: 4, jyutping: 'jat1', tones: [1] },
+      { text: '個', level: 4, jyutping: 'go3', tones: [3] },
+      { text: '突破性', level: 1, jyutping: 'dat6po3sing3', tones: [6,3,3] },
+      { text: '嘅', level: 3, jyutping: 'ge3', tones: [3] },
+      { text: '發現', level: 2, jyutping: 'faat3jin6', tones: [3,6] },
+      { text: '。', level: 4, jyutping: null, tones: null },
+      { text: '研究', level: 2, jyutping: 'jin4gau3', tones: [4,3] },
+      { text: '結果', level: 3, jyutping: 'git3gwo2', tones: [3,2] },
+      { text: '令人', level: 1, jyutping: 'ling6jan4', tones: [6,4] },
+      { text: '驚訝', level: 1, jyutping: 'ging1ngaa6', tones: [1,6] },
+      { text: '。', level: 4, jyutping: null, tones: null },
+    ]
+  },
+  korean: {
+    label: '韩语',
+    aids: [
+      { id: 'romanization', label: '罗马音标注' }
+    ],
+    tokens: [
+      { text: '과학자가', level: 1, roman: 'gwahakjaga' },
+      { text: ' ', level: 4, roman: null },
+      { text: '획기적인', level: 1, roman: 'hoekgijeog-in' },
+      { text: ' ', level: 4, roman: null },
+      { text: '발견을', level: 2, roman: 'balgyeon-eul' },
+      { text: ' ', level: 4, roman: null },
+      { text: '했습니다', level: 3, roman: 'haessseumnida' },
+      { text: '.', level: 4, roman: null },
+      { text: ' ', level: 4, roman: null },
+      { text: '연구', level: 2, roman: 'yeongu' },
+      { text: ' ', level: 4, roman: null },
+      { text: '결과는', level: 1, roman: 'gyeolgwaneun' },
+      { text: ' ', level: 4, roman: null },
+      { text: '놀랍습니다', level: 1, roman: 'nollabseumnida' },
+      { text: '.', level: 4, roman: null },
+    ]
+  }
+};
+
+let currentLang = 'german';
+let toggleStates = {};
+
+// Initialize toggle states for all languages
+Object.keys(sampleData).forEach(lang => {
+  toggleStates[lang] = { levelColor: true };
+  sampleData[lang].aids.forEach(aid => {
+    toggleStates[lang][aid.id] = true;
+  });
+});
+
+function renderToggles() {
+  const data = sampleData[currentLang];
+  document.getElementById('panel-lang-label').textContent = `(${data.label})`;
+  
+  // Level color toggle
+  document.getElementById('toggle-level-color').checked = toggleStates[currentLang].levelColor;
+  
+  // Language-specific toggles
+  const container = document.getElementById('lang-specific-toggles');
+  let html = '<div class="toggle-group-label">语言专属辅助</div>';
+  data.aids.forEach(aid => {
+    const checked = toggleStates[currentLang][aid.id] ? 'checked' : '';
+    html += `<div class="toggle-row">
+      <span class="toggle-label">${aid.label}</span>
+      <label class="toggle-switch"><input type="checkbox" id="toggle-${aid.id}" ${checked} onchange="onToggle('${aid.id}', this.checked)">
+        <span class="toggle-slider"></span></label>
+    </div>`;
+  });
+  container.innerHTML = html;
+}
+
+function onToggle(id, value) {
+  toggleStates[currentLang][id] = value;
+  renderContent();
+}
+
+function getBionicSplit(text) {
+  const n = Math.min(4, Math.max(1, Math.ceil(text.length * 0.4)));
+  return { bold: text.slice(0, n), normal: text.slice(n) };
+}
+
+function hasKanji(text) {
+  return /[\u4e00-\u9fff\u3400-\u4dbf]/.test(text);
+}
+
+function renderContent() {
+  const data = sampleData[currentLang];
+  const states = toggleStates[currentLang];
+  const area = document.getElementById('reading-area');
+  let html = '';
+
+  data.tokens.forEach(token => {
+    if (token.text === ' ' || token.text === '。' || token.text === '.') {
+      html += token.text;
+      return;
+    }
+
+    // Determine level class
+    let levelClass = '';
+    if (states.levelColor) {
+      levelClass = `level-${token.level}`;
+    }
+
+    // Determine visibility (aids only for level 1-2, faded for 3, hidden for 4)
+    const showAid = token.level <= 2;
+    const fadedAid = token.level === 3;
+    const opacityClass = fadedAid ? 'aid-opacity-50' : '';
+
+    // Build token content based on language
+    if (currentLang === 'german' || currentLang === 'italian') {
+      html += renderLatinToken(token, states, levelClass, showAid, opacityClass);
+    } else if (currentLang === 'japanese') {
+      html += renderJapaneseToken(token, states, levelClass, showAid, fadedAid, opacityClass);
+    } else if (currentLang === 'cantonese') {
+      html += renderCantoneseToken(token, states, levelClass, showAid, fadedAid, opacityClass);
+    } else if (currentLang === 'korean') {
+      html += renderKoreanToken(token, states, levelClass, showAid, fadedAid, opacityClass);
+    }
+  });
+
+  area.innerHTML = html;
+}
+
+function renderLatinToken(token, states, levelClass, showAid, opacityClass) {
+  let posClass = '';
+  let inner = '';
+
+  // Bionic bold
+  if (states.bionic && showAid && token.text.length > 1) {
+    const { bold, normal } = getBionicSplit(token.text);
+    
+    // Morpheme markers
+    if (states.morpheme && token.morphemes && token.morphemes.length > 1 && showAid) {
+      inner = renderMorphemesWithBionic(token.morphemes, bold.length);
+    } else {
+      inner = `<span class="bionic-bold">${bold}</span><span class="bionic-normal">${normal}</span>`;
+    }
+  } else if (states.morpheme && token.morphemes && token.morphemes.length > 1 && (showAid || token.level === 3)) {
+    inner = token.morphemes.map((m, i) => 
+      i < token.morphemes.length - 1 ? `<span class="morpheme-sep">${m}</span>` : m
+    ).join('');
+  } else {
+    inner = token.text;
+  }
+
+  return `<span class="token ${levelClass} ${opacityClass}">${inner}</span>`;
+}
+
+function renderMorphemesWithBionic(morphemes, boldLen) {
+  let result = '';
+  let charCount = 0;
+  morphemes.forEach((m, i) => {
+    let mHtml = '';
+    for (let c = 0; c < m.length; c++) {
+      if (charCount < boldLen) {
+        mHtml += `<span class="bionic-bold">${m[c]}</span>`;
+      } else {
+        mHtml += m[c];
+      }
+      charCount++;
+    }
+    if (i < morphemes.length - 1) {
+      result += `<span class="morpheme-sep">${mHtml}</span>`;
+    } else {
+      result += mHtml;
+    }
+  });
+  return result;
+}
+
+function renderJapaneseToken(token, states, levelClass, showAid, fadedAid, opacityClass) {
+  let posClass = '';
+  if (states.pos && token.pos) {
+    if (token.pos === '名詞') posClass = 'pos-noun';
+    else if (token.pos === '動詞') posClass = 'pos-verb';
+    else if (token.pos === '形容詞') posClass = 'pos-adj';
+    else if (token.pos === '助詞') posClass = 'pos-particle';
+  }
+
+  // Furigana
+  if (states.furigana && token.reading && hasKanji(token.text) && (showAid || fadedAid)) {
+    return `<span class="token ${levelClass} ${posClass} ${opacityClass}"><ruby>${token.text}<rt>${token.reading}</rt></ruby></span>`;
+  }
+
+  return `<span class="token ${levelClass} ${posClass}">${token.text}</span>`;
+}
+
+function renderCantoneseToken(token, states, levelClass, showAid, fadedAid, opacityClass) {
+  if (states.jyutping && token.jyutping && (showAid || fadedAid)) {
+    // Color-code by tone
+    const toneHtml = colorCodeJyutping(token.jyutping, token.tones);
+    return `<span class="token ${levelClass} ${opacityClass}"><ruby>${token.text}<rt>${toneHtml}</rt></ruby></span>`;
+  }
+  return `<span class="token ${levelClass}">${token.text}</span>`;
+}
+
+function colorCodeJyutping(jyutping, tones) {
+  if (!tones || tones.length === 0) return jyutping;
+  // Split jyutping by tone numbers to get syllables
+  const syllables = jyutping.match(/[a-z]+\d/gi) || [jyutping];
+  return syllables.map((syl, i) => {
+    const tone = tones[i] || 1;
+    return `<span class="tone-${tone}">${syl}</span>`;
+  }).join('');
+}
+
+function renderKoreanToken(token, states, levelClass, showAid, fadedAid, opacityClass) {
+  if (states.romanization && token.roman && (showAid || fadedAid)) {
+    return `<span class="token ${levelClass} ${opacityClass}"><span class="roman-below"><span>${token.text}</span><span class="roman-text">${token.roman}</span></span></span>`;
+  }
+  return `<span class="token ${levelClass}">${token.text}</span>`;
+}
+
+// Event listeners
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    currentLang = tab.dataset.lang;
+    renderToggles();
+    renderContent();
+  });
+});
+
+document.getElementById('toggle-level-color').addEventListener('change', function() {
+  toggleStates[currentLang].levelColor = this.checked;
+  renderContent();
+});
+
+// Initial render
+renderToggles();
+renderContent();
+</script>
+</body>
+</html>

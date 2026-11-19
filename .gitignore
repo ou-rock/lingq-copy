@@ -1,0 +1,26 @@
+# 依赖与构建产物
+node_modules/
+dist/
+release/
+*.tsbuildinfo
+
+# 运行时数据（数据库 / TTS 缓存 / 进度文件 / API Key）
+apps/lingq/backend/data/
+apps/immerso/server/data/*.json
+apps/immerso/server/data/library-cache/
+apps/immerso/server/data/tts-cache/
+.env
+.env.local
+**/.env
+**/.env.local
+!**/.env.example
+
+# 系统与编辑器垃圾
+.DS_Store
+*.log
+*.tmp
+temp/
+nul
+c:*
+*.patch
+*.patch.###

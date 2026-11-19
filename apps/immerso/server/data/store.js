@@ -1,0 +1,123 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const DATA_DIR = path.join(__dirname, '..', 'data');
+const STORE_PATH = process.env.PROGRESS_STORE_PATH
+  ? path.resolve(process.env.PROGRESS_STORE_PATH)
+  : path.join(DATA_DIR, 'progress.json');
+const COURSES_PATH = path.join(__dirname, '..', '..', 'shared', 'courses.json');
+
+function defaultProgress() {
+  return {
+    version: 1,
+    lessons: {},
+    phrases: [],
+    review: {},
+    videoSessions: [],
+    stats: {
+      streak: 0,
+      lastActive: null,
+      xp: 0,
+      dailyGoal: 1,
+      today: null,
+      todayCount: 0,
+    },
+    settings: { hints: true, speechRate: 0.75, voiceURI: null, difficulty: 'easy', ttsVoices: {} },
+  };
+}
+
+let cache = null;
+let cacheMtimeMs = 0;
+
+function load() {
+  try {
+    const stat = fs.statSync(STORE_PATH);
+    // 文件被外部修改（手动编辑/另一进程）时自动重载，避免内存缓存陈旧（BUG-04）
+    if (cache && stat.mtimeMs === cacheMtimeMs) return cache;
+    const raw = fs.readFileSync(STORE_PATH, 'utf8');
+    cache = { ...defaultProgress(), ...JSON.parse(raw) };
+    cacheMtimeMs = stat.mtimeMs;
+  } catch {
+    // 文件丢失/损坏：优先从 .bak 恢复，其次才用默认空进度
+    if (!cache && recoverFromBackup()) return load();
+    if (!cache) cache = defaultProgress();
+    cacheMtimeMs = 0;
+  }
+  return cache;
+}
+
+function persist() {
+  fs.mkdirSync(path.dirname(STORE_PATH), { recursive: true });
+  const tmp = STORE_PATH + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(cache, null, 2));
+  // 先留一份 .bak：万一原子替换在异常挂载/掉电下丢失，也还能找回上一版进度
+  try {
+    if (fs.existsSync(STORE_PATH)) fs.copyFileSync(STORE_PATH, STORE_PATH + '.bak');
+  } catch { /* 备份失败不影响主流程 */ }
+  fs.renameSync(tmp, STORE_PATH);
+  // 记录写后 mtime，防止 load() 把自己的写入误判为外部变更而重读
+  try { cacheMtimeMs = fs.statSync(STORE_PATH).mtimeMs; } catch { /* noop */ }
+}
+
+// 进度文件丢失时从 .bak 恢复（兜底数据安全网）。
+export function recoverFromBackup() {
+  const bak = STORE_PATH + '.bak';
+  if (fs.existsSync(STORE_PATH) || !fs.existsSync(bak)) return false;
+  try {
+    fs.mkdirSync(path.dirname(STORE_PATH), { recursive: true });
+    fs.copyFileSync(bak, STORE_PATH);
+    cache = null;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function getProgress() {
+  return structuredClone(load());
+}
+
+
+export function mutate(fn) {
+  const current = load();
+  const draft = structuredClone(current);
+  fn(draft);
+  cache = draft;
+  persist();
+  return getProgress();
+}
+
+export function loadCourses() {
+  const raw = fs.readFileSync(COURSES_PATH, 'utf8');
+  return JSON.parse(raw);
+}
+
+export function findCourse(courseId) {
+  return loadCourses().courses.find((c) => c.id === courseId) || null;
+}
+
+function todayStr(now = new Date()) {
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, '0');
+  const d = String(now.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function today(now = new Date()) {
+  return todayStr(now);
+}
+
+export function touchActivity(draft, now = new Date()) {
+  const t = todayStr(now);
+  const stats = draft.stats;
+  if (stats.today !== t) {
+    const yesterday = todayStr(new Date(now.getTime() - 86400000));
+    stats.streak = stats.lastActive === yesterday ? stats.streak + 1 : 1;
+    stats.lastActive = t;
+    stats.today = t;
+    stats.todayCount = 0;
+  }
+  stats.todayCount += 1;
+}

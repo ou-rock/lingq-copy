@@ -1,0 +1,611 @@
+5.1 核心库与第三方工具清单
+分层/用途
+ | 推荐库/工具
+ | 核心作用与选型理由
+ | 
+Web 全栈框架
+ | Next.js
+ | App Router + TypeScript，支撑响应式 Web/PWA 与 API Routes。
+ | 
+ORM 与数据库
+ | PostgreSQL + Prisma ORM
+ | 类型安全的数据建模与原生 JSONB 查询支持。
+ | 
+对象存储与 CDN
+ | Cloudflare R2
+ | S3 兼容接口、零出口流量费，适合高频分发海量图片与音频。
+ | 
+前端音频播放
+ | Howler.js
+ | 默认 Web Audio API 并自动回退 HTML5 Audio，自动处理移动端首次点击解锁音频。
+ | 
+浏览器端语音检测 (VAD)
+ | @ricky0123/vad-web
+ | 基于 Silero VAD 的浏览器端实时人声检测与自动判停。
+ | 
+间隔重复算法 (SRS)
+ | ts-fsrs
+ | 开源 FSRS 记忆调度算法 TypeScript 库（注意 v6 需 Node.js >= 24）。
+ | 
+服务端图片处理
+ | sharp
+ | 基于 libvips 的高速 Node.js 图片转码（自动生成 WebP/AVIF 与多尺寸缩略图）。
+ | 
+音频批处理工具
+ | FFmpeg
+ | 离线静音裁剪、响度归一化及转码 Opus/MP3。
+ | 
+德语 NLP 标注
+ | spaCy 德语管线
+ | 词性标注、词形还原与形态分析（de_core_news_md）。
+ | 
+日语分词与读音
+ | SudachiPy
+ | 高精度日语分词并提取假名读音以生成振假名（配合 sudachidict_core）。
+ | 
+语音大模型与 TTS
+ | StepFun 语音模型 / Voxtral 3
+ | StepFun 用于日语 ASR/TTS/Chat/Realtime，Mistral Voxtral 3 用于德语及多语种 ASR/TTS。
+YouTube 视频检索与字幕采集
+ | TranscriptAPI
+ | 统一提供 YouTube 搜索、频道追踪、播放列表抓取与带时间戳字幕提取，支持免费元数据预检且失败不扣费。
+ | 
+ | 
+5.2 本地环境初始化与安装指南
+前置依赖检查：Node.js >= 24、pnpm、Python >= 3.11、PostgreSQL 16、FFmpeg（brew install ffmpeg 或 sudo apt install ffmpeg）。
+步骤 1 — 初始化 Web 与后端项目：
+pnpm create next-app@latest lang-studio --typescript --tailwind --app
+cd lang-studio
+pnpm add @prisma/client howler @ricky0123/vad-web ts-fsrs sharp @tanstack/react-query @aws-sdk/client-s3
+pnpm add -D prisma @types/howler
+npx prisma init
+步骤 2 — 初始化 Python 语言材料生产管线环境：
+python3 -m venv .venv && source .venv/bin/activate
+pip install spacy sudachipy sudachidict_core openai httpx pydantic boto3 psycopg[binary]
+python -m spacy download de_core_news_md
+步骤 3 — 环境变量模板（.env.local）：
+DATABASE_URL="postgresql://user:password@localhost:5432/lang_studio?schema=public"
+R2_ENDPOINT="https://<account_id>.r2.cloudflarestorage.com"
+R2_ACCESS_KEY_ID="your_r2_access_key"
+R2_SECRET_ACCESS_KEY="your_r2_secret_key"
+R2_BUCKET_NAME="lang-studio-assets"
+STEPFUN_API_KEY="your_stepfun_api_key"
+MISTRAL_API_KEY="your_mistral_api_key"
+TRANSCRIPTAPI_KEY="your_transcriptapi_bearer_token"
+6. 核心工程示例（语料 JSONL · Prisma Schema · 排列组合蓝图）
+6.1 德语 & 日语双语基座语料示例（JSON）
+以概念 cafe_order_coffee 为例，同一张概念图片关联德语与日语文本及其多语言语法元数据与变体音频：
+{
+ "concept": {
+ "id": "c_cafe_order_coffee",
+ "slug": "cafe_order_coffee",
+ "visual_tier": 1,
+ "domain_tags": ["catering", "daily"]
+ },
+ "image": {
+ "id": "img_coffee_001",
+ "url_webp": "https://cdn.example.com/images/coffee_order.webp",
+ "source_type": "ai_manual"
+ },
+ "text_items": [
+ {
+ "id": "txt_de_001",
+ "lang": "de",
+ "item_type": "classical_sentence",
+ "content": "Ich möchte bitte einen Kaffee.",
+ "cefr_level": "A1",
+ "ling_meta": {
+ "pos": "sentence",
+ "target_word": "Kaffee",
+ "gender": "masculine",
+ "case": "accusative"
+ },
+ "audio_variants": [
+ {
+ "id": "aud_de_001_slow",
+ "speed": 0.75,
+ "tone": "neutral",
+ "url": "https://cdn.example.com/audio/de/txt_de_001_0.75.opus"
+ },
+ {
+ "id": "aud_de_001_norm",
+ "speed": 1.00,
+ "tone": "polite",
+ "url": "https://cdn.example.com/audio/de/txt_de_001_1.00.opus"
+ }
+ ]
+ },
+ {
+ "id": "txt_ja_001",
+ "lang": "ja",
+ "item_type": "classical_sentence",
+ "content": "コーヒーを一つください。",
+ "cefr_level": "A1",
+ "ling_meta": {
+ "kanji": "コーヒーを一つください。",
+ "kana": "こーひーをひとつください。",
+ "politeness": "polite",
+ "furigana_tokens": [
+ {"text": "コーヒー"},
+ {"text": "を"},
+ {"text": "一", "furigana": "ひと"},
+ {"text": "つ"},
+ {"text": "ください"} 
+ ]
+ },
+ "audio_variants": [
+ {
+ "id": "aud_ja_001_slow",
+ "speed": 0.75,
+ "tone": "neutral",
+ "url": "https://cdn.example.com/audio/ja/txt_ja_001_0.75.opus"
+ },
+ {
+ "id": "aud_ja_001_norm",
+ "speed": 1.00,
+ "tone": "polite",
+ "url": "https://cdn.example.com/audio/ja/txt_ja_001_1.00.opus"
+ }
+ ]
+ }
+ ]
+}
+6.2 Prisma 核心表 Schema 片段
+datasource db {
+ provider = "postgresql"
+ url = env("DATABASE_URL")
+}
+generator client {
+ provider = "prisma-client-js"
+}
+model Concept {
+ id String @id @default(uuid())
+ slug String @unique
+ domainTags String[]
+ visualTier Int
+ createdAt DateTime @default(now())
+ images ImageAsset[]
+ textItems TextItem[]
+}
+model ImageAsset {
+ id String @id @default(uuid())
+ conceptId String
+ concept Concept @relation(fields: [conceptId], references: [id])
+ sourceType String
+ urlWebp String
+ status String @default("approved")
+}
+model TextItem {
+ id String @id @default(uuid())
+ conceptId String?
+ concept Concept? @relation(fields: [conceptId], references: [id])
+ lang String
+ itemType String
+ content String
+ cefrLevel String
+ lingMeta Json
+ status String @default("approved")
+ audioVariants AudioVariant[]
+}
+model AudioVariant {
+ id String @id @default(uuid())
+ textItemId String
+ textItem TextItem @relation(fields: [textItemId], references: [id])
+ provider String
+ voiceId String
+ speed Float
+ tone String
+ url String
+ contentHash String @unique
+ status String @default("approved")
+}
+model ActivityBlueprint {
+ id String @id @default(uuid())
+ routeId String
+ activityType String
+ difficulty String
+ itemRefs Json
+ renderRules Json
+}
+6.3 排列组合蓝图示例（ActivityBlueprint JSON）
+展示利用相同的底层 txt_ja_001，通过控制 renderRules 与属性切换编排不同难度的活动：
+简单难度蓝图（四宫格图音配对 · 慢速音频 + 显示振假名）：
+{
+ "id": "bp_ja_matching_easy_001",
+ "route_id": "route_ja_a1_unit1",
+ "activity_type": "image_match",
+ "difficulty": "easy",
+ "item_refs": {
+ "target_text_id": "txt_ja_001",
+ "audio_variant_id": "aud_ja_001_slow",
+ "image_id": "img_coffee_001",
+ "distractor_image_ids": ["img_tea_001", "img_water_001", "img_juice_001"]
+ },
+ "render_rules": {
+ "show_furigana": true,
+ "play_speed": 0.75,
+ "show_gender_color": false,
+ "enable_speech_eval": false
+ }
+}
+困难难度蓝图（跟读与听写 · 常速音频 + 隐藏提示 + AI 评估）：
+{
+ "id": "bp_ja_speaking_hard_001",
+ "route_id": "route_ja_a1_unit1",
+ "activity_type": "speaking",
+ "difficulty": "hard",
+ "item_refs": {
+ "target_text_id": "txt_ja_001",
+ "audio_variant_id": "aud_ja_001_norm",
+ "image_id": "img_coffee_001"
+ },
+ "render_rules": {
+ "show_furigana": false,
+ "play_speed": 1.00,
+ "enable_speech_eval": true,
+ "eval_engine": "stepaudio_chat"
+ }
+}
+类 Rosetta Stone Sapphire 语言学习软件设计文档 (v1.0)
+系统架构与产品功能规划草案
+文档元信息
+属性
+ | 类 Rosetta Stone Sapphire 语言学习软件设计文档 (v1.0)
+ | 文档状态
+ | 已定稿 / 准备进入开发（含 YouTube TranscriptAPI 升级）
+ | 
+文档名称
+ | 类 Rosetta Stone Sapphire 语言学习软件设计文档
+ | 文档版本
+ | v1.2（新增 YouTube 视频“预习 → 回看”理解度跃迁闭环）
+ | 
+创建日期
+ | 2026-11-19
+ | 对标产品
+ | Rosetta Stone Sapphire
+ | 
+核心决策摘要
+ | 独立开发极速 MVP | 首发上线：日语优先（底层双语兼容德/日） | 平台：Web 优先 | 语音路由：日语 StepAudio + 德语 MVP 浏览器 Web Speech API 零成本占位 | 存储：PostgreSQL + JSONB + Cloudflare R2 + JSONL | 原生语料优势：集成 TranscriptAPI 批量搜索与导入 YouTube 视频及带时间戳母语字幕
+ | 
+ | 
+ | 
+1. 项目背景与产品定位
+1.1 产品愿景
+打造一款结合「无翻译沉浸式教学」与「生成式 AI 个性化学习工具」的跨平台语言学习软件，帮助用户在真实语境中自然习得听说读写能力。
+1.2 对标产品拆解
+Rosetta Stone Sapphire 在保留传统「动态沉浸法（Dynamic Immersion）」的基础上，融合了现代 AI 与游戏化体验，核心由五大支柱构成：
+- 结构化沉浸式课程（Learning Path）：以场景化图片与自然语音结合，引导用户进行无翻译式的语境推导。
+- 实时发音评估（TruAccent）：基于声学模型的实时语音纠音系统。
+- 游戏化对话任务（Chat Missions）：情境式的交互对话练习，增强实战自信。
+- 主题音频闪卡（Flashcards）：覆盖 500+ 细分场景的高频词汇卡片。
+- AI 工坊（Sapphire Studio）：支持按任意主题即时生成定制素材的生成式 AI 工具集。
+整体平台支持 Web、iOS 与 Android 多端同步，并覆盖 25 种语言（参考 Forbes 2026 评测）。
+1.3 首发语种（德语 & 日语）教学适配设计
+针对首发语种的语言特性，在无翻译沉浸式教学框架下进行专项适配：
+- 日语专项适配：在零翻译沉浸界面中提供「书写系统显示开关」（纯假名 / 汉字+振假名 Furigana / 标准汉字+假名），适配不同阶段学习者；在发音反馈中重点标注高低音调（Pitch Accent）与长短音；区分敬体（です/ます）与简体语境。
+- 德语专项适配：在图卡与例句中引入名词性别视觉标识（阳性 der / 阴性 die / 中性 das 色彩编码），通过情景对比呈现四格变位（Nominativ/Akkusativ/Dativ/Genitiv）与动词变位规律，发音评测侧重元音长短、变元音（ä/ö/ü）及小舌音。
+1.4 复刻策略与 MVP 边界
+确立「基座优先、编排后置」的总体设计原则，先把图片、文本、语音三大核心资产基座打牢，上层课程编排与交互玩法作为后续消费层；首期暂缓重线下/重运营的真人 1v1 辅导体系，以轻量化团队快速验证核心留存。
+2. 双引擎核心架构：生产模块与排列组合模块
+系统核心架构围绕“两条腿”双引擎机制展开设计，将语言基础材料的标准化生产与上层教学玩法的动态编排彻底解耦：
+图 1：系统总体双引擎架构与多模态存储拓扑（生产模块 + 排列组合模块 + 混合存储基座）
+- 第一条腿：语言材料生产模块（Production Engine）：负责将 5,000–10,000 核心词、经典文本、AI 生成例句加工为标准化多模态资产。核心生产维度包括：文本结构化标注、语音多维变体生成（语速：慢速 0.75x / 常速 1.0x / 自然快读 1.2x；语调与风格：陈述 / 疑问 / 正式 / 口语情绪；多音色）以及图片资产（网图严选 + 手动 AI 精制 + 三级可视觉化分层）。内置内容哈希去重（同一文本+音色+语速+语调不重复调用 TTS）与资产质检状态机（draft → reviewing → approved → archived）。
+- 第一条腿扩展：YouTube 原生视频与字幕导入管线：接入 TranscriptAPI（REST API，Base URL 为 https://transcriptapi.com/api/v2，Bearer Token 鉴权），构建四步低成本自动化采集流（参考 TranscriptAPI 开发者指南）：
+- 1. 发现与检索：通过 GET /youtube/search（按关键词搜日语/德语视频）、GET /youtube/playlist/videos（批量抓取教学/播客播放列表）或 GET /youtube/channel/latest（免费追踪优质母语频道更新）获取候选视频。
+- 2. 免费字幕预检：调用 GET /youtube/info（免费）查询 available_languages，优先筛选人工精校字幕（如 ja/de），其次兼容自动字幕（asr-ja/asr-de），无目标语种字幕则直接过滤，避免浪费额度。
+- 3. 带时间戳字幕提取：调用 GET /youtube/transcript（传入 video_url、format=json、include_timestamp=true、language）提取带精确毫秒时间戳的原生字幕（失败或无字幕不扣额度）。
+- 4. LLM 断句清洗与词库反哺：将 YouTube 零碎短字幕经 LLM 合并为完整自然句并补全标点，再由 SudachiPy / spaCy 分词，将真实母语视频片段反向挂载到 5,000–10,000 核心 text_items 词条下。
+- 第二条腿：内容组织与排列组合模块（Composition Engine）：将底层已审核通过的语言材料，按「学习路线 × 练习形式 × 难度梯度」动态或静态排列组合，输出丰富玩法（参考 Duolingo 与 Rosetta Stone 的多题型模式）。
+- 2.1 练习形式模板与多题型表达
+排列组合模块基于底层生产引擎提供的解耦资产，灵活组装为多种经典与创新练习模板：
+- 主题闪卡（Flashcards）：组合词条文本、标准音频与高清晰度图片，配合 SRS 算法进行快速识记。
+- 四宫格图音配对（Immersion Matching）：读取无翻译概念图与语音变体，进行沉浸式语境推导匹配。
+- 听音拼写/写作（Writing/Dictation）：结合不同语速音频进行词句听写与完形填空。
+- 跟读发音评测（Speaking）：调用标杆语音变体作为基准，对比用户发音并提供音素级与语调纠偏。
+- 情景对话（Role Play）：基于例句库与多语调语音变体展开情境式人机对话练习。
+- 视频语境玩法（Video Context Player）：无需下载或自托管视频文件，Web 前端直接用 YouTube IFrame Player 按 start_ms ~ end_ms 精准循环切片播放，衍生出：词条真实视频例句回放、原生视频字幕挖空听写（Video Cloze）与原声影子跟读（Video Shadowing + 大模型发音评测）。
+2.2 难度梯度调控机制
+同一份底层语言材料（Concept / Lexeme / Sentence）可在排列组合引擎中配置为三档不同难度的练习：
+- 简单难度：慢速音频（0.75x）+ 清晰配图 + 开启辅助标识（日语振假名 / 德语词性色标）+ 选择题配对。
+- 中等难度：常速音频（1.0x）+ 隐藏辅助标识 + 完形填空/听写。
+- 困难难度：快读或带情感/口语语调音频 + 无图无提示 + 自由口语 Role Play 或命题写作。
+2.4 核心产品闭环：YouTube 视频“预习 → 回看”工作流
+- 1. 导入与切片（第一条腿驱动）：用户输入任意 YouTube 链接（或站内搜索），后端经 TranscriptAPI 提取带时间戳字幕 → LLM 合并断句与标点清洗 → SudachiPy（日语）/ spaCy（德语）分词并提取全片核心词汇与高频惯用表达。
+- 2. 理解度缺口计算（Comprehension Gap Analysis）：将视频提取出的词表与用户已掌握词库（FSRS 状态）做差集比对，按「片内出现频次 × 日常词频权重」自动过滤专有名词与低频生僻词，精准筛选出最值得学的 15–30 个“关键生词与表达”，并向用户展示可视化预期（例如：当前预估理解度 35% → 攻克 22 个核心词/表达后预计提升至 85%+）。
+- 3. 自动生成专属预习微课（第二条腿驱动）：排列组合引擎围绕这批关键生词，即时编排 4 步短平快学习流：
+- ① 图音初识：复用概念图库（concept_id）与慢/常速音频快速建立词义锚点；
+- ② 原视频切片听辨（Video Cloze）：通过 YouTube IFrame 精准截取该词在原视频中出现的 3–5 秒原声片段做字幕挖空与听辨；
+- ③ 原声影子跟读（Shadowing）：接入语音大模型评测，适应真实母语者的语速与连读；
+- ④ 快速复测过关：确认短时记忆达标后解锁“二刷原片”。
+- 4. 二刷原视频验收（Magic Moment）：引导用户重新完整观看原视频，支持「无字幕盲听 / 纯外语字幕 / 点击查词」三档模式切换，直观体验从“听不懂”到“听懂 50%–90%”的强正反馈。
+- 5. 长期沉淀与飞轮效应：本视频攻克的新词自动写入用户 FSRS 长期记忆库，后续再导入其他同领域视频时，初始预估理解度将持续攀升。
+3. 上层消费与编排层规划（Phase 2 演进）
+消费层模块
+ | 对标 Sapphire 特性
+ | 基座消费方式与核心价值
+ | 演进阶段
+ | 
+沉浸式学习路径
+ | Learning Path
+ | 编排底层图文音资产，引导无翻译语境推导
+ | Phase 2
+ | 
+实时发音评估引擎
+ | TruAccent Engine
+ | 消费语音基座文本，提供音素级发音纠偏
+ | Phase 2
+ | 
+AI 定制学习工坊
+ | Sapphire Studio
+ | 动态消费语料库生成分级阅读与个性化练习
+ | Phase 2
+ | 
+场景对话任务
+ | Chat Missions
+ | 结合词汇与语音基座展开情境式交互对话
+ | Phase 2 / Phase 3
+ | 
+主题音频闪卡
+ | Flashcards
+ | 读取词汇与音频资产，结合 SRS 算法高效巩固
+ | Phase 2
+ | 
+参考 Rosetta Stone 教学法、Sapphire Studio 与 Google Play 介绍，所有交互玩法均基于底层解耦的三大资产基座进行渲染与交互调配。
+3. 系统技术架构设计（草案）
++-----------------------------------------------------------------------+
+| 客户端层 |
+| React Native / Flutter (iOS & Android) | Next.js (Web Application) |
+| - 音频采集 & VAD 模块 - 本地 SRS 缓存 - 离线资源管理器 |
++-----------------------------------------------------------------------+
+ | HTTP/WebSockets
++-----------------------------------------------------------------------+
+| 业务 API 适配网关 |
++-----------------------------------------------------------------------+
+ |
+ +------------------------------+------------------------------+
+ | | |
++---+------------------+ +---------+----------+ +-----------------+---+
+| 应用与课程编排服务 | | 语音评估 Pipeline | | AI 内容生成引擎 |
+| - 课程状态机 | | - 前端音频分片降噪 | | - LLM Orchestrator |
+| - CEFR / 进度追踪 | | - 音素对齐 (Whisper) | | - JSON Schema 校验 |
+| - SRS 调配中心 | | - Azure/自研评测 | | - TTS / 图像生成管线 |
++---+------------------+ +---------+----------+ +-----------------+---+
+ | | |
++---+-------------------------------------------------------------+---+
+| 数据与存储层 |
+| - PostgreSQL (用户/进度/订阅) - MongoDB/JSONB (灵活课程题型) |
+| - Redis (缓存/实时 Session) - S3 / CDN (多媒体音视频分发) |
++-----------------------------------------------------------------------+
+3.1 客户端层
+MVP 采用 Web-First 策略（推荐 Next.js + TypeScript + 响应式布局 / PWA），兼顾桌面端与移动端浏览器。利用 Web Audio API、MediaRecorder、前端轻量 VAD（如 Silero VAD WASM）及 WebSocket/WebRTC 实现低延迟录音与流式音频交互。
+同时需重点处理 Web 端相关的兼容性约束：包括 iOS Safari 音频自动播放限制（需首次用户交互解锁 AudioContext）与麦克风采样率归一化（统一重采样至 16kHz PCM）。后续再根据运营数据拓展 React Native / Flutter 移动原生客户端。
+图 2：Web 端核心组件设计与交互数据流图（Immersive Activity Player）
+前端 5 个核心组件的职责边界如下：
+- <LessonShell />：负责活动关卡生命周期管理、全局进度与评分状态调度。
+- <ImmersionGrid />：沉浸式多宫格（如四宫格）图片与文本卡片渲染，处理卡片交互与选中状态。
+- <LingTextRenderer />：根据当前语种及难度配置，动态渲染德语语法色标或日语振假名（Furigana）。
+- <AudioController />：封装 Howler.js 音频播放逻辑，支持不同语速（0.75x / 1.0x / 1.2x）控制与声轨切换。
+- <SpeechCapturePanel />：集成 VAD 端侧人声检测与麦克风录音，管理语音数据流推送到后端评测流水线。
+3.2 应用与课程编排服务
+负责管理课程体系状态机（Course → Unit → Lesson → Exercise），计算解锁进度与跳级逻辑；集成 FSRS 等高效间隔重复算法，为用户生成每日个性化复习队列。
+3.3 语音评估与音频处理流水线
+语音模块采用「阶跃星辰（StepFun）大模型主导 + 可插拔多语种路由架构」，结合多模态语音模型进行声学理解与自然语言点评，并与 Chat Missions 共享语音能力。
+根据 StepFun 中文语音模型官方文档 与 StepFun 国际站文档，StepFun 提供了完整的语音模型矩阵（涵盖 ASR、TTS、Chat 及 Realtime），但在语种覆盖上存在明确边界：中文与英文为全面支持，日语、韩语、法语、西班牙语为 Preview/部分支持，而德语目前不在官方标注语种列表中。
+针对首发语种（日语 & 德语）及系统高并发、低延迟评测要求，语音处理流水线的具体技术设计如下：
+- 日语及中文 StepFun 模型组合映射：
+- 发音点评与语义/语气理解：优先评估 StepAudio 2.5 Chat（支持按轮次提交语音、流式输出结构化文本点评，最贴合跟读评测接口形态）或 Step Audio R1.5（强化声音细节分析与深度推理，按文本 token 计费）。
+- 字级时间戳与漏读/错读检测：结合 stepaudio-2.5-asr（一次性提交 SSE，0.15 元/小时）或 stepaudio-2.5-asr-stream（WebSocket 双向流式，1.2 元/小时，支持字级时间戳与可纠错尾词），与 LLM 声学点评组成混合评测流水线，提升打分稳定性。
+- 课程拟人化配音（TTS）：采用 StepAudio 3 TTS 或 StepAudio 2.5 TTS（支持 Global Context 全局语境 + Inline Context 句内语境控制、3 秒音色复刻；注意单次请求上限 1,000 字符，输出格式支持 wav/mp3/flac/opus）。
+- 高阶实时口语对话（Phase 2 Chat Missions 语音版）：采用 StepAudio 3 Realtime（全双工实时对话、支持自然打断与边想边说）。
+- 可插拔语音路由架构（Audio Provider Router）：统一封装后端语音 API 接口（SpeechEvaluator / TTSProvider / RealtimeVoiceProvider），根据当前学习的目标语种自动进行流量路由调度。
+- 德语 MVP 零成本方案与多语种冗余策略：在可插拔语音路由中新增 web_speech 通道，德语 MVP 阶段直接调用浏览器原生 Web Speech API（window.speechSynthesis，指定 lang="de-DE" 并通过 rate 调控语速），实现零成本快速验证；待日语跑通或德语正式发力时，再无缝切换为云端高质量 TTS（如 Voxtral 3 或 Qwen3-TTS）。同时对日语通道保留双通道冗余，待 StepFun 日语 Preview 实测稳定后决定流量分配。
+- 评分稳定性与混合校准机制：为避免大模型打分出现分数漂移或过于宽容的情况，采用「ASR 字级时间戳/文本比对（精确判定漏读错读）+ StepAudio/LLM 语气语调点评 + 结构化 JSON Schema 提示词」的混合校准流水线，保证评测结果客观准确。
+3.4 AI 内容生成引擎（Studio & Chat Missions）
+基于 LLM 搭建任务编排层。结合用户的估算 CEFR 等级与标准化 Prompt 模板，在输出端使用 JSON Schema 进行严格校验以保证数据结构合规，之后异步联动高品质神经网络 TTS 与多模态图像匹配服务。
+3.5 数据存储与多媒体分发
+使用 PostgreSQL 存储核心关系数据（用户账户、交易订阅、全局进度）；对于多样化的 AI 生成内容与动态题型使用 JSONB 或 MongoDB 存储；静态教学图片与音频存入对象存储（S3），并通过全球 CDN 节点加速分发。
+4. 底层语言材料存储方案与数据模型设计
+4.1 存储方案选型对比
+评估维度
+ | 纯 JSON 文件
+ | 纯关系型数据库
+ | 混合架构 (PostgreSQL + JSONB + 对象存储)
+ | 
+检索与筛选效率
+ | 低（依赖内存载入或全量扫描）
+ | 高（固定字段索引极快）
+ | 极高（关系索引 + GIN 索引多维组合毫秒级）
+ | 
+多语种扩展性
+ | 高（结构自由但缺少约束）
+ | 低（语法异构需频繁变更 Schema）
+ | 极高（通用字段外化，异构语法存 JSONB）
+ | 
+脚本批量协同
+ | 极高（文本友好，Git 好追踪）
+ | 低（依赖复杂 Migration/SQL 脚本）
+ | 极高（配合 JSONL 快照一键导出/导入）
+ | 
+维护与运营成本
+ | 中（数据易腐烂、无一致性检查）
+ | 高（表连接复杂，维护繁重）
+ | 低（兼顾强一致性校验与高扩展性）
+ | 
+4.2 推荐落地架构（三层存储 + JSONL 交换层）
+- 二进制文件层（S3 / Cloudflare R2 / OSS + CDN）：存放图片（原图 + WebP）与音频（MP3/Opus），路径采用确定性哈希规范，如 audio/{lang}/{text_sha256}/{provider}_{voice}_{speed}_{tone}.opus，天然防重复。
+- 关系索引层（PostgreSQL 核心表）：管理跨语言概念、词条、例句、音频变体、图片资产及状态流转，支持按 lang、cefr_level、pos、topic、speed、tone、has_image 毫秒级组合筛选。
+- 灵活元数据层（PostgreSQL JSONB 字段）：存放语种特有语法属性（如日语振假名、德语变位）与上层题型编排参数，无需频繁变更表结构。
+- 脚本与版本交换层（JSONL 快照）：支持将语料导出/导入为标准 JSONL 文件，方便本地 Python 脚本批量生成、AI 清洗、Git 版本追踪与备份。
+4.3 核心数据表与 JSONB 结构规范
+concepts 表（跨语言概念节点）：
+CREATE TABLE concepts (
+ id VARCHAR(64) PRIMARY KEY,
+ slug VARCHAR(128) NOT NULL UNIQUE, -- 如 "cafe_order_coffee"
+ domain_tags TEXT[] DEFAULT '{}', -- 知识域标签 ["catering", "daily"]
+ visual_tier INT NOT NULL CHECK (visual_tier IN (1, 2, 3)), -- 视觉化分层 Tier 1/2/3
+ created_at TIMESTAMPTZ DEFAULT NOW()
+);
+images 表（视觉资产）：
+CREATE TABLE images (
+ id VARCHAR(64) PRIMARY KEY,
+ concept_id VARCHAR(64) REFERENCES concepts(id),
+ source_type VARCHAR(32) NOT NULL, -- "web_curated" / "ai_manual"
+ url_webp TEXT NOT NULL,
+ source_url TEXT,
+ license VARCHAR(64),
+ prompt_or_notes TEXT,
+ status VARCHAR(32) DEFAULT 'approved' -- draft/reviewing/approved/archived
+);
+text_items 表（文本资产基座）：
+CREATE TABLE text_items (
+ id VARCHAR(64) PRIMARY KEY,
+ concept_id VARCHAR(64) REFERENCES concepts(id),
+ lang VARCHAR(10) NOT NULL, -- "de" / "ja"
+ item_type VARCHAR(32) NOT NULL, -- "word" / "phrase" / "classical_sentence" / "generated_sentence"
+ content TEXT NOT NULL,
+ cefr_level VARCHAR(4) NOT NULL, -- A1, A2, B1, B2, C1, C2
+ frequency_rank INT,
+ ling_meta JSONB NOT NULL DEFAULT '{}', -- 语种异构语法元数据
+ status VARCHAR(32) DEFAULT 'approved'
+);
+-- DE ling_meta 示例: {"pos": "noun", "gender": "feminine", "plural": "Kaffees", "verb_forms": {}}
+-- JA ling_meta 示例: {"kanji": "咖啡", "kana": "コーヒー", "furigana_tokens": [...], "pitch_accent": "0", "politeness": "polite"}
+audio_variants 表（语音资产多维变体）：
+CREATE TABLE audio_variants (
+ id VARCHAR(64) PRIMARY KEY,
+ text_item_id VARCHAR(64) REFERENCES text_items(id),
+ provider VARCHAR(32) NOT NULL, -- "stepaudio_tts" / "web_speech" / "voxtral_tts" / "qwen3_tts"
+ voice_id VARCHAR(64) NOT NULL,
+ speed NUMERIC(3,2) NOT NULL, -- 0.75 / 1.00 / 1.20
+ tone VARCHAR(32) NOT NULL, -- "neutral" / "question" / "polite" / "casual" / "expressive"
+ duration_ms INT NOT NULL,
+ url TEXT NOT NULL,
+ content_hash VARCHAR(64) NOT NULL UNIQUE, -- 唯一索引防重调用
+ status VARCHAR(32) DEFAULT 'approved'
+);
+activity_blueprints 表（第二条腿：排列组合配置表）：
+CREATE TABLE activity_blueprints (
+ id VARCHAR(64) PRIMARY KEY,
+ route_id VARCHAR(64) NOT NULL,
+ activity_type VARCHAR(32) NOT NULL, -- "flashcard" / "image_match" / "writing" / "speaking" / "roleplay"
+ difficulty VARCHAR(16) NOT NULL, -- "easy" / "medium" / "hard"
+ item_refs JSONB NOT NULL, -- 引用的 {text_item_id, audio_variant_id, image_id} 集合
+ render_rules JSONB NOT NULL -- 控制渲染逻辑: {"show_furigana": true, "show_gender_color": true, "distractors_count": 3, "target_speed": 0.75}
+);
+video_sources 表（YouTube 母语视频源头索引）：
+CREATE TABLE video_sources (
+ id VARCHAR(64) PRIMARY KEY,
+ youtube_video_id VARCHAR(32) NOT NULL UNIQUE, -- YouTube 视频 ID 唯一索引
+ title TEXT NOT NULL,
+ channel_name VARCHAR(128),
+ lang VARCHAR(10) NOT NULL, -- "ja" / "de"
+ caption_type VARCHAR(16) NOT NULL, -- "manual" / "asr"
+ duration_sec INT NOT NULL,
+ cefr_estimate VARCHAR(4), -- A1-C2 估算级别
+ status VARCHAR(32) DEFAULT 'approved'
+);
+video_clips 表（精准切片与核心词库关联表）：
+CREATE TABLE video_clips (
+ id VARCHAR(64) PRIMARY KEY,
+ video_source_id VARCHAR(64) REFERENCES video_sources(id),
+ start_ms INT NOT NULL, -- 起始时间戳 (毫秒)
+ end_ms INT NOT NULL, -- 结束时间戳 (毫秒)
+ raw_transcript TEXT NOT NULL, -- 提取的原始字幕
+ cleaned_sentence TEXT NOT NULL, -- LLM 重构的完整自然标点句
+ linked_text_item_ids TEXT[] DEFAULT '{}', -- 关联的核心 text_items 词条 ID 列表
+ ling_meta JSONB NOT NULL DEFAULT '{}' -- 包含振假名 / 词性标注元数据
+);
+合规与成本优势说明：系统仅在数据库中存储 youtube_video_id 与时间戳等结构化元数据，前端播放时直接嵌入官方 YouTube IFrame 播放器。此方案实现了零视频存储与带宽成本，同时完全遵循 YouTube 服务条款，规避了二次分发版权风险。
+user_vocab_mastery 表（用户词库掌握度关系表）：
+CREATE TABLE user_vocab_mastery (
+ user_id VARCHAR(64) NOT NULL,
+ text_item_id VARCHAR(64) REFERENCES text_items(id),
+ fsrs_state JSONB NOT NULL DEFAULT '{}', -- 包含稳定性 S、难度 D、下次复习时间等
+ mastery_level VARCHAR(16) NOT NULL DEFAULT 'new', -- "new" / "learning" / "mastered"
+ updated_at TIMESTAMPTZ DEFAULT NOW(),
+ PRIMARY KEY (user_id, text_item_id)
+);
+user_video_sessions 表（用户视频学习会话表）：
+CREATE TABLE user_video_sessions (
+ id VARCHAR(64) PRIMARY KEY,
+ user_id VARCHAR(64) NOT NULL,
+ video_source_id VARCHAR(64) REFERENCES video_sources(id),
+ initial_coverage_pct NUMERIC(5,2) NOT NULL, -- 导入时预估理解度
+ target_coverage_pct NUMERIC(5,2) NOT NULL, -- 预期攻克后理解度
+ target_text_item_ids TEXT[] DEFAULT '{}', -- 本视频筛选出的待攻克词表
+ rewatch_completed BOOLEAN DEFAULT FALSE, -- 是否完成二刷验收
+ created_at TIMESTAMPTZ DEFAULT NOW()
+);
+5. 基础库、第三方工具选型与快速安装指南5. 基础库、第三方工具选型与快速安装指南5. 基础库、第三方工具选型与快速安装指南
+7. 独立开发极速 MVP 冲刺节奏
+Week 1–2 (W1-W2) Week 3–4 (W3-W4) Week 5+ (W5+)
++-----------------------------------+-----------------------------------+-----------------------------------+
+| Phase 1: 第一条腿极速落地(日语基座)| Phase 2: 第二条腿上线(日语极速MVP)| Phase 3: 德语扩展与进阶玩法 |
+| - 免费基础设施建好 5 张核心表 | - 开发 LessonShell/ImmersionGrid | - 复用基座灌入德语首批语料 |
+| - 导入首批 200-500 条日语词句 | - 开发 LingTextRenderer/AudioCtrl | - 德语先用 Web Speech API 零成本 |
+| - StepFun 批量生成多语速音频 | - 跑通闪卡/四宫格配对/跟读评测 | - 补充听写/Role Play/FSRS 复习 |
+| - 手动整理/AI 精制首批核心配图 | - 上线日语 MVP 验证留存 | - 逐步扩容至 5,000–10,000 词汇 |
++-----------------------------------+-----------------------------------+-----------------------------------+
+7.1 Week 1–2 — 第一条腿极速落地（日语基座）
+- 利用免费层基础设施（Vercel + Neon/Supabase PostgreSQL + Cloudflare R2 免费额度）完成 5 张核心表设计与部署。
+- 导入首批 200–500 条日语高频词/句及关键多语言语法元数据。
+- 接入 StepFun 语音模型 批量生成多语速音频，手动整理/AI 精制首批核心配图。
+- 构建 JSONL 数据校验与导入导出通道，确保资产版本受控。
+7.2 Week 3–4 — 第二条腿上线（日语极速 MVP）
+- 开发 <LessonShell />、<ImmersionGrid />、<LingTextRenderer />、<AudioController /> 及基础跟读评测组件。
+- 跑通主题闪卡 + 四宫格配对 + 跟读三大核心练习玩法，组装完成 MVP 体验关卡。
+- 正式上线日语 MVP 版本，快速搜集用户反馈验证核心留存与交互闭环。
+- 7.3 Week 5+ — 德语扩展与进阶玩法
+- 复用同一套底层基座与前端组件，灌入德语首批语料（语音先采用浏览器 Web Speech API 零成本启动）。
+- 陆续补充听写/写作、Role Play 交互及 FSRS 算法间隔重复复习曲线，逐步将语料库扩展至 5,000–10,000 词汇并探索订阅制商业化。
+8. 架构决策记录（ADR — 全部已敲定）
+编号
+ | 决策项
+ | 最终结论
+ | 落地说明
+ | 
+ADR-1
+ | 首发语种与目标市场
+ | 德语 + 日语
+ | 底层设计采用通用双语架构，跨语种概念共享同一个 concept_id；特有属性（如日语振假名、德语词性变位）存入 ling_meta JSONB 字段。
+ | 
+ADR-2
+ | 上线节奏
+ | 先推日语 MVP
+ | 优先集中资源跑通日语全链路（词汇、语音、配图、跟读评测）并上线验证留存；待机制稳定后平滑扩展灌入德语内容。
+ | 
+ADR-3
+ | 终端优先级
+ | Web 优先 (Next.js PWA)
+ | 采用 Next.js + React + Tailwind + PWA，免去应用商店审核延迟，支持极速热更新发布；利用 Web Audio API 与 Silero WASM VAD 解决音频交互。
+ | 
+ADR-4
+ | 核心架构策略
+ | 双引擎解耦（基座优先）
+ | 彻底解耦底层资产生产引擎（图/文/音标准化入库）与上层排列组合引擎（动态编排多题型与多难度），极大提升素材复用率。
+ | 
+ADR-5
+ | 素材生产与质检分工
+ | AI 生成 + 作者把关
+ | 文本采用 5k–10k 词汇 + 经典文本 + AI 补充例句；语音通过 TTS 批量生成；配图采用网图严选 + AI 手动精制。MVP 首批 200–500 词由作者亲自把关质检。
+ | 
+ADR-6
+ | 日语语音与评测方案
+ | StepFun 语音大模型
+ | 全面采用 StepFun 语音模型 矩阵（StepAudio 2.5 ASR + StepAudio 2.5 Chat / R1.5 + StepAudio TTS），通过 20 句样本先行验证 Preview 阶段稳定性。
+ | 
+ADR-7
+ | 德语语音方案
+ | MVP Web Speech 零成本占位
+ | MVP 阶段直接调用浏览器原生 speechSynthesis API（lang="de-DE"），通过可插拔语音路由预留后期平滑升级至云端 TTS 的接口。
+ | 
+ADR-8
+ | 团队、周期与成本策略
+ | 独立开发极速 MVP / 免费层起步
+ | 全栈一人独立开发；基础设施使用 Vercel + Neon/Supabase + Cloudflare R2 免费额度，上线前固定成本趋近于零；上线后通过服务端缓存与配额控制单用户 AI 推理成本。
+ADR-9
+ | 原生母语视频语料来源
+ | TranscriptAPI + YouTube IFrame
+ | 接入 TranscriptAPI 将 YouTube 视频搜索与带时间戳字幕嵌入生产基座，反哺词库真实语境并通过 YouTube IFrame 实现零存储成本切片学习。
+ | 
+ | 

@@ -1,0 +1,948 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>极简模式 · 方案预览 | LingQ</title>
+<style>
+/* ─────────────────────────────────────────────────────────────
+   极简模式 Demo
+   左右不分屏，用同一套界面在「现状 / 极简」两个状态间过渡，
+   让"做减法"这件事本身可见。
+   ───────────────────────────────────────────────────────────── */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+:root {
+  --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+          "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --serif: Georgia, "Songti SC", "Noto Serif SC", serif;
+
+  --ink:        #1C2024;
+  --ink-2:      #60646C;
+  --ink-3:      #8B8D98;
+  --line:       #E4E4E7;
+  --line-soft:  #EFEFF1;
+  --paper:      #FFFFFF;
+  --canvas:     #F6F7F9;
+  --surface-2:  #F1F3F5;
+
+  --primary:      #5B5BD6;
+  --primary-soft: #EDEDFC;
+
+  /* 语言强调色 —— 现状：五种高饱和色 */
+  --lang-yue: #E5484D;
+  --lang-jpn: #E54666;
+  --lang-deu: #F0C000;
+  --lang-ita: #30A46C;
+  --lang-kor: #5B5BD6;
+
+  /* 词汇等级高亮 —— 现状：LIGHT_PALETTE */
+  --hl1-bg: #D6E8FF;  --hl1-fg: #123A66;  --hl1-line: #5B9BE0;
+  --hl2-bg: #FFF0B8;  --hl2-fg: #5C4600;  --hl2-line: #DDB200;
+  --hl3-bg: #D6F2D3;  --hl3-fg: #1C4A1C;  --hl3-line: #5FAE5F;
+  --hl-phrase: #E06B6B;
+
+  --r-sm: 6px; --r-md: 8px; --r-lg: 12px; --r-xl: 16px; --r-2xl: 22px;
+  --ease: 420ms cubic-bezier(.22,.61,.36,1);
+  --ease-fast: 180ms cubic-bezier(.22,.61,.36,1);
+}
+
+/* ── 极简模式：把颜色收回来 ───────────────────────────────── */
+.stage[data-mode="minimal"] {
+  --lang-yue: #9AA0A6;
+  --lang-jpn: #9AA0A6;
+  --lang-deu: #9AA0A6;
+  --lang-ita: #9AA0A6;
+  --lang-kor: #9AA0A6;
+
+  /* 莫兰迪化：饱和度压低，满篇高亮也不刺眼 */
+  --hl1-bg: #DFE7EF;  --hl1-fg: #354A5E;  --hl1-line: #A7BACB;
+  --hl2-bg: #F0E9D6;  --hl2-fg: #5A5136;  --hl2-line: #CBBB90;
+  --hl3-bg: #E0E9DE;  --hl3-fg: #3D4F3D;  --hl3-line: #A3BBA2;
+  --hl-phrase: #B39292;
+}
+
+html { -webkit-font-smoothing: antialiased; }
+body {
+  margin: 0;
+  font-family: var(--font);
+  color: var(--ink);
+  background: var(--canvas);
+  font-size: 14px;
+  line-height: 1.5;
+}
+code {
+  font: 500 .9em/1.4 ui-monospace, "SFMono-Regular", Consolas, monospace;
+  background: var(--surface-2); color: var(--ink-2);
+  padding: 1px 5px; border-radius: 4px;
+  white-space: nowrap;
+}
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* ── 减法原语 ─────────────────────────────────────────────────
+   .noise-x     极简模式下横向塌陷并淡出（彩条、色点、冗余按钮）
+   .only-min-x  反过来：仅在极简模式下横向展开出现
+
+   两者都用 max-width + padding + margin 一起过渡，
+   所以元素是"被挤掉"的，而不是留一块空白。父容器因此不能用 gap。
+   ──────────────────────────────────────────────────────────── */
+.noise-x {
+  transition: opacity var(--ease), max-width var(--ease), padding var(--ease),
+              margin var(--ease), border-width var(--ease), transform var(--ease);
+  overflow: hidden;
+  white-space: nowrap;
+  max-width: 240px;
+}
+[data-mode="minimal"] .noise-x {
+  opacity: 0;
+  width: 0 !important;
+  max-width: 0 !important;
+  min-width: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  margin-left: 0 !important;
+  margin-right: 0 !important;
+  border-left-width: 0 !important;
+  border-right-width: 0 !important;
+  transform: scale(.5);
+  pointer-events: none;
+}
+.only-min-x {
+  opacity: 0;
+  max-width: 0;
+  width: 0;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  border-left-width: 0 !important;
+  border-right-width: 0 !important;
+  overflow: hidden;
+  white-space: nowrap;
+  transform: scale(.5);
+  pointer-events: none;
+  transition: opacity var(--ease), max-width var(--ease), width var(--ease),
+              padding var(--ease), border-width var(--ease), transform var(--ease);
+}
+[data-mode="minimal"] .only-min-x {
+  opacity: 1;
+  max-width: 60px;
+  width: auto;
+  padding-left: 11px !important;
+  padding-right: 11px !important;
+  border-left-width: 1px !important;
+  border-right-width: 1px !important;
+  transform: none;
+  pointer-events: auto;
+}
+
+/* ── 页面骨架 ─────────────────────────────────────────────── */
+.stage { min-height: 100vh; padding: 0 0 96px; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 32px; }
+
+/* ── Hero ─────────────────────────────────────────────────── */
+.hero {
+  position: sticky; top: 0; z-index: 40;
+  background: rgba(246,247,249,.86);
+  backdrop-filter: blur(14px) saturate(140%);
+  border-bottom: 1px solid var(--line);
+}
+.hero-inner {
+  max-width: 1040px; margin: 0 auto; padding: 22px 32px;
+  display: flex; align-items: center; justify-content: space-between; gap: 32px;
+}
+.eyebrow {
+  margin: 0 0 6px; font-size: 11px; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--ink-3);
+}
+.hero h1 {
+  margin: 0; font-size: 27px; font-weight: 700; letter-spacing: -.6px;
+  display: flex; align-items: baseline; gap: 10px;
+}
+.hero h1 em {
+  font-style: normal; font-size: 13px; font-weight: 500;
+  color: var(--ink-3); letter-spacing: 0;
+}
+.lede { margin: 8px 0 0; color: var(--ink-2); font-size: 13.5px; max-width: 46ch; }
+
+/* 分段开关 */
+.switch {
+  position: relative; display: flex; flex-shrink: 0;
+  padding: 4px; border-radius: 999px;
+  background: var(--surface-2); border: 1px solid var(--line);
+}
+.switch-thumb {
+  position: absolute; top: 4px; left: 4px; bottom: 4px; width: calc(50% - 4px);
+  border-radius: 999px; background: var(--paper);
+  box-shadow: 0 1px 3px rgba(0,0,0,.09), 0 0 0 1px rgba(0,0,0,.03);
+  transition: transform var(--ease);
+}
+[data-mode="minimal"] .switch-thumb { transform: translateX(100%); }
+.switch button {
+  position: relative; z-index: 1; appearance: none; border: 0; background: none;
+  padding: 7px 20px; border-radius: 999px; cursor: pointer;
+  font-family: inherit; font-size: 13px; font-weight: 600;
+  color: var(--ink-3); transition: color var(--ease-fast); white-space: nowrap;
+}
+.switch button[aria-pressed="true"] { color: var(--ink); }
+.kbd {
+  font: 600 10px/1 var(--font); padding: 3px 5px; border-radius: 4px;
+  background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-3);
+}
+
+/* ── Section ──────────────────────────────────────────────── */
+section { margin-top: 56px; }
+.sec-head { display: flex; align-items: baseline; gap: 14px; margin-bottom: 6px; }
+.sec-num {
+  font: 700 11px/1 var(--font); letter-spacing: .1em; color: var(--ink-3);
+  padding-top: 4px;
+}
+.sec-head h2 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -.2px; }
+.sec-note {
+  margin: 0 0 18px 39px; color: var(--ink-2); font-size: 13px; max-width: 62ch;
+}
+.sec-note b { color: var(--ink); font-weight: 600; }
+
+/* 界面外框（模拟真实窗口） */
+.frame {
+  margin-left: 39px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2xl);
+  box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 12px 32px -18px rgba(28,32,36,.22);
+  overflow: hidden;
+}
+.frame-bar {
+  display: flex; align-items: center; gap: 7px;
+  padding: 11px 16px; border-bottom: 1px solid var(--line-soft);
+  background: linear-gradient(#FCFCFD, #F8F9FA);
+}
+.frame-bar i {
+  width: 9px; height: 9px; border-radius: 50%; background: #DFE1E4; display: block;
+}
+.frame-bar span {
+  margin-left: 8px; font-size: 11.5px; color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.frame-body { padding: 22px 24px 26px; }
+
+/* ═══ 1. 课程列表 ═════════════════════════════════════════ */
+.list-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  margin-bottom: 20px;
+}
+.list-head h3 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -.4px; }
+.list-head p { margin: 3px 0 0; font-size: 13px; color: var(--ink-3); }
+.btn-primary {
+  appearance: none; border: 0; cursor: pointer; font-family: inherit;
+  padding: 9px 15px; border-radius: var(--r-md);
+  background: var(--primary); color: #fff; font-size: 13px; font-weight: 600;
+  box-shadow: 0 1px 2px rgba(91,91,214,.3);
+}
+
+/* 过滤栏 */
+.tabs {
+  display: flex; align-items: center; justify-content: space-between;
+  border-bottom: 1px solid var(--line); margin-bottom: 18px;
+}
+.tab-row { display: flex; }
+.tab {
+  appearance: none; background: none; cursor: pointer; font-family: inherit;
+  display: inline-flex; align-items: center;
+  padding: 11px 15px; margin-bottom: -1px;
+  border: 0; border-bottom: 2px solid transparent;
+  font-size: 13px; font-weight: 500; color: var(--ink-3);
+  border-radius: var(--r-sm) var(--r-sm) 0 0;
+  transition: color var(--ease-fast), background-color var(--ease),
+              border-color var(--ease), font-weight var(--ease-fast);
+}
+.tab .swatch {
+  width: 8px; height: 8px; max-width: 8px; margin-right: 6px;
+  border-radius: 50%; display: block; flex-shrink: 0;
+}
+.tab[aria-selected="true"] { color: var(--ink); font-weight: 600; }
+/* 现状：彩色下划线 */
+.tab[aria-selected="true"] { border-bottom-color: var(--tab-c, var(--ink-3)); }
+/* 极简：淡色药丸底，无下划线 */
+[data-mode="minimal"] .tab { border-radius: var(--r-md); margin-bottom: 4px; }
+[data-mode="minimal"] .tab[aria-selected="true"] {
+  border-bottom-color: transparent;
+  background: var(--surface-2);
+}
+.sortbox {
+  appearance: none; font-family: inherit; font-size: 13px; color: var(--ink-2);
+  padding: 7px 11px; margin-bottom: 8px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: var(--r-md); background: var(--paper);
+}
+
+/* 卡片 */
+.cards { display: grid; gap: 14px; }
+.card {
+  display: flex; align-items: stretch;
+  padding: 14px; border: 1px solid var(--line); border-radius: var(--r-lg);
+  background: var(--paper); cursor: pointer;
+  transition: border-color var(--ease-fast), box-shadow var(--ease-fast),
+              transform var(--ease-fast), padding var(--ease);
+}
+.card:hover {
+  border-color: #CDCED6; transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(91,91,214,.10);
+}
+[data-mode="minimal"] .card { padding: 15px 16px; }
+.card-accent {
+  width: 4px; max-width: 4px; margin-right: 16px;
+  border-radius: 2px; flex-shrink: 0; align-self: stretch;
+}
+.card-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.ring { margin-left: 16px; }
+.card-top { display: flex; align-items: center; gap: 11px; }
+.badge {
+  display: inline-flex; align-items: center;
+  padding: 2px 8px; border-radius: var(--r-sm);
+  background: var(--surface-2); color: var(--ink-2);
+  font-size: 11px; font-weight: 500; white-space: nowrap;
+}
+.badge .swatch {
+  width: 6px; height: 6px; max-width: 6px; margin-right: 5px;
+  border-radius: 50%; display: block; flex-shrink: 0;
+}
+.card-date { font-size: 11px; color: var(--ink-3); }
+.card-title {
+  margin: 0; font-size: 15px; font-weight: 600; line-height: 1.2;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.card-foot {
+  margin-top: auto; display: flex; align-items: center;
+  justify-content: space-between; font-size: 11px; color: var(--ink-3);
+}
+.trash {
+  appearance: none; border: 0; background: none; cursor: pointer;
+  font-size: 13px; opacity: .38; padding: 3px;
+}
+.ring { flex-shrink: 0; display: flex; align-items: center; }
+.ring svg { display: block; overflow: visible; }
+.ring .track { stroke: var(--surface-2); }
+.ring .val { stroke: var(--primary); stroke-linecap: round; transition: stroke var(--ease); }
+.ring .val.done { stroke: #30A46C; }
+[data-mode="minimal"] .ring .val,
+[data-mode="minimal"] .ring .val.done { stroke: #7C8085; }
+.ring text {
+  font: 600 11px var(--font); fill: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ═══ 2. 阅读器 ═══════════════════════════════════════════ */
+.reader { background: var(--paper); }
+.rbar {
+  display: flex; align-items: center; gap: 14px;
+  height: 52px; padding: 0 16px; border-bottom: 1px solid var(--line);
+}
+.rbar-left { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1 1 auto; }
+.icon-btn {
+  appearance: none; cursor: pointer; font-family: inherit;
+  width: 30px; height: 30px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--line); border-radius: var(--r-md);
+  background: var(--paper); color: var(--ink-2); font-size: 14px;
+  transition: all var(--ease-fast);
+}
+.icon-btn:hover { border-color: #CDCED6; color: var(--ink); }
+.brand { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+.brand b { font-size: 15px; font-weight: 700; letter-spacing: -.3px; }
+.vr { width: 1px; height: 18px; background: var(--line); flex-shrink: 0; }
+.rtitle {
+  font-size: 13.5px; font-weight: 500; min-width: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.rbar-mid { display: flex; align-items: center; gap: 8px; flex: 0 1 180px; }
+.pbar { flex: 1; height: 5px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.pbar i { display: block; height: 100%; width: 62%; border-radius: 3px; background: #30A46C; transition: background var(--ease); }
+[data-mode="minimal"] .pbar i { background: #8B8D98; }
+.pbar-num { font-size: 11px; font-weight: 600; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+/* gap 会在塌陷元素两侧留下空隙，所以这里用 margin 代替 gap */
+.rbar-right { display: flex; align-items: center; flex-shrink: 0; }
+.rbar-right > * + * { margin-left: 8px; }
+.pill {
+  display: inline-flex; align-items: center;
+  padding: 3px 9px; border-radius: 999px;
+  font-size: 11px; font-weight: 500; white-space: nowrap;
+}
+.pill b { font-weight: 700; margin-right: 4px; }
+.pill.only-min-x { border: 0; }
+[data-mode="minimal"] .pill.only-min-x {
+  max-width: 70px; padding-left: 9px !important; padding-right: 9px !important;
+}
+.lang-dot {
+  width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 11px; font-weight: 700;
+  transition: background-color var(--ease), color var(--ease);
+}
+[data-mode="minimal"] .lang-dot { background: var(--surface-2) !important; color: var(--ink-2); }
+.ghost-btn {
+  appearance: none; cursor: pointer; font-family: inherit;
+  padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--paper); color: var(--ink); font-size: 11px; font-weight: 500;
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+}
+.ghost-btn .count {
+  min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px;
+  background: #E5A336; color: #fff; font-size: 10px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: background-color var(--ease);
+}
+[data-mode="minimal"] .ghost-btn .count { background: var(--ink-3); }
+
+/* 模式条 */
+.modebar {
+  display: flex; align-items: center;
+  padding: 9px 16px; border-bottom: 1px solid var(--line-soft);
+  background: #FCFCFD;
+}
+.modebar > * + * { margin-left: 8px; }
+.seg { display: flex; padding: 3px; border-radius: var(--r-md); background: var(--surface-2); }
+.seg button + button { margin-left: 2px; }
+.seg button {
+  appearance: none; border: 0; cursor: pointer; font-family: inherit;
+  padding: 5px 13px; border-radius: var(--r-sm);
+  background: none; color: var(--ink-2); font-size: 12px; font-weight: 500;
+  transition: all var(--ease-fast);
+}
+.seg button[aria-pressed="true"] {
+  background: var(--paper); color: var(--ink); font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0,0,0,.07);
+}
+.spacer { flex: 1; }
+.tool {
+  appearance: none; cursor: pointer; font-family: inherit;
+  padding: 5px 11px; border-radius: var(--r-md); border: 1px solid var(--line);
+  background: var(--paper); color: var(--ink-2); font-size: 12px;
+  display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+}
+.tool:hover { border-color: #CDCED6; color: var(--ink); }
+
+/* 文章 */
+.article { padding: 30px 34px 26px; }
+.article p {
+  margin: 0 0 15px; font-family: var(--serif); font-size: 18px; line-height: 1.95;
+  transition: font-size var(--ease), line-height var(--ease);
+}
+[data-mode="minimal"] .article { padding: 38px 34px 30px; }
+[data-mode="minimal"] .article p { font-size: 19px; line-height: 2.05; }
+.tk {
+  border-radius: 3px; padding: 1px 2px; cursor: pointer;
+  transition: background-color var(--ease), color var(--ease),
+              box-shadow var(--ease-fast), border-color var(--ease);
+}
+.tk.l1 { background: var(--hl1-bg); color: var(--hl1-fg); }
+.tk.l2 { background: var(--hl2-bg); color: var(--hl2-fg); }
+.tk.l3 { background: var(--hl3-bg); color: var(--hl3-fg); }
+.tk.ph { border-bottom: 2px dashed var(--hl-phrase); }
+.tk:hover { box-shadow: 0 0 0 2px rgba(47,52,55,.28); }
+.art-foot {
+  display: flex; align-items: center; justify-content: center; gap: 14px;
+  padding: 4px 0 0; color: var(--ink-3); font-size: 12px;
+}
+
+/* ═══ 3. 配色 ═════════════════════════════════════════════ */
+.swatches { display: grid; grid-template-columns: repeat(auto-fit, minmax(148px, 1fr)); gap: 12px; }
+.sw {
+  border: 1px solid var(--line-soft); border-radius: var(--r-lg);
+  padding: 12px; background: var(--paper);
+}
+.sw-chip {
+  height: 46px; border-radius: var(--r-md); margin-bottom: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 600;
+  transition: background-color var(--ease), color var(--ease);
+}
+.sw-name { font-size: 12px; font-weight: 600; }
+.sw-hex {
+  font: 500 11px/1.5 ui-monospace, "SFMono-Regular", Consolas, monospace;
+  color: var(--ink-3); font-variant-numeric: tabular-nums;
+}
+.sw-hex.shift { color: var(--primary); }
+[data-mode="standard"] .sw-hex.shift { color: var(--ink-3); }
+
+/* ═══ 4. 认知极简 (AI Rewrite) ════════════════════════════ */
+.magic {
+  appearance: none; cursor: pointer; font-family: inherit;
+  padding: 5px 12px; border-radius: 999px;
+  border: 1px solid #D8D8F0; background: var(--primary-soft);
+  color: var(--primary); font-size: 11px; font-weight: 600;
+  display: inline-flex; align-items: center; white-space: nowrap;
+  transition: all var(--ease-fast);
+}
+.magic:hover { border-color: var(--primary); }
+.magic[data-busy="true"] { cursor: progress; opacity: .8; }
+.magic .sparkle { margin-right: 5px; display: inline-block; }
+.magic[data-busy="true"] .sparkle { animation: spin 900ms linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* 改写前后对照 */
+.rewrite { display: grid; grid-template-columns: 1fr 34px 1fr; align-items: stretch; }
+.rw-col { min-width: 0; }
+.rw-head {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--line-soft);
+}
+.rw-label { font-size: 12px; font-weight: 650; }
+.rw-meta { font-size: 11px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.rw-body {
+  font-family: var(--serif); font-size: 15.5px; line-height: 1.95;
+  min-height: 132px;
+}
+.rw-arrow {
+  display: flex; align-items: center; justify-content: center;
+  color: var(--ink-3); font-size: 15px;
+}
+.rw-col.after .rw-body { position: relative; }
+.rw-out { opacity: 1; transition: opacity 260ms ease; }
+.rw-out[data-pending="true"] { opacity: .28; }
+.rw-hint {
+  margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line-soft);
+  font-size: 12px; color: var(--ink-3);
+}
+.known-note {
+  display: inline-flex; align-items: center; gap: 6px;
+  margin-top: 12px; padding: 5px 10px; border-radius: 999px;
+  background: var(--surface-2); font-size: 11px; color: var(--ink-2);
+}
+.known-note i {
+  width: 7px; height: 7px; border-radius: 50%; background: var(--hl3-line);
+  display: block; transition: background-color var(--ease);
+}
+
+@media (max-width: 720px) {
+  .rewrite { grid-template-columns: 1fr; }
+  .rw-arrow { transform: rotate(90deg); padding: 10px 0; }
+}
+
+/* 结语 */
+.footnote {
+  margin: 56px 0 0 39px; padding: 18px 20px;
+  border-left: 2px solid var(--line); color: var(--ink-2);
+  font-size: 13px; max-width: 66ch;
+}
+.footnote b { color: var(--ink); }
+.footnote ul { margin: 10px 0 0; padding-left: 18px; }
+.footnote li { margin-bottom: 5px; }
+
+@media (max-width: 720px) {
+  .hero-inner { flex-direction: column; align-items: stretch; padding: 18px 20px; }
+  .wrap { padding: 0 18px; }
+  .frame, .sec-note, .footnote { margin-left: 0; }
+  .rbar-mid, .rbar-right .pill { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition-duration: 1ms !important; }
+}
+</style>
+</head>
+<body>
+<div class="stage" data-mode="standard" id="stage">
+
+  <header class="hero">
+    <div class="hero-inner">
+      <div>
+        <p class="eyebrow">Occam&rsquo;s Razor &middot; 实施方案预览</p>
+        <h1>极简模式 <em>Minimalist Mode</em></h1>
+        <p class="lede">同一个界面，两种状态。拨动开关看减法发生在哪里 —— 或者按 <span class="kbd">M</span> 键。</p>
+      </div>
+      <div class="switch" role="group" aria-label="模式切换">
+        <div class="switch-thumb" aria-hidden="true"></div>
+        <button type="button" data-set="standard" aria-pressed="true">现状</button>
+        <button type="button" data-set="minimal" aria-pressed="false">极简</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
+
+    <!-- ══ 1. 课程列表页降噪 ══════════════════════════════ -->
+    <section>
+      <div class="sec-head">
+        <span class="sec-num">01</span>
+        <h2>课程列表页降噪</h2>
+      </div>
+      <p class="sec-note">
+        一张卡片上原本有三处颜色在说同一件事：<b>侧边彩条</b>、<b>徽章色点</b>、<b>进度环</b>。
+        极简模式删掉前两个，只留下进度环 —— 而且进度环也退成中性灰。
+      </p>
+
+      <div class="frame">
+        <div class="frame-bar"><i></i><i></i><i></i><span>localhost:5173/lessons</span></div>
+        <div class="frame-body">
+
+          <div class="list-head">
+            <div>
+              <h3>我的课程</h3>
+              <p>通过阅读在上下文中习得词汇</p>
+            </div>
+            <button class="btn-primary" type="button">+ 导入课程</button>
+          </div>
+
+          <div class="tabs">
+            <div class="tab-row" role="tablist" id="tabRow"></div>
+            <select class="sortbox" aria-label="排序">
+              <option>最近导入</option>
+              <option>按进度</option>
+            </select>
+          </div>
+
+          <div class="cards" id="cards"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ 2. 阅读器视图精简 ══════════════════════════════ -->
+    <section>
+      <div class="sec-head">
+        <span class="sec-num">02</span>
+        <h2>阅读器视图精简</h2>
+      </div>
+      <p class="sec-note">
+        三种视图模式砍成两种：<b>标准阅读</b> 与 <b>沉浸模式</b>。
+        字体、主题两个面板入口收进一个图标，默认就给最好的排版，
+        不给"反复调参"留入口。腾出的空间还给了行距。
+      </p>
+
+      <div class="frame reader">
+        <div class="rbar">
+          <div class="rbar-left">
+            <button class="icon-btn" type="button" aria-label="返回">&larr;</button>
+            <div class="brand"><span>🌐</span><b>LingQ</b></div>
+            <span class="vr"></span>
+            <span class="rtitle">五十音之外 · 第 3 章</span>
+          </div>
+          <div class="rbar-mid">
+            <div class="pbar"><i></i></div>
+            <span class="pbar-num">62%</span>
+          </div>
+          <div class="rbar-right">
+            <span class="pill noise-x" style="background:#E8F2FF;color:#1565C0"><b>24</b>新词</span>
+            <span class="pill noise-x" style="background:#FFF7D6;color:#9A6B00"><b>11</b>学习中</span>
+            <span class="pill noise-x" style="background:#DDF3E4;color:#1B7F4D"><b>318</b>已知</span>
+            <span class="pill only-min-x" style="background:var(--surface-2);color:var(--ink-2)"><b>24</b>新</span>
+            <span class="lang-dot" style="background:var(--lang-jpn)">日</span>
+            <button class="magic" type="button" id="magicTop" data-busy="false">
+              <span class="sparkle">✨</span><span class="magic-label">认知极简</span>
+            </button>
+            <button class="ghost-btn" type="button">复习 <span class="count">7</span></button>
+            <button class="icon-btn" type="button" aria-label="词汇面板">&#8676;</button>
+          </div>
+        </div>
+
+        <div class="modebar">
+          <div class="seg" role="group" aria-label="视图模式">
+            <button type="button" aria-pressed="true">整页</button>
+            <button type="button" aria-pressed="false" class="noise-x">单句</button>
+            <button type="button" aria-pressed="false">沉浸</button>
+          </div>
+          <span class="spacer"></span>
+          <button class="tool noise-x" type="button">Aa 字体</button>
+          <button class="tool noise-x" type="button">◐ 主题</button>
+          <button class="tool noise-x" type="button">✦ 辅助</button>
+          <button class="tool only-min-x" type="button" aria-label="阅读设置">⚙</button>
+          <button class="tool" type="button">▶ 全页朗读</button>
+        </div>
+
+        <div class="article" id="article"></div>
+        <div class="art-foot">
+          <button class="icon-btn" type="button" aria-label="上一页">&larr;</button>
+          <span>3 / 12</span>
+          <button class="icon-btn" type="button" aria-label="下一页">&rarr;</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ 3. 柔和化色彩 ══════════════════════════════════ -->
+    <section>
+      <div class="sec-head">
+        <span class="sec-num">03</span>
+        <h2>柔和化色彩系统</h2>
+      </div>
+      <p class="sec-note">
+        词汇等级色从纯色调向<b>莫兰迪</b>偏移 —— 饱和度降下来，色相关系保持不变，
+        所以"蓝=新词、黄=学习中、绿=接近掌握"这套肌肉记忆不会失效。
+        五种语言强调色则统一收敛为中性灰。
+      </p>
+      <div class="frame">
+        <div class="frame-body">
+          <div class="swatches" id="swatches"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ══ 4. 认知极简 (AI Rewrite) ═══════════════════════ -->
+    <section>
+      <div class="sec-head">
+        <span class="sec-num">04</span>
+        <h2>认知极简 · AI 降级改写</h2>
+      </div>
+      <p class="sec-note">
+        前三节减的是<b>界面</b>噪音，这一节减的是<b>内容</b>难度。
+        取用户 <code>level &ge; 3</code> 的已知词库当作改写词表，让 DeepSeek 拆长句、
+        把生词替换成用户已经认识的词，输出纯文本后自动建一门
+        <b>「原标题（认知极简版）」</b> 新课。
+      </p>
+
+      <div class="frame">
+        <div class="frame-bar">
+          <i></i><i></i><i></i>
+          <span>POST /api/lessons/L-0342/simplify</span>
+        </div>
+        <div class="frame-body">
+          <div class="rewrite">
+            <div class="rw-col">
+              <div class="rw-head">
+                <span class="rw-label">原文</span>
+                <span class="rw-meta">生词 9 · 平均句长 34</span>
+              </div>
+              <div class="rw-body" id="rwBefore"></div>
+            </div>
+            <div class="rw-arrow" aria-hidden="true">&rarr;</div>
+            <div class="rw-col after">
+              <div class="rw-head">
+                <span class="rw-label">认知极简版</span>
+                <span class="rw-meta" id="rwMeta">生词 2 · 平均句长 13</span>
+              </div>
+              <div class="rw-body"><div class="rw-out" id="rwAfter" data-pending="false"></div></div>
+            </div>
+          </div>
+
+          <div class="known-note"><i></i>改写词表来自你的已知词库 · 318 词</div>
+
+          <p class="rw-hint">
+            提示词用<b>目标语言本身</b>撰写（日文文章用日文提示），策略是相对降级而非硬套
+            N5/A1 等级；末尾强制要求<code>仅输出纯文本</code>，不要解释、寒暄或 Markdown。
+          </p>
+        </div>
+      </div>
+
+      <p class="sec-note" style="margin-top:16px">
+        入口就在上面第 02 节的阅读器顶栏 —— <b>✨ 认知极简</b>。点它试试，
+        请求完成后会 <code>navigate('/lessons/{newId}')</code> 无缝跳到新课程。
+      </p>
+    </section>
+
+    <div class="footnote">
+      <b>需要你确认的取舍</b> —— 极简模式会真的移除一些东西，不只是藏起来：
+      <ul>
+        <li>阅读器的<b>单句模式</b>及其全部状态逻辑（<code>currentSentence</code> / <code>handleNextSentence</code>）</li>
+        <li>课程卡片的<b>语言侧边彩条</b>与 Badge 的 <code>dot</code> 属性</li>
+        <li>字体 / 主题 / 辅助三个独立面板入口，合并为单一设置图标</li>
+        <li>高亮样式只保留 <code>block</code> 色块，下划线选项一并去掉</li>
+      </ul>
+      <p style="margin:14px 0 0">
+        第 04 节是<b>新增</b>而非删减：<code>rewrite-service.ts</code> 会消耗 DeepSeek 额度，
+        并且每次改写都会生成一门新课程 —— 需要确认这是期望行为，还是应该覆盖原课程。
+      </p>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var stage = document.getElementById('stage');
+
+  /* ── 模式切换 ─────────────────────────────────────────── */
+  function setMode(mode) {
+    stage.dataset.mode = mode;
+    document.querySelectorAll('.switch button').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.set === mode));
+    });
+  }
+  document.querySelectorAll('.switch button').forEach(function (b) {
+    b.addEventListener('click', function () { setMode(b.dataset.set); });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'm' || e.key === 'M') {
+      setMode(stage.dataset.mode === 'minimal' ? 'standard' : 'minimal');
+    }
+  });
+
+  /* ── 1. 过滤栏 + 卡片 ─────────────────────────────────── */
+  var LANGS = [
+    { label: '全部', v: 'var(--ink-3)', dot: false },
+    { label: '粤语', v: 'var(--lang-yue)', dot: true },
+    { label: '日语', v: 'var(--lang-jpn)', dot: true },
+    { label: '德语', v: 'var(--lang-deu)', dot: true },
+    { label: '意大利语', v: 'var(--lang-ita)', dot: true },
+    { label: '韩语', v: 'var(--lang-kor)', dot: true }
+  ];
+
+  var tabRow = document.getElementById('tabRow');
+  LANGS.forEach(function (l, i) {
+    var b = document.createElement('button');
+    b.className = 'tab';
+    b.type = 'button';
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', String(i === 2));
+    b.style.setProperty('--tab-c', l.v);
+    if (l.dot) {
+      var s = document.createElement('span');
+      s.className = 'swatch noise-x';
+      s.style.background = l.v;
+      b.appendChild(s);
+    }
+    b.appendChild(document.createTextNode(l.label));
+    b.addEventListener('click', function () {
+      tabRow.querySelectorAll('.tab').forEach(function (t) {
+        t.setAttribute('aria-selected', String(t === b));
+      });
+    });
+    tabRow.appendChild(b);
+  });
+
+  var LESSONS = [
+    { title: '五十音之外 · 第 3 章', lang: 2, date: '7月22日', p: 62 },
+    { title: 'Kafka am Strand — Kapitel I', lang: 3, date: '7月19日', p: 88 },
+    { title: '粵語配音：胭脂扣 (1988)', lang: 1, date: '7月14日', p: 0 },
+    { title: 'Il Piccolo Principe · capitolo 4', lang: 4, date: '7月09日', p: 34 }
+  ];
+
+  function ring(p) {
+    var R = 18, C = 2 * Math.PI * R;
+    return '<div class="ring"><svg width="44" height="44" viewBox="0 0 44 44">' +
+      '<g transform="rotate(-90 22 22)">' +
+        '<circle class="track" cx="22" cy="22" r="' + R + '" fill="none" stroke-width="4"/>' +
+        '<circle class="val' + (p >= 80 ? ' done' : '') + '" cx="22" cy="22" r="' + R +
+          '" fill="none" stroke-width="4" stroke-dasharray="' + C.toFixed(1) +
+          '" stroke-dashoffset="' + (C * (1 - p / 100)).toFixed(1) + '"/>' +
+      '</g>' +
+      '<text x="22" y="23" text-anchor="middle" dominant-baseline="middle">' + p + '</text>' +
+      '</svg></div>';
+  }
+
+  document.getElementById('cards').innerHTML = LESSONS.map(function (l) {
+    var lang = LANGS[l.lang];
+    return '<article class="card">' +
+      '<div class="card-accent noise-x" style="background:' + lang.v + '"></div>' +
+      '<div class="card-main">' +
+        '<div class="card-top">' +
+          '<span class="badge"><span class="swatch noise-x" style="background:' + lang.v + '"></span>' +
+            lang.label + '</span>' +
+          '<span class="card-date">' + l.date + '</span>' +
+        '</div>' +
+        '<h4 class="card-title">' + l.title + '</h4>' +
+        '<div class="card-foot">' +
+          '<span>' + (l.p > 0 ? l.p + '% 已掌握' : '未开始') + '</span>' +
+          '<button class="trash" type="button" aria-label="删除课程">🗑</button>' +
+        '</div>' +
+      '</div>' +
+      ring(l.p) +
+    '</article>';
+  }).join('');
+
+  /* ── 2. 文章正文（含分级高亮） ─────────────────────────── */
+  var PARAS = [
+    [['彼女は','l3'],['ゆっくりと','l1'],['窓','l3'],['の',''],['そば','l2'],['に',''],
+     ['立って','l3'],['、',''],['遠く','l1'],['の',''],['海','l3'],['を',''],['眺めていた','l2'],['。','']],
+    [['雨','l3'],['が',''],['降り始める','l1'],['まえ','l2'],['の',''],
+     ['あの',''],['静けさ','ph l1'],['は',''],['、',''],['いつも','l3'],
+     ['どこか','l2'],['懐かしい','l1'],['。','']],
+    [['「',''],['もう','l3'],['戻らない','l2'],['ん',''],['です','l3'],['ね',''],['」',''],
+     ['と',''],['彼','l3'],['は',''],['小さな','l2'],['声','l3'],['で',''],['言った','l3'],['。','']]
+  ];
+
+  document.getElementById('article').innerHTML = PARAS.map(function (p) {
+    return '<p>' + p.map(function (t) {
+      return t[1] ? '<span class="tk ' + t[1] + '">' + t[0] + '</span>' : t[0];
+    }).join('') + '</p>';
+  }).join('');
+
+  /* ── 3. 色板 ─────────────────────────────────────────── */
+  var SW = [
+    { name: '等级 1 · 新词',     bg: '--hl1-bg', fg: '--hl1-fg', a: '#D6E8FF', b: '#DFE7EF' },
+    { name: '等级 2 · 学习中',   bg: '--hl2-bg', fg: '--hl2-fg', a: '#FFF0B8', b: '#F0E9D6' },
+    { name: '等级 3 · 接近掌握', bg: '--hl3-bg', fg: '--hl3-fg', a: '#D6F2D3', b: '#E0E9DE' },
+    { name: '短语标记',         bg: '--hl-phrase', fg: null,    a: '#E06B6B', b: '#B39292' },
+    { name: '语言强调色',       bg: '--lang-jpn',  fg: null,    a: '#E54666', b: '#9AA0A6' }
+  ];
+
+  document.getElementById('swatches').innerHTML = SW.map(function (s) {
+    var fg = s.fg ? 'var(' + s.fg + ')' : '#fff';
+    return '<div class="sw">' +
+      '<div class="sw-chip" style="background:var(' + s.bg + ');color:' + fg + '">あア</div>' +
+      '<div class="sw-name">' + s.name + '</div>' +
+      '<div class="sw-hex"><span data-a="' + s.a + '" data-b="' + s.b + '">' + s.a + '</span></div>' +
+    '</div>';
+  }).join('');
+
+  /* ── 4. AI 认知极简改写 ───────────────────────────────── */
+  // 原文：长句 + 高级词汇；改写版：短句 + 已知词
+  var BEFORE = [
+    [['一見','l1'],['したところ',''],['、',''],['彼女','l3'],['の',''],
+     ['提案','l1'],['は',''],['きわめて','l1'],['合理的','l1'],['で',''],
+     ['あるかのように',''],['思われた','l2'],['が',''],['、',''],
+     ['詳細','l1'],['を',''],['検討','l1'],['する','' ],['につれて',''],
+     ['幾つか','l2'],['の',''],['致命的','l1'],['な',''],['欠陥','l1'],['が',''],
+     ['浮かび上がって','l1'],['きた','l3'],['。','']]
+  ];
+  var AFTER = [
+    [['はじめ','l3'],['は',''],['、',''],['彼女','l3'],['の',''],
+     ['考え','l3'],['は',''],['とても','l3'],['よい','l3'],['と',''],
+     ['思った','l3'],['。','']],
+    [['でも',''],['、',''],['よく','l3'],['見る','l3'],['と',''],
+     ['、',''],['大きな','l3'],['問題','l3'],['が',''],['いくつか','l2'],
+     ['あった','l3'],['。','']]
+  ];
+
+  function render(paras) {
+    return paras.map(function (p) {
+      return '<p>' + p.map(function (t) {
+        return t[1] ? '<span class="tk ' + t[1] + '">' + t[0] + '</span>' : t[0];
+      }).join('') + '</p>';
+    }).join('');
+  }
+
+  var rwBefore = document.getElementById('rwBefore');
+  var rwAfter = document.getElementById('rwAfter');
+  var rwMeta = document.getElementById('rwMeta');
+  rwBefore.innerHTML = render(BEFORE);
+  rwAfter.innerHTML = render(AFTER);
+
+  // 顶栏按钮：模拟一次 simplify 请求
+  var magic = document.getElementById('magicTop');
+  var label = magic.querySelector('.magic-label');
+  var timers = [];
+
+  magic.addEventListener('click', function () {
+    if (magic.dataset.busy === 'true') return;
+    timers.forEach(clearTimeout);
+    timers = [];
+
+    magic.dataset.busy = 'true';
+    label.textContent = '正在简化…';
+    rwAfter.dataset.pending = 'true';
+    rwMeta.textContent = '生成中…';
+
+    timers.push(setTimeout(function () {
+      rwAfter.innerHTML = render(AFTER);
+      rwAfter.dataset.pending = 'false';
+      rwMeta.textContent = '生词 2 · 平均句长 13';
+      label.textContent = '已生成新课程 →';
+    }, 1500));
+
+    timers.push(setTimeout(function () {
+      magic.dataset.busy = 'false';
+      label.textContent = '认知极简';
+    }, 3200));
+  });
+
+  // 色值随模式切换
+  var hexes = document.querySelectorAll('.sw-hex span');
+  new MutationObserver(function () {
+    var min = stage.dataset.mode === 'minimal';
+    hexes.forEach(function (el) {
+      el.textContent = min ? el.dataset.b : el.dataset.a;
+      el.parentNode.classList.toggle('shift', min);
+    });
+  }).observe(stage, { attributes: true, attributeFilter: ['data-mode'] });
+})();
+</script>
+</body>
+</html>

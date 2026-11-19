@@ -1,0 +1,65 @@
+{
+  "comment": "情景对话（Role Play）脚本：每轮由「母语者」说一句，学习者从已教短语中选出应答并开口跟读。所有选项均来自课程已教授内容（由 tests/curriculum.test.js 强制校验）。",
+  "dialogues": {
+    "ja": [
+      {
+        "scene": "👋",
+        "partner": "こんにちは",
+        "options": ["こんにちは", "さようなら", "おはよう"],
+        "answer": 0,
+        "hint": "对方在向你问好"
+      },
+      {
+        "scene": "🙂",
+        "partner": "お元気ですか",
+        "options": ["わたしは アナ です", "お元気ですか", "こんばんは"],
+        "answer": 0,
+        "hint": "对方在问你好不好"
+      },
+      {
+        "scene": "📕",
+        "partner": "本があります",
+        "options": ["水を飲みます", "本があります", "いち に さん"],
+        "answer": 1,
+        "hint": "对方说「我有一本书」"
+      },
+      {
+        "scene": "🍎",
+        "partner": "赤いりんご",
+        "options": ["青い本", "赤いりんご", "黄色"],
+        "answer": 1,
+        "hint": "对方在说一个红色的东西"
+      }
+    ],
+    "de": [
+      {
+        "scene": "👋",
+        "partner": "Hallo",
+        "options": ["Hallo", "Auf Wiedersehen", "Gute Nacht"],
+        "answer": 0,
+        "hint": "对方在向你问好"
+      },
+      {
+        "scene": "🙂",
+        "partner": "Wie geht es dir?",
+        "options": ["Ich heiße Ana", "Wie geht es dir?", "Guten Morgen"],
+        "answer": 0,
+        "hint": "对方在问你好不好"
+      },
+      {
+        "scene": "🙋📕",
+        "partner": "Ich habe ein Buch",
+        "options": ["Ich trinke Wasser", "Ich habe ein Buch", "eins zwei drei"],
+        "answer": 1,
+        "hint": "对方说「我有一本书」"
+      },
+      {
+        "scene": "🍎",
+        "partner": "roter Apfel",
+        "options": ["blaues Buch", "gelb", "roter Apfel"],
+        "answer": 2,
+        "hint": "对方在说一个红色的东西"
+      }
+    ]
+  }
+}

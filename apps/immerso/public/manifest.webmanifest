@@ -1,0 +1,24 @@
+{
+  "name": "沉浸语 Immerso · 像婴儿一样学语言",
+  "short_name": "沉浸语",
+  "description": "复刻 Rosetta Stone Dynamic Immersion 教学法的沉浸式语言学习软件（日语/德语，StepFun 语音驱动）",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#0b1026",
+  "theme_color": "#0b1026",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "继续学习", "url": "/#/" },
+    { "name": "复习", "url": "/#/review" },
+    { "name": "真实语料库", "url": "/#/library" }
+  ]
+}

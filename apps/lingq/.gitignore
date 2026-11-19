@@ -1,0 +1,23 @@
+node_modules/
+dist/
+release/
+desktop/.native/
+*.db
+*.sqlite
+*.db-shm
+*.db-wal
+
+# Generated TTS audio, user database, and data files
+backend/data/
+.env
+.env.local
+**/.env
+**/.env.local
+!**/.env.example
+.DS_Store
+*.log
+*.tmp
+temp/
+nul
+c:*
+

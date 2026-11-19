@@ -1,0 +1,23 @@
+{
+  "name": "immerso-rosetta-clone",
+  "version": "0.1.0",
+  "description": "Rosetta Stone 风格沉浸式语言学习软件复刻",
+  "main": "server/index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node server/index.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^5.3.0"
+  },
+  "type": "module",
+  "devDependencies": {
+    "jsdom": "^29.1.1"
+  }
+}

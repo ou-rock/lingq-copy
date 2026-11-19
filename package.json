@@ -1,0 +1,23 @@
+{
+  "name": "lingq-rosetta-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "合并项目：LingQ（阅读沉浸式语言学习平台，React+Express+SQLite）+ 沉浸语 Immerso（Rosetta Stone 动态沉浸复刻，零构建 SPA+Express）",
+  "scripts": {
+    "setup": "npm install --prefix apps/lingq && npm install --prefix apps/immerso",
+    "dev": "node scripts/dev-all.mjs",
+    "start": "node scripts/start-all.mjs",
+    "build": "npm run build:backend --prefix apps/lingq && npm run build:frontend --prefix apps/lingq",
+    "build:backend": "npm run build:backend --prefix apps/lingq",
+    "build:frontend": "npm run build:frontend --prefix apps/lingq",
+    "test": "npm test --prefix apps/lingq && npm test --prefix apps/immerso",
+    "test:lingq": "npm test --prefix apps/lingq",
+    "test:immerso": "npm test --prefix apps/immerso",
+    "dev:backend": "npm run dev:backend --prefix apps/lingq",
+    "dev:frontend": "npm run dev:frontend --prefix apps/lingq",
+    "dev:immerso": "npm start --prefix apps/immerso",
+    "desktop:dev": "npm run desktop:dev --prefix apps/lingq",
+    "desktop:pack": "npm run desktop:pack --prefix apps/lingq",
+    "verify:merge": "node scripts/verify-merge.mjs"
+  }
+}

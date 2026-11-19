@@ -1,0 +1,196 @@
+{
+  "generatedAt": "2026-08-07T05:47:02.468Z",
+  "sampleCount": 12,
+  "evidence": [
+    {
+      "id": "JA-01",
+      "language": "japanese",
+      "expectedDimension": "DIM-LITERAL",
+      "actualDimensions": [
+        "DIM-COLLOCATION"
+      ],
+      "parseOk": true,
+      "validationFailures": [
+        "expected_dimension_not_found"
+      ],
+      "elapsedMs": 388,
+      "provider": "DeepSeek",
+      "model": "deepseek-v4-pro",
+      "totalTokens": 234,
+      "finishReason": "stop"
+    },
+    {
+      "id": "JA-02",
+      "language": "japanese",
+      "expectedDimension": "DIM-MORPHOLOGY",
+      "actualDimensions": [
+        "DIM-ORDER"
+      ],
+      "parseOk": true,
+      "validationFailures": [
+        "expected_dimension_not_found"
+      ],
+      "elapsedMs": 178,
+      "provider": "DeepSeek",
+      "model": "deepseek-v4-pro",
+      "totalTokens": 239,
+      "finishReason": "stop"
+    },
+    {
+      "id": "JA-03",
+      "language": "japanese",
+      "expectedDimension": "DIM-REGISTER",
+      "actualDimensions": [
+        "DIM-REGISTER"
+      ],
+      "parseOk": true,
+      "validationFailures": [],
+      "elapsedMs": 155,
+      "provider": "DeepSeek",
+      "model": "deepseek-v4-pro",
+      "totalTokens": 225,
+      "finishReason": "stop"
+    },
+    {
+      "id": "YUE-01",
+      "language": "cantonese",
+      "expectedDimension": "DIM-ORDER",
+      "actualDimensions": [
+        "DIM-REGISTER"
+      ],
+      "parseOk": true,
+      "validationFailures": [
+        "expected_dimension_not_found"
+      ],
+      "elapsedMs": 86,
+      "provider": "DeepSeek",
+      "model": "deepseek-v4-pro",
+      "totalTokens": 207,
+      "finishReason": "stop"
+    },
+    {
+      "id": "YUE-02",
+      "language": "cantonese",
+      "expectedDimension": "DIM-COLLOCATION",
+      "actualDimensions": [
+        "DIM-REGISTER"
+      ],
+      "parseOk": true,
+      "validationFailures": [
+        "expected_dimension_not_found"
+      ],
+      "elapsedMs": 236,
+      "provider": "DeepSeek",
+      "model": "deepseek-v4-pro",
+      "totalTokens": 234,
+      "finishReason": "stop"
+    },
+    {
+      "id": "DE-01",
+      "language": "german",
+      "expectedDimension": "DIM-MORPHOLOGY",
+      "actualDimensions": [
+        "DIM-MORPHOLOGY"
+      ],
+      "parseOk": true,
+      "validationFailures": [],
+      "elapsedMs": 112,
+      "provider": "DeepSeek",
+      "model": "deepseek-v4-pro",
+      "totalTokens": 222,
+      "finishReason": "stop"
+    },
+    {
+      "id": "DE-02",
+      "language": "german",
+      "expectedDimension": "DIM-MORPHOLOGY",
+      "actualDimensions": [
+        "DIM-MORPHOLOGY"
+      ],
+      "parseOk": true,
+      "validationFailures": [],
+      "elapsedMs": 92,
+      "provider": "DeepSeek",
+      "model": "deepseek-v4-pro",
+      "totalTokens": 231,
+      "finishReason": "stop"
+    },
+    {
+      "id": "DE-03",
+      "language": "german",
+      "expectedDimension": "DIM-COLLOCATION",
+      "actualDimensions": [
+        "DIM-COLLOCATION"
+      ],
+      "parseOk": true,
+      "validationFailures": [
+        "source_fragment_not_in_draft"
+      ],
+      "elapsedMs": 86,
+      "provider": "DeepSeek",
+      "model": "deepseek-v4-pro",
+      "totalTokens": 222,
+      "finishReason": "stop"
+    },
+    {
+      "id": "IT-01",
+      "language": "italian",
+      "expectedDimension": "DIM-LITERAL",
+      "actualDimensions": [
+        "DIM-LITERAL"
+      ],
+      "parseOk": true,
+      "validationFailures": [],
+      "elapsedMs": 104,
+      "provider": "DeepSeek",
+      "model": "deepseek-v4-pro",
+      "totalTokens": 254,
+      "finishReason": "stop"
+    },
+    {
+      "id": "IT-02",
+      "language": "italian",
+      "expectedDimension": "DIM-MORPHOLOGY",
+      "actualDimensions": [
+        "DIM-MORPHOLOGY"
+      ],
+      "parseOk": true,
+      "validationFailures": [],
+      "elapsedMs": 92,
+      "provider": "DeepSeek",
+      "model": "deepseek-v4-pro",
+      "totalTokens": 276,
+      "finishReason": "stop"
+    },
+    {
+      "id": "KO-01",
+      "language": "korean",
+      "expectedDimension": "DIM-REGISTER",
+      "actualDimensions": [
+        "DIM-REGISTER"
+      ],
+      "parseOk": true,
+      "validationFailures": [],
+      "elapsedMs": 95,
+      "provider": "DeepSeek",
+      "model": "deepseek-v4-pro",
+      "totalTokens": 242,
+      "finishReason": "stop"
+    },
+    {
+      "id": "KO-02",
+      "language": "korean",
+      "expectedDimension": "DIM-ORDER",
+      "actualDimensions": [
+        "DIM-ORDER"
+      ],
+      "parseOk": true,
+      "validationFailures": [],
+      "elapsedMs": 82,
+      "provider": "DeepSeek",
+      "model": "deepseek-v4-pro",
+      "totalTokens": 244,
+      "finishReason": "stop"
+    }
+  ]
+}

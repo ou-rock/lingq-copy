@@ -1,0 +1,196 @@
+{
+  "generatedAt": "2026-08-07T07:32:51.610Z",
+  "sampleCount": 12,
+  "evidence": [
+    {
+      "id": "JA-01",
+      "language": "japanese",
+      "expectedDimension": "DIM-LITERAL",
+      "actualDimensions": [
+        "DIM-REGISTER"
+      ],
+      "parseOk": true,
+      "validationFailures": [
+        "expected_dimension_not_found"
+      ],
+      "coachingSignal": true,
+      "elapsedMs": 502,
+      "provider": "DeepSeek",
+      "model": "deepseek-v4-pro",
+      "totalTokens": 301
+    },
+    {
+      "id": "JA-02",
+      "language": "japanese",
+      "expectedDimension": "DIM-MORPHOLOGY",
+      "actualDimensions": [
+        "DIM-ORDER"
+      ],
+      "parseOk": true,
+      "validationFailures": [
+        "expected_dimension_not_found"
+      ],
+      "coachingSignal": false,
+      "elapsedMs": 138,
+      "provider": "DeepSeek",
+      "model": "deepseek-v4-pro",
+      "totalTokens": 318
+    },
+    {
+      "id": "JA-03",
+      "language": "japanese",
+      "expectedDimension": "DIM-REGISTER",
+      "actualDimensions": [
+        "DIM-REGISTER"
+      ],
+      "parseOk": true,
+      "validationFailures": [],
+      "coachingSignal": false,
+      "elapsedMs": 108,
+      "provider": "DeepSeek",
+      "model": "deepseek-v4-pro",
+      "totalTokens": 309
+    },
+    {
+      "id": "YUE-01",
+      "language": "cantonese",
+      "expectedDimension": "DIM-ORDER",
+      "actualDimensions": [
+        "DIM-REGISTER"
+      ],
+      "parseOk": true,
+      "validationFailures": [
+        "expected_dimension_not_found"
+      ],
+      "coachingSignal": false,
+      "elapsedMs": 86,
+      "provider": "DeepSeek",
+      "model": "deepseek-v4-pro",
+      "totalTokens": 318
+    },
+    {
+      "id": "YUE-02",
+      "language": "cantonese",
+      "expectedDimension": "DIM-COLLOCATION",
+      "actualDimensions": [
+        "DIM-REGISTER"
+      ],
+      "parseOk": true,
+      "validationFailures": [
+        "expected_dimension_not_found"
+      ],
+      "coachingSignal": false,
+      "elapsedMs": 159,
+      "provider": "DeepSeek",
+      "model": "deepseek-v4-pro",
+      "totalTokens": 311
+    },
+    {
+      "id": "DE-01",
+      "language": "german",
+      "expectedDimension": "DIM-MORPHOLOGY",
+      "actualDimensions": [
+        "DIM-MORPHOLOGY"
+      ],
+      "parseOk": true,
+      "validationFailures": [],
+      "coachingSignal": false,
+      "elapsedMs": 226,
+      "provider": "DeepSeek",
+      "model": "deepseek-v4-pro",
+      "totalTokens": 292
+    },
+    {
+      "id": "DE-02",
+      "language": "german",
+      "expectedDimension": "DIM-MORPHOLOGY",
+      "actualDimensions": [
+        "DIM-MORPHOLOGY"
+      ],
+      "parseOk": true,
+      "validationFailures": [],
+      "coachingSignal": false,
+      "elapsedMs": 114,
+      "provider": "DeepSeek",
+      "model": "deepseek-v4-pro",
+      "totalTokens": 290
+    },
+    {
+      "id": "DE-03",
+      "language": "german",
+      "expectedDimension": "DIM-COLLOCATION",
+      "actualDimensions": [
+        "DIM-COLLOCATION"
+      ],
+      "parseOk": true,
+      "validationFailures": [],
+      "coachingSignal": true,
+      "elapsedMs": 90,
+      "provider": "DeepSeek",
+      "model": "deepseek-v4-pro",
+      "totalTokens": 287
+    },
+    {
+      "id": "IT-01",
+      "language": "italian",
+      "expectedDimension": "DIM-LITERAL",
+      "actualDimensions": [
+        "DIM-MORPHOLOGY"
+      ],
+      "parseOk": true,
+      "validationFailures": [
+        "expected_dimension_not_found"
+      ],
+      "coachingSignal": false,
+      "elapsedMs": 109,
+      "provider": "DeepSeek",
+      "model": "deepseek-v4-pro",
+      "totalTokens": 299
+    },
+    {
+      "id": "IT-02",
+      "language": "italian",
+      "expectedDimension": "DIM-MORPHOLOGY",
+      "actualDimensions": [
+        "DIM-MORPHOLOGY"
+      ],
+      "parseOk": true,
+      "validationFailures": [],
+      "coachingSignal": false,
+      "elapsedMs": 236,
+      "provider": "DeepSeek",
+      "model": "deepseek-v4-pro",
+      "totalTokens": 363
+    },
+    {
+      "id": "KO-01",
+      "language": "korean",
+      "expectedDimension": "DIM-REGISTER",
+      "actualDimensions": [
+        "DIM-REGISTER"
+      ],
+      "parseOk": true,
+      "validationFailures": [],
+      "coachingSignal": false,
+      "elapsedMs": 109,
+      "provider": "DeepSeek",
+      "model": "deepseek-v4-pro",
+      "totalTokens": 313
+    },
+    {
+      "id": "KO-02",
+      "language": "korean",
+      "expectedDimension": "DIM-ORDER",
+      "actualDimensions": [
+        "DIM-ORDER"
+      ],
+      "parseOk": true,
+      "validationFailures": [],
+      "coachingSignal": false,
+      "elapsedMs": 94,
+      "provider": "DeepSeek",
+      "model": "deepseek-v4-pro",
+      "totalTokens": 345
+    }
+  ]
+}
