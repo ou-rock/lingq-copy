@@ -157,6 +157,7 @@ function walk(dir, base = dir, out = []) {
     if (entry.name.startsWith('c:')) continue;
     if (rel.startsWith('backend/.env')) continue;
     if (rel.startsWith('server/data/') && entry.name.endsWith('.json')) continue;
+    if (rel.startsWith('server/data/') && !entry.name.endsWith('.js')) continue;
     out.push(rel);
   }
   return out.sort();

@@ -7,6 +7,8 @@ release/
 # 运行时数据（数据库 / TTS 缓存 / 进度文件 / API Key）
 apps/lingq/backend/data/
 apps/immerso/server/data/*.json
+apps/immerso/server/data/*.bak
+apps/immerso/server/data/*.tmp
 apps/immerso/server/data/library-cache/
 apps/immerso/server/data/tts-cache/
 .env
