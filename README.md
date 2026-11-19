@@ -113,7 +113,7 @@ npm run test:immerso    # node --test tests/*.test.js
 | 项目 | 结果 |
 | --- | --- |
 | `npm run verify:merge` | 390 个源码文件逐一比对：375 个逐字节一致、15 个为已知的位置/依赖声明重定位、0 缺失、0 意外改动 |
-| LingQ 后端测试（vitest） | 42 个测试文件 / 585 条用例，582 通过；3 条为 5s 超时（见 §7 已知基线问题） |
+| LingQ 后端测试（vitest） | 42 个测试文件 / 585 条用例，582 通过；3 条为 5s 超时（单独跑均通过，见 docs/MERGE.md §6 已知基线问题） |
 | LingQ 前端测试（vitest） | 13 个测试文件 / 97 条用例，全部通过 |
 | Immerso 测试（node --test） | 131 条用例，全部通过（0 失败 / 0 取消） |
 | 构建 | 后端 `tsc` 0 错误；前端 `vite build` 成功（6.2s） |
@@ -149,7 +149,7 @@ npm run verify:merge
 2. 原项目中每个未被排除的源码文件都出现在合并树中（**无遗漏**）；
 3. 合并树中没有多出的文件（粘合层只允许在根级）。
 
-排除项仅为非代码产物：`node_modules/`、`dist/`、`release/`、`.git/`、`backend/data/`、`*.env`、`server/data/*.json`、语料/TTS 缓存、临时与补丁垃圾文件。完整清单与实测结果见 [`docs/MERGE.md`](./docs/MERGE.md)。
+排除项仅为非代码产物：`node_modules/`、`dist/`、`release/`、`.git/`、`backend/data/`、`*.env`、`server/data/` 下的进度文件与 `.bak` 备份（只保留其中的 `.js` 模块）、语料/TTS 缓存、临时与补丁垃圾文件。完整清单与实测结果见 [`docs/MERGE.md`](./docs/MERGE.md)。
 
 ---
 
