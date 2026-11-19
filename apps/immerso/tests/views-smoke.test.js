@@ -340,10 +340,15 @@ test('打磨项：课程结算页展示学习词条数', async () => {
   noErrors('lesson summary');
 });
 
-test('打磨项：发音双链路都不可用时给出明确提示', async () => {
+test('打磨项：发音双链路都不可用时给出明确提示（不伪造成功）', async () => {
+  // 模拟「音频解码失败」：onerror 触发 + 无 StepFun Key + 无浏览器语音合成
+  dom.window.HTMLMediaElement.prototype.play = function () {
+    setTimeout(() => { this.onerror?.(); }, 0);
+    return Promise.resolve();
+  };
   const { speak } = await import('../public/js/speech.js');
   const r = await speak('こんにちは', { lang: 'ja-JP' });
-  assert.equal(r.ok, false);
+  assert.equal(r.ok, false, '两条链路都失败时不得报告成功');
   assert.ok(r.reason, '失败时应返回原因');
   assert.ok(['no-engine', 'stepfun-unavailable', 'stepfun-error', 'no-synth', 'synth-error'].includes(r.reason), `未知原因: ${r.reason}`);
 });
