@@ -13,7 +13,12 @@
  *            Delllingq-audit-20260807-real3/ backend/data/ backend/.env
  *            frontend/tsconfig.tsbuildinfo  nul  c:*  *.patch *.patch.###
  *   Immerso: node_modules/ server/data/*.json server/data/library-cache/
- *            server/data/tts-cache/
+ *            server/data/tts-cache/ tests/zz-*.test.js
+ *
+ *   （tests/zz-*.test.js 是并行会话在 rosetta-clone 里随建随删的临时验证脚本——
+ *    zz-mini3 / zz-v3 / zz-n 在合并期间各存在几分钟就被删掉。它们是对方的草稿，
+ *    不是产品代码；此处显式排除并打印，避免无意义的反复同步。
+ *    如需把它们也纳入校验，删掉 walk() 里对应的一行即可。）
  *
  * 已知的、合并必需的路径重定位（不是逻辑改动，见 KNOWN_PATH_RELOCATIONS）：
  *   原项目里的少数脚本把输入/输出路径硬编码成了原项目的绝对路径
@@ -158,6 +163,8 @@ function walk(dir, base = dir, out = []) {
     if (rel.startsWith('backend/.env')) continue;
     if (rel.startsWith('server/data/') && entry.name.endsWith('.json')) continue;
     if (rel.startsWith('server/data/') && !entry.name.endsWith('.js')) continue;
+    // 并行会话在 rosetta-clone 里随建随删的临时验证脚本，非产品代码（见文件头说明）。
+    if (/^tests\/zz-.*\.test\.js$/.test(rel)) continue;
     out.push(rel);
   }
   return out.sort();

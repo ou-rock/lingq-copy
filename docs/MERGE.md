@@ -51,6 +51,7 @@
 | `frontend/dist/`、`backend/dist/`、`*.tsbuildinfo` | 构建产物 |
 | `lingq项目/{output,tmp,screenshots,.kiro,新建文件夹,Delllingq-audit-*}` | 空目录 / 审计临时产物 / 代理工具技能 / 数据库副本 |
 | `lingq-uncommitted.patch`、`lingq-uncommitted.patch.###`、`nul`、`c:UsersDELLlingq项目tmp-aids.json` | 临时与垃圾文件 |
+| `rosetta-clone/tests/zz-*.test.js` | 并行会话随建随删的临时验证脚本（合并期间 `zz-mini3`/`zz-v3`/`zz-n` 各存在几分钟即被删除），非产品代码；`scripts/verify-merge.mjs` 中显式排除并打印，需要时删掉那一行即可纳入校验 |
 
 > 排除清单同时写在 `scripts/verify-merge.mjs` 里，校验时会原样打印，不会被静默吞掉。
 
