@@ -165,6 +165,9 @@ class VideoLearn {
 
   setPhase(phase) {
     this.phase = phase;
+    // 离开当前阶段时释放麦克风与 VAD（BUG-R18-01）：否则切阶段后
+    // 浏览器录音指示灯常亮，VAD 的回调还会写进已卸载的节点。
+    this.stopCapture();
     clear(this.body);
     if (phase === 'intro') this.renderIntro();
     else if (phase === 'cloze') this.renderCloze();
@@ -450,6 +453,7 @@ class VideoLearn {
     const finishRecording = async () => {
       const { blob, url } = await recording.stop();
       recording = null;
+      this._recording = null;
       if (this.vad) { this.vad.stop(); this.vad = null; }
       clear(result);
       result.append(el('div', { class: 'speech-note' }, '正在分析发音…'));
@@ -487,6 +491,7 @@ class VideoLearn {
           }
         } else if (mediaRecorderAvailable()) {
           recording = await record();
+          this._recording = recording; // 交给实例跟踪，切阶段时统一释放
           mic.classList.add('rec');
           mic.textContent = '■';
           clear(result);
@@ -516,6 +521,7 @@ class VideoLearn {
 
     const next = el('button', { class: 'btn btn-primary' }, this.shadowIdx + 1 < this.words.length ? '下一个词 →' : '下一步：快速复测 →');
     next.addEventListener('click', () => {
+      this.stopCapture(); // 推进前释放上一个词的录音/VAD（BUG-R18-01）
       if (this.shadowIdx + 1 < this.words.length) {
         this.shadowIdx += 1;
         this.renderShadowStep(stage);
@@ -540,6 +546,15 @@ class VideoLearn {
         ),
       ),
     );
+  }
+
+  // 释放当前阶段的录音/VAD 资源。
+  stopCapture() {
+    if (this.vad) { this.vad.stop(); this.vad = null; }
+    if (this._recording) {
+      try { this._recording.stop(); } catch { /* 已停止 */ }
+      this._recording = null;
+    }
   }
 
   /* ---------- 阶段 4：快速复测 ---------- */

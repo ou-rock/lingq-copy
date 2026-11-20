@@ -262,10 +262,10 @@ export async function renderSettings() {
           speed: 1,
           voice: input.value.trim() || null,
         });
-        note.textContent = r.engine === 'stepfun'
-          ? '✓ StepFun 合成成功'
-          : '⚠️ StepFun 不可用（未配置 Key 或该语言不支持），已降级为浏览器语音';
-      } catch (err) {
+        // 如实呈现三种结局：StepFun 成功 / 降级浏览器成功 / 两条链路都不可用
+        if (r.ok && r.engine === 'stepfun') note.textContent = '✓ StepFun 合成成功';
+        else if (r.ok) note.textContent = '⚠️ StepFun 不可用，已用浏览器语音播放';
+        else note.textContent = '✗ 当前环境无法播放发音（检查 StepFun Key 与浏览器语音是否可用）';      } catch (err) {
         note.textContent = `试听失败：${err.message}`;
       }
     });
@@ -306,7 +306,12 @@ export async function renderSettings() {
   /* ---- 音频离线包（Audio Companion） ---- */
   const audioCard = el('div', { class: 'settings-card' }, el('h3', {}, '📥 音频离线包'));
   const audioStatus = el('div', { class: 'speech-note', style: 'margin:10px 0' });
-  const packBtns = (state.courses || []).map((course) => {
+  // 只给 StepFun TTS 支持的语种提供下载；不支持的（如德语 MVP 走浏览器语音）
+  // 明确说明，避免用户点下去跑几百次注定 501 的请求。
+  const ttsSupport = status?.stepfun?.tts || {};
+  const packCourses = (state.courses || []).filter((c) => ttsSupport[c.id] !== false);
+  const noPackCourses = (state.courses || []).filter((c) => ttsSupport[c.id] === false);
+  const packBtns = packCourses.map((course) => {
     const btn = el('button', { class: 'btn btn-ghost' }, `${course.flag} 下载${course.name}发音包`);
     btn.addEventListener('click', async () => {
       btn.disabled = true;
@@ -337,8 +342,12 @@ export async function renderSettings() {
   });
   audioCard.append(
     el('p', { style: 'color:var(--muted);font-size:13px;margin-bottom:12px' },
-      '把整门课程的发音预合成并写入离线缓存：飞行模式或地铁里也能复习、跟读。需要 StepFun Key（德语 MVP 使用浏览器语音，无需下载）。'),
+      '把整门课程的发音预合成并写入离线缓存：飞行模式或地铁里也能复习、跟读。需要 StepFun Key。'),
     el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' }, ...packBtns),
+    noPackCourses.length
+      ? el('div', { class: 'speech-note', style: 'margin-bottom:8px;text-align:left' },
+          `${noPackCourses.map((c) => `${c.flag} ${c.name}`).join('、')}：StepFun TTS 暂不支持，发音走浏览器语音（无需下载，联网即可播放）。`)
+      : null,
     audioStatus,
   );
   page.append(audioCard);
@@ -397,10 +406,8 @@ export async function renderSettings() {
         syncStatus.textContent = `导入失败：${body.error || res.status}${body.details ? `（${body.details.join('；')}）` : ''}`;
         return;
       }
-      const { updateSettings } = await import('../store.js');
       const { setProgress } = await import('../store.js');
       if (body.progress) setProgress(body.progress);
-      void updateSettings;
       const imp = body.imported || {};
       syncStatus.textContent = `✓ 已按「${strategy === 'replace' ? '整体替换' : '合并'}」导入：${imp.lessons || 0} 条课程记录 · ${imp.reviewItems || 0} 个复习词条 · ${imp.phrases || 0} 条生词簿。`;
       toast('进度已同步', 'ok');
@@ -417,7 +424,8 @@ export async function renderSettings() {
   );
   page.append(syncCard);
 
-  /* ---- 数据交换层 ---- */  const dataCard = el('div', { class: 'settings-card' }, el('h3', {}, '🗄 数据交换层 · JSONL'));
+  /* ---- 数据交换层 ---- */
+  const dataCard = el('div', { class: 'settings-card' }, el('h3', {}, '🗄 数据交换层 · JSONL'));
   dataCard.append(
     el('p', { style: 'color:var(--muted);font-size:13px;margin-bottom:12px' },
       '把课程资产（词条/短语/句子 + 振假名/性别元数据）导出为标准化 JSONL 快照，字段与设计文档的 text_items 表对齐，便于脚本批量处理与版本追踪。'),

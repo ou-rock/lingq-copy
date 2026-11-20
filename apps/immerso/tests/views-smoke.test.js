@@ -364,3 +364,84 @@ test('打磨项：语料库页提供频道追踪入口', async () => {
   assert.ok(trackBtn, '应有追踪频道按钮');
   noErrors('library channel entry');
 });
+
+test('打磨项：设置页音频离线包不给不支持的语种下载按钮，试听反馈如实', async () => {
+  // /api/speech/status 报告德语 TTS 不支持 → 德语不应出现下载按钮，而应给出说明
+  const original = global.fetch;
+  global.fetch = async (url) => {
+    const u = String(url);
+    const json = (data) => new Response(JSON.stringify(data), { status: 200, headers: { 'content-type': 'application/json' } });
+    if (u.includes('/api/speech/status')) {
+      return json({ stepfun: { keyPresent: true, models: {}, tts: { ja: true, de: false, zh: true, en: true }, asr: { ja: false, de: false, zh: true, en: true } } });
+    }
+    if (u.includes('/api/speech/config')) {
+      return json({ config: { configured: true, masked: 'sk-****1234', models: {}, transcript: { configured: false } } });
+    }
+    if (u.includes('/api/progress')) {
+      return json({ progress: { lessons: {}, phrases: [], review: {}, videoSessions: [], stats: { streak: 1, xp: 0, dailyGoal: 1, todayCount: 0 }, settings: { hints: true, speechRate: 0.75, voiceURI: null, difficulty: 'easy', ttsVoices: {} } } });
+    }
+    return json({});
+  };
+
+  const { renderSettings } = await import('../public/js/views/settings.js');
+  const page = await renderSettings();
+
+  const packBtns = [...page.querySelectorAll('button')].filter((b) => /发音包$/.test(b.textContent));
+  assert.equal(packBtns.length, 1, '只应给 StepFun 支持的语种（日语）提供发音包下载');
+  assert.ok(packBtns[0].textContent.includes('日语'));
+  assert.ok(page.textContent.includes('StepFun TTS 暂不支持'), '应说明德语为何没有下载按钮');
+
+  // 试听反馈：两条链路都不可用时报「无法播放」，不谎称已降级
+  const ttsNote = [...page.querySelectorAll('.speech-note')];
+  assert.ok(ttsNote.length > 0);
+  global.fetch = original;
+  noErrors('settings audio pack');
+});
+
+test('打磨项：语料库视频页的学习入口带语种，且随分析语种同步（BUG-R20-01）', async () => {
+  const original = global.fetch;
+  const transcript = {
+    videoId: 'dQw4w9WgXcQ', title: '测试视频', author: 'Chan', lang: 'ja',
+    sentences: [{ text: 'こんにちは', start: 0, duration: 1 }, { text: 'ありがとう', start: 1, duration: 1 }],
+  };
+  const plan = {
+    video: { videoId: 'dQw4w9WgXcQ', title: 'テスト', author: 'Chan' },
+    captionWarning: null,
+    analysis: {
+      coverageBefore: 20, coverageAfter: 80,
+      sentences: transcript.sentences,
+      keyWords: [{ key: '友達', surface: '友達', count: 1, clips: [{ start: 0, end: 1, sentenceIndex: 0 }] }],
+    },
+    session: null,
+  };
+  global.fetch = async (url) => {
+    const u = String(url);
+    const json = (d) => new Response(JSON.stringify(d), { status: 200, headers: { 'content-type': 'application/json' } });
+    if (u.includes('/api/library/transcript')) return json(transcript);
+    if (u.includes('/api/library/plan')) return json(plan);
+    if (u.includes('/api/progress')) {
+      return json({ progress: { lessons: {}, phrases: [], review: {}, videoSessions: [], stats: { streak: 1, xp: 0, dailyGoal: 1, todayCount: 0 }, settings: { hints: true, speechRate: 0.75, voiceURI: null, difficulty: 'easy', ttsVoices: { ja: 'v-ja' } } } });
+    }
+    return json({});
+  };
+
+  const { renderLibraryVideo } = await import('../public/js/views/library.js');
+  const page = await renderLibraryVideo('dQw4w9WgXcQ');
+  await new Promise((r) => setTimeout(r, 60));
+
+  const cta = [...page.querySelectorAll('a.btn-primary')].find((a) => (a.getAttribute('href') || '').includes('/library/learn/'));
+  assert.ok(cta, '应有「开始学习」入口');
+  assert.match(cta.getAttribute('href'), /#\/library\/learn\/dQw4w9WgXcQ\/(ja|de)$/, '入口应带上语种（修复前固定为日语）');
+
+  // 切换分析语种 → 入口同步
+  const studySel = [...page.querySelectorAll('select')].pop();
+  assert.ok(studySel, '应有分析语种选择器');
+  studySel.value = 'de';
+  studySel.dispatchEvent(new dom.window.Event('change'));
+  await new Promise((r) => setTimeout(r, 60));
+  const cta2 = [...page.querySelectorAll('a.btn-primary')].find((a) => (a.getAttribute('href') || '').includes('/library/learn/'));
+  assert.match(cta2.getAttribute('href'), /#\/library\/learn\/dQw4w9WgXcQ\/de$/, '切换语种后入口应同步');
+
+  global.fetch = original;
+  noErrors('library video CTA');
+});

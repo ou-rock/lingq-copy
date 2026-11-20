@@ -2,7 +2,7 @@
 import { getState, setProgress } from '../store.js';
 import { fetchLibrarySearch, fetchTranscript, postPhrase, fetchLibraryPlan, postVideoSession, fetchChannel, fetchChannelLatest } from '../api.js';
 import { el, clear, sceneNode, speakerButton, toast, loadingBox } from '../components.js';
-import { speak } from '../speech.js';
+import { speak, ttsVoiceFor } from '../speech.js';
 
 const LANG_OPTIONS = [
   { value: 'ja', label: '🇯🇵 日语' },
@@ -295,7 +295,7 @@ export async function renderLibraryVideo(videoId) {
       chip.addEventListener('click', () => {
         const clip = w.clips?.[0];
         if (clip && typeof clip.start === 'number') seek(clip.start);
-        speak(w.surface, { lang: speechLang, speed: state.settings.speechRate, voiceURI: state.settings.voiceURI });
+        speak(w.surface, { lang: speechLang, speed: state.settings.speechRate, voiceURI: state.settings.voiceURI, voice: ttsVoiceFor(speechLang, state.settings) });
       });
       const check = el('input', { type: 'checkbox', style: 'width:18px;height:18px;accent-color:#4ade80;cursor:pointer' });
       check.addEventListener('change', () => {
@@ -346,7 +346,12 @@ export async function renderLibraryVideo(videoId) {
   };
 
   courseSel.value = data.lang === 'de' ? 'de' : 'ja';
-  courseSel.addEventListener('change', () => renderStudy(courseSel.value));
+  courseSel.addEventListener('change', () => {
+    renderStudy(courseSel.value);
+    // 同步「开始学习」入口的语种，避免德语学习者点进去落在日语分析页
+    const cta = layout.querySelector('a.btn-primary');
+    if (cta) cta.href = `#/library/learn/${videoId}/${courseSel.value}`;
+  });
   renderStudy(courseSel.value);
 
   const list = el('div', { style: 'display:flex;flex-direction:column;gap:8px;max-height:70vh;overflow-y:auto;padding-right:4px' });
@@ -393,7 +398,7 @@ export async function renderLibraryVideo(videoId) {
         `共 ${data.sentences.length} 句字幕${data.cached ? '（缓存）' : ''}。点击右侧句子可跳转到视频对应时刻并高亮。`),
       el('div', { style: 'margin-top:12px' },
         el('a', {
-          class: 'btn btn-primary', href: `#/library/learn/${videoId}`,
+          class: 'btn btn-primary', href: `#/library/learn/${videoId}/${courseSel.value}`,
         }, '🧭 开始「预习 → 回看」学习'),
         el('span', { class: 'speech-note', style: 'margin-left:10px' }, '理解度缺口分析 + 四步预习微课 + 二刷验收'),
       ),

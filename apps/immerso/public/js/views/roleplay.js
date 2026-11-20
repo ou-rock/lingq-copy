@@ -196,6 +196,7 @@ class RolePlay {
         if (recording) {
           const { blob, url } = await recording.stop();
           recording = null;
+          this._recording = null;
           mic.classList.remove('rec');
           mic.textContent = '🎤';
           clear(result);
@@ -226,6 +227,7 @@ class RolePlay {
           }
         } else if (mediaRecorderAvailable()) {
           recording = await record();
+          this._recording = recording; // 交给实例跟踪，进入下一轮时释放
           mic.classList.add('rec');
           mic.textContent = '■';
           clear(result);
@@ -250,9 +252,18 @@ class RolePlay {
     speak(reply, { lang: this.speechLang, speed: this.speed });
   }
 
+  // 进入下一轮/结束时释放上一轮的录音资源（BUG-R18-01）。
+  stopCapture() {
+    if (this._recording) {
+      try { this._recording.stop(); } catch { /* 已停止 */ }
+      this._recording = null;
+    }
+  }
+
   showNext(stage) {
     const next = el('button', { class: 'btn btn-primary' }, this.idx + 1 < this.turns.length ? '下一轮 →' : '查看总结 →');
     next.addEventListener('click', () => {
+      this.stopCapture(); // 离开本轮前释放录音（BUG-R18-01）
       if (this.idx + 1 < this.turns.length) {
         this.idx += 1;
         this.renderTurn();

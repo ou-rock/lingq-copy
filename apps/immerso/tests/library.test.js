@@ -399,3 +399,28 @@ test('断句清洗：碎片后的短完整句不再被链成一句（BUG-R14-01�
   assert.equal(out2.length, 2);
   assert.equal(out2[0].text, 'あのすみません');
 });
+
+test('断句拆分：单条字幕内的多句被拆开，缩写不误拆（F-11 确定性部分）', () => {
+  // 德语：YouTube 自动字幕常把两三句塞进同一条 cue
+  const de = analyze.cleanSentences([{ text: 'Tolger. Tolger, du bist Fahlehrer.', start: 10, duration: 3 }], 'de');
+  assert.equal(de.length, 2, '应拆成两句');
+  assert.equal(de[0].text, 'Tolger.');
+  assert.equal(de[1].text, 'Tolger, du bist Fahlehrer.');
+  assert.ok(de[0].start >= 10 && de[1].end <= 13, '时间窗应按字符数比例分配且不越界');
+  assert.ok(de[0].end <= de[1].start + 0.01, '拆分后的时间窗应顺序不重叠');
+
+  // 德语缩写不误拆（点后无空白 / 单字母缩写）
+  assert.equal(analyze.cleanSentences([{ text: 'Das ist z.B. gut.', start: 0, duration: 2 }], 'de').length, 1);
+  assert.equal(analyze.cleanSentences([{ text: 'Wir essen u.a. Brot.', start: 0, duration: 2 }], 'de').length, 1);
+
+  // 日语：无空格语言，标点后直接跟下一字也拆
+  const ja = analyze.cleanSentences([{ text: 'こんにちは。ありがとう。', start: 0, duration: 2 }], 'ja');
+  assert.equal(ja.length, 2);
+  assert.deepEqual(ja.map((s) => s.text), ['こんにちは。', 'ありがとう。']);
+
+  // 不回归：单词级合并、碎片合并、对话短句
+  assert.equal(analyze.cleanSentences([{ text: 'Guten', start: 0, duration: 0.6 }, { text: 'Morgen', start: 0.6, duration: 0.8 }], 'de').length, 1);
+  const frag = analyze.cleanSentences([{ text: 'あの', start: 0, duration: 0.8 }, { text: 'すみません', start: 0.8, duration: 1.2 }, { text: '駅はどこですか。', start: 4.0, duration: 2.0 }], 'ja');
+  assert.equal(frag.length, 2);
+  assert.equal(frag[0].text, 'あのすみません');
+});

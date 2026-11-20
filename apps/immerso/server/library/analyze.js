@@ -155,6 +155,65 @@ export function keysOf(text, lang) {
 
 const ENDS_SENTENCE = /[。！？.!?…」』）)]\s*$/;
 
+// 单条字幕内部的多句拆分（F-11 的确定性部分）：YouTube 自动字幕常把
+// 两三句话塞进同一条 cue（如 "Tolger. Tolger, du bist Fahlehrer."），
+// 不拆会让切片听辨的片段横跨多句、二刷字幕一行显示多句。
+// 切点规则：句末标点之后仍有非空白内容即切；德语额外要求标点后是空白，
+// 以免误拆 "z.B." 这类无空格的缩写。时间窗按字符数比例分配（无逐句时间戳的近似）。
+function splitCueSentences(text, lang) {
+  const src = String(text || '');
+  const isDE = String(lang).startsWith('de');
+  const marks = [...src.matchAll(/[。！？.!?…]+/g)];
+  if (marks.length < 2) return [src];
+
+  const cuts = [];
+  for (const m of marks) {
+    const after = m.index + m[0].length;
+    if (after >= src.length) continue;
+    const nextCh = src[after];
+    if (isDE) {
+      // 德语：句末标点 + 空白 才是句子边界（". "）；"z.B." 的点后无空白，不拆
+      if (!/\s/.test(nextCh)) continue;
+      // 单字母缩写（z.B. / u.a.）的点后虽有空白也不拆
+      const before = src.slice(0, m.index);
+      if (/[A-Za-zÄÖÜäöüß]$/.test(before) && !/[A-Za-zÄÖÜäöüß]{2}$/.test(before)) continue;
+    } else if (!nextCh.trim()) {
+      continue;
+    }
+    cuts.push(after);
+  }
+  if (!cuts.length) return [src];
+
+  const bounds = [0, ...cuts];
+  const out = [];
+  for (let i = 0; i < bounds.length; i++) {
+    const from = bounds[i];
+    const to = i + 1 < bounds.length ? bounds[i + 1] : src.length;
+    const seg = src.slice(from, to).trim();
+    if (seg) out.push(seg);
+  }
+  return out.length ? out : [src];
+}
+
+// 把一句（可能含多句）按切点拆分，并按字符数比例分配 [start, end] 时间窗。
+function pushSplit(cleaned, sentence, lang) {
+  const segs = splitCueSentences(sentence.text, lang);
+  if (segs.length <= 1 || sentence.start === null || sentence.end === null) {
+    cleaned.push({ text: sentence.text.trim(), start: sentence.start, end: sentence.end });
+    return;
+  }
+  const total = sentence.text.length || 1;
+  const span = sentence.end - sentence.start;
+  let cursor = sentence.start;
+  for (const seg of segs) {
+    const share = (seg.length / total) * span;
+    const segStart = Math.round(cursor * 10) / 10;
+    cursor += share;
+    const segEnd = Math.round(cursor * 10) / 10;
+    cleaned.push({ text: seg, start: segStart, end: Math.max(segEnd, segStart) });
+  }
+}
+
 // 输入 TranscriptAPI 的句子（{text, start, duration}），输出合并后的完整句
 // [{text, start, end}]；end 供前端 YouTube IFrame 精准切片使用。
 export function cleanSentences(sentences = [], lang = 'ja', { maxLen = 90 } = {}) {
@@ -163,11 +222,7 @@ export function cleanSentences(sentences = [], lang = 'ja', { maxLen = 90 } = {}
 
   const pushCarry = () => {
     if (carry) {
-      cleaned.push({
-        text: carry.text.trim(),
-        start: carry.start,
-        end: carry.end,
-      });
+      pushSplit(cleaned, carry, lang);
       carry = null;
     }
   };

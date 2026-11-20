@@ -134,8 +134,12 @@ class Player {
   /* ---------- 活动页分发 ---------- */
 
   renderScreen() {
-    // 离开上一页时停掉仍在运行的 VAD，避免麦克风泄漏
+    // 离开上一页时停掉仍在运行的 VAD 与录音，避免麦克风泄漏（BUG-R18-01）
     if (this.vad) { this.vad.stop(); this.vad = null; }
+    if (this._recording) {
+      try { this._recording.stop(); } catch { /* 已停止 */ }
+      this._recording = null;
+    }
     // 切屏即取消上一屏的自动发音，避免旧音频覆盖新屏幕（BUG-03）
     this.speakToken = (this.speakToken || 0) + 1;
     stopSpeaking();
@@ -355,6 +359,7 @@ class Player {
       try {
         const rec = await record();
         recording = rec;
+        this._recording = rec; // 交给实例跟踪，切屏时统一释放
         mic.classList.add('rec');
         mic.textContent = '■';
         clear(resultBox);
@@ -387,6 +392,7 @@ class Player {
       resultBox.append(el('div', { class: 'speech-note' }, '正在分析发音…'));
       const { blob, url } = await recording.stop();
       recording = null;
+      this._recording = null;
 
       // StepFun ASR 仅支持中英；日/德自动走录音回放自评。
       try {
