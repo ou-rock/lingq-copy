@@ -1,0 +1,15 @@
+{
+  "name": "langrock-shell",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "langRock 统一网关（shell）：单一入口 :4310，进程内挂载 reader（/reader）与 course（/course），提供 /api/v1/* 跨模块统一能力",
+  "scripts": {
+    "start": "node server.mjs",
+    "dev": "node server.mjs"
+  },
+  "dependencies": {
+    "@langrock/shared": "file:../packages/shared",
+    "express": "^5.1.0"
+  }
+}

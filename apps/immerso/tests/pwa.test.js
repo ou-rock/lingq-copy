@@ -75,6 +75,11 @@ test('Service Worker：外壳清单与真实文件一一对应（防漂移）', 
   walk(path.join(PUBLIC, 'js'));
   const missing = jsFiles.filter((f) => !shell.includes(f));
   assert.deepEqual(missing, [], '以下前端模块未加入离线外壳');
+
+  // 外壳清单不得有重复项（BUG-R24-02：曾出现 vocab.js / video.js 各重复一遍，
+  // include 校验查不出来，但说明清单是手工维护的，重复即漂移信号）
+  const dupes = shell.filter((v, i) => shell.indexOf(v) !== i);
+  assert.deepEqual([...new Set(dupes)], [], '离线外壳清单存在重复项');
 });
 
 test('Service Worker：缓存策略覆盖音频/导航/静态资源', () => {
@@ -87,15 +92,25 @@ test('Service Worker：缓存策略覆盖音频/导航/静态资源', () => {
 });
 
 // 在模拟的 Service Worker 全局作用域里真正执行 sw.js，验证缓存行为。
+// 注意：fake cache 必须**复刻真实 Cache API 的约束**——put/add/addAll 只接受 GET 键，
+// 对 POST 抛 TypeError（BUG-R24-01 就是因为旧 fake 来者不拒才漏掉了真机上的静默失效）。
 function loadServiceWorker({ network } = {}) {
   const listeners = {};
-  const store = new Map(); // url -> Response
+  const store = new Map(); // key -> Response
   const deleted = [];
   const networkCalls = [];
 
+  const keyOf = (k) => (typeof k === 'string' ? k : k.url);
+  const methodOf = (k) => (typeof k === 'string' ? 'GET' : (k.method || 'GET'));
+
   const openCache = (name) => ({
-    match: async (req) => store.get(req.url) || null,
-    put: async (req, res) => { store.set(req.url, res); },
+    match: async (req) => store.get(keyOf(req)) || null,
+    put: async (req, res) => {
+      if (methodOf(req) !== 'GET') {
+        throw new TypeError(`Request method '${methodOf(req)}' is unsupported`);
+      }
+      store.set(keyOf(req), res);
+    },
     addAll: async (urls) => { for (const u of urls) store.set(u, new Response('shell')); },
   });
 
@@ -129,7 +144,7 @@ function loadServiceWorker({ network } = {}) {
     return event;
   };
 
-  return { emit, store, deleted, networkCalls };
+  return { emit, store, deleted, networkCalls, hooks: sandbox.self };
 }
 
 test('Service Worker 行为：安装预缓存、激活清理旧缓存', async () => {
@@ -155,9 +170,11 @@ test('Service Worker 行为：TTS 音频 cache-first（离线可播放）', asyn
     network: async () => { throw new Error('offline'); },
   });
 
-  // 预置一条音频缓存
+  // 预置一条音频缓存：键必须是 sw 派生的内容寻址 GET 键（POST 原请求不能作键，
+  // 真实 Cache API 会抛 TypeError——这正是 BUG-R24-01）。
   const ttsReq = { method: 'POST', url: 'http://localhost/api/tts', mode: 'no-cors' };
-  sw.store.set(ttsReq.url, audio);
+  const audioKey = await sw.hooks.__audioCacheKey(ttsReq, new URL(ttsReq.url));
+  sw.store.set(audioKey, audio);
 
   const event = { request: ttsReq, respondWith: (p) => { event._res = p; } };
   await sw.emit('fetch', event);
@@ -165,14 +182,24 @@ test('Service Worker 行为：TTS 音频 cache-first（离线可播放）', asyn
   assert.equal(await res.text(), 'audio-bytes', '命中的音频缓存应直接返回');
   assert.equal(sw.networkCalls.length, 0, '命中缓存时不应发起网络请求');
 
-  // 未命中时应回源并写入缓存
+  // 未命中时应回源，并把响应写进**内容寻址 GET 键**（而非 POST 原请求）
   const sw2 = loadServiceWorker({ network: async () => new Response('fresh-audio', { status: 200 }) });
-  const req2 = { method: 'GET', url: 'http://localhost/api/tts?x=1', mode: 'no-cors' };
-  const ev2 = { request: req2, respondWith: (p) => { ev2._res = p; } };
+  const post2 = { method: 'POST', url: 'http://localhost/api/tts', mode: 'no-cors' };
+  const key2 = await sw2.hooks.__audioCacheKey(post2, new URL(post2.url));
+  const ev2 = { request: post2, respondWith: (p) => { ev2._res = p; } };
   await sw2.emit('fetch', ev2);
   const res2 = await ev2._res;
   assert.equal(await res2.text(), 'fresh-audio');
-  assert.equal(await sw2.store.get(req2.url).text(), 'fresh-audio', '回源后应写入音频缓存');
+  assert.ok(sw2.store.has(key2), '回源后应按内容寻址 GET 键写入音频缓存');
+  assert.ok(!sw2.store.has(post2.url), '不得以 POST 原请求为键（真机会抛 TypeError）');
+
+  // GET 的 /api/tts 同样走同一条缓存分支
+  const sw3 = loadServiceWorker({ network: async () => new Response('get-audio', { status: 200 }) });
+  const get3 = { method: 'GET', url: 'http://localhost/api/tts?x=1', mode: 'no-cors' };
+  const ev3 = { request: get3, respondWith: (p) => { ev3._res = p; } };
+  await sw3.emit('fetch', ev3);
+  assert.equal(await (await ev3._res).text(), 'get-audio');
+  assert.equal(await sw3.store.get(await sw3.hooks.__audioCacheKey(get3, new URL(get3.url))).text(), 'get-audio');
 });
 
 test('Service Worker 行为：导航请求离线回退到应用外壳', async () => {
