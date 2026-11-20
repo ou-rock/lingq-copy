@@ -14,6 +14,8 @@
  *            frontend/tsconfig.tsbuildinfo  nul  c:*  *.patch *.patch.###
  *   Immerso: node_modules/ server/data/*.json server/data/library-cache/
  *            server/data/tts-cache/ tests/zz-*.test.js
+ *   LingQ  : data/（集成服务以 cwd=apps/lingq 启动后端时生成的运行时 SQLite 库，
+ *            见 integration/；原项目没有这个路径）
  *
  *   （tests/zz-*.test.js 是并行会话在 rosetta-clone 里随建随删的临时验证脚本——
  *    zz-mini3 / zz-v3 / zz-n 在合并期间各存在几分钟就被删掉。它们是对方的草稿，
@@ -153,6 +155,7 @@ function walk(dir, base = dir, out = []) {
     if (entry.isDirectory()) {
       if (EXCLUDED_DIRS.has(entry.name)) continue;
       if (entry.name === 'data' && rel.startsWith('backend/')) continue;
+      if (entry.name === 'data' && rel === 'data') continue; // 集成服务以 cwd=apps/lingq 生成的运行时库
       walk(full, base, out);
       continue;
     }
