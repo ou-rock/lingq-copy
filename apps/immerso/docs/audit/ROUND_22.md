@@ -59,11 +59,17 @@
 
 Round 21 未遗留未修复 bug；本轮对全部历史项完成在位性复核（见 §二）与运行时抽查（见 §三）：R3-01/02、R8-01、R9-01、R10-01、R12-01、R13-01、R14-01、R15-01/02、R18～R21 各项均维持已修复状态；BUG-06（FSRS）、NB-01（测试耗时）、NB-05（duration 降级）维持已接受/已缓解。
 
-## 五、本轮周期内的仓库变更：协作指南落盘
+## 五、本轮周期内的仓库变更：协作指南落盘 + 融合层出现
 
-本周期（08:19–08:41）`rosetta-clone` 唯一的文件变更是新增 `docs/AGENT-GUIDE.md`（15.6 KB）——应项目所有者要求，基于前 21 轮审计与双项目合并经验写给并行改造 Agent 的工程指南，内容含：十条协作纪律、四类真实并行编辑事故与对策、6 个高危模块改动守则、十六轮沉淀的 6 类缺陷模式与修复范式、验证纪律（157 基线/反向验证/隔离四件套）、剩余差距路线图、合并仓库同步规则、交付物口径与一页 checklist。
+本周期（08:19–08:50）`rosetta-clone` 唯一的文件变更是新增 `docs/AGENT-GUIDE.md`（15.6 KB）——应项目所有者要求，基于前 21 轮审计与双项目合并经验写给并行改造 Agent 的工程指南，内容含：十条协作纪律、四类真实并行编辑事故与对策、6 个高危模块改动守则、十六轮沉淀的 6 类缺陷模式与修复范式、验证纪律（157 基线/反向验证/隔离四件套）、剩余差距路线图、合并仓库同步规则、交付物口径与一页 checklist。
 
 该指南同时放入合并仓库 `lingq-rosetta/docs/AGENT-GUIDE.md`（并同步至 `apps/immerso/docs/` 以保持字节一致）。**落地仅数分钟，尚未观察到行为变化**，下一轮起可观察两项指标：① 轮次报告是否仍出现互相覆盖；② 共享测试文件是否仍出现中间态假失败。
+
+### 附：合并仓库 `lingq-rosetta` 本轮出现融合层（integration/）
+
+并行改造的两个 Agent 在本周期内新建了 `lingq-rosetta/integration/`（LingQ × Immerso 融合层）：`server.mjs`（Express 5，端口 **3300**）、`lib/lingq-bridge.mjs`（调 LingQ 后端建课）、`lib/immerso-client.mjs`、`lib/srt.mjs`、`public/portal.html`，并把 `bridge` 服务注册进了合并仓库的 `scripts/dev-all.mjs`（一处增量改动，语法校验通过）。**本轮实测**：`/api/bridge/status` 返回 `bridge.ok / immerso.ok / lingq.ok` 三侧健康，`portal.html` 200，3001（LingQ API）/ 3210（Immerso）/ 3300（bridge）三端口并存——融合层已可用。
+
+由此产生的副作用及处置：融合层以 `cwd=apps/lingq` 启动 LingQ 后端，会在 `apps/lingq/data/` 落下运行时 SQLite 库（原项目无此路径），导致合并校验报"多出文件"。已在 `scripts/verify-merge.mjs` 中显式排除该路径（附理由）并写入 `.gitignore`——排除项在校验输出中打印，不是静默丢弃。
 
 ## 六、收敛判定
 
