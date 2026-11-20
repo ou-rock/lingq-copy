@@ -73,9 +73,14 @@ Windows 一键启动：双击 `start.bat`（或 PowerShell 运行 `.\start.ps1`�
 lingq-rosetta/
 ├── package.json              # 仓库级脚本（setup/dev/start/build/test/verify:merge）
 ├── scripts/
-│   ├── dev-all.mjs           # 一条命令同时拉起三个服务（带前缀日志、Ctrl+C 全停）
-│   ├── start-all.mjs         # 构建后用产物启动三个服务
+│   ├── dev-all.mjs           # 一条命令同时拉起四个服务（带前缀日志、Ctrl+C 全停）
+│   ├── start-all.mjs         # 构建后用产物启动四个服务
 │   └── verify-merge.mjs      # 合并完整性校验（SHA-256 逐文件比对，无改动/无遗漏证明）
+├── integration/             # ← 深度融合层（新增，不改两个应用的代码）
+│   ├── server.mjs           #   Bridge（:3300）：门户 + 双应用编排端点
+│   ├── lib/                 #   immerso-client / lingq-bridge（dist 导入）/ srt
+│   ├── public/portal.html   #   统一门户（双入口 + YouTube 转课 + 语料搜索）
+│   └── README.md            #   融合层架构与端点文档
 ├── docs/
 │   └── MERGE.md              # 合并报告：路径映射、排除清单、校验结果、已知基线问题
 ├── apps/
@@ -150,6 +155,28 @@ npm run verify:merge
 3. 合并树中没有多出的文件（粘合层只允许在根级）。
 
 排除项仅为非代码产物：`node_modules/`、`dist/`、`release/`、`.git/`、`backend/data/`、`*.env`、`server/data/` 下的进度文件与 `.bak` 备份（只保留其中的 `.js` 模块）、语料/TTS 缓存、临时与补丁垃圾文件。完整清单与实测结果见 [`docs/MERGE.md`](./docs/MERGE.md)。
+
+---
+
+## 6.5 深度融合层（integration）
+
+在「代码零改动」的合并之上，仓库新增了**融合层**（`integration/`，端口 `3300`）——它不修改两个应用的任何代码，以受信内部服务身份把两者能力编织起来：
+
+| 融合能力 | 端点 | 链路 |
+| --- | --- | --- |
+| **YouTube → LingQ 课程** | `POST /api/bridge/youtube-lesson` | Immerso 字幕采集（TranscriptAPI，免费端点）→ 断句清洗 → SRT → LingQ 建课（复用其分词/入库）→ 返回阅读器链接 |
+| **统一今日复习** | `GET /api/bridge/review-today` | LingQ SRS 到期卡 + Immerso Leitner 到期词（含视频攻克词）聚合一览 |
+| **共享发音** | `POST /api/bridge/tts` | 统一走 Immerso 的 StepFun 语音（LingQ 页面可复用同一引擎） |
+| **语料搜索** | `GET /api/bridge/search` | YouTube 搜索 + 目标语字幕过滤/打标 |
+| **统一门户** | `http://127.0.0.1:3300` | 双应用入口 + 即用的融合功能 + 健康状态 |
+
+```bash
+npm run setup          # 含 integration 依赖安装
+npm run build:backend --prefix apps/lingq   # 融合层导入 LingQ dist 的前提
+npm run dev            # 四个服务一起起（LingQ API/Web + Immerso + Bridge）
+```
+
+架构细节、设计决策与实测记录见 [`integration/README.md`](./integration/README.md)。
 
 ---
 
