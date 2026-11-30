@@ -1,186 +1,242 @@
-# lingq-rosetta-platform
+# langRock
 
-**一个仓库，两套完整产品**：由 `lingq项目`（LingQ 阅读沉浸式语言学习平台）与 `rosetta-clone`（沉浸语 Immerso · Rosetta Stone 动态沉浸复刻）合并而成。
+**一个仓库，一个入口，一个产品**：reader 阅读沉浸（LingQ 血统）× course 互动课程（Immerso 血统），
+经「代码 / 接口 / 功能 / 体验」四层融合后收敛为 **langRock 统一语言沉浸平台**。
 
-合并原则：**两个原项目的全部代码逻辑原样承载、逐字节不变**；新增的只是仓库级的编排与校验脚本（根 `package.json`、`scripts/`、`docs/`）。任何代码逻辑的改动都没有发生——这一点由 `npm run verify:merge` 用 SHA-256 逐文件比对证明。
+- 唯一入口：`http://127.0.0.1:4310`
+- 模块挂载：reader `/reader`、course `/course`
+- Android 和 iOS 共用 Linux 本地模型的部署步骤见 [Linux AI 网关](./docs/linux-ai-gateway.md)。
+- 统一能力：`/api/v1/*`（契约先行，`packages/shared/contract.js` 为唯一事实源）
+- 共享内核：`@langrock/shared`（languages / curriculum / srs / contract / theme）
+- 批量内容导入和导入管理面板由独立的 `@langrock/importer` 提供。从同级导入器目录运行 `node bin/langrock-import.mjs ui --target ../Langrock`。[导入器使用说明](../langrock-importer/README.md)
 
----
-
-## 1. 两个应用是什么
-
-| 应用 | 目录 | 技术栈 | 端口 | 原有文档 |
-| --- | --- | --- | --- | --- |
-| **LingQ**（阅读沉浸） | `apps/lingq` | React 18 + TypeScript + Vite（前端）/ Express + TypeScript + better-sqlite3（后端）/ Electron（桌面端） | API `3001`，Web `5173` | [`apps/lingq/README.md`](./apps/lingq/README.md) |
-| **沉浸语 Immerso**（动态沉浸） | `apps/immerso` | 零构建 vanilla JS SPA + Express 5（ESM） | `3210` | [`apps/immerso/README.md`](./apps/immerso/README.md) |
-
-两者互补而非重复：
-
-- **LingQ**：多用户/权限、课程导入（EPUB/SRT/ASS/网页）、阅读器与分词、词汇与复习、统计、全网内容发现、AI 写作教练、OAuth、Electite 桌面打包。
-- **Immerso**：Rosetta Stone 式「无母语翻译」教学闭环（看图听音 / 四选一 / 跟读评分 / 句子排序 / 连线 / 听写 / 完形填空 / 情景对话 / 视频预习→回看）、Leitner SRS、StepFun 语音（TTS/ASR）与 PWA 离线。
-
-端口互不冲突，因此两个应用可以**同时运行、共用同一个仓库**，无需改动任何一方代码。
+> 融合完成态：两个原应用不再是「各自部署、端口并列」的两个产品，而是**同一进程内的两个挂载模块**；
+> 开发态的 reader API / reader Web 由 `scripts/dev-all.mjs` 内部拉起并对浏览器透明，
+> 对外只暴露 `4310` 一个 origin。
 
 ---
 
-## 2. 快速开始
+## 1. 快速开始
 
 ```bash
-npm run setup      # 安装两个应用各自的依赖（各装各的，见下方说明）
-npm run dev        # 同时启动三个服务（见下表）
-npm test           # 依次跑完三套测试：LingQ 后端 + LingQ 前端 + Immerso
+npm run setup      # 安装 apps/lingq、apps/immerso、shell 三处依赖（含 @langrock/shared 链接）
+npm run dev        # 一条命令拉起统一入口 → http://127.0.0.1:4310
 ```
 
-> **为什么是 `npm run setup` 而不是一条 `npm install`？**
-> LingQ 应用自身就是一个 npm workspaces 仓库（`backend` + `frontend`），Immerso 是独立仓库。
-> 合并后两个应用各自保持原有的安装方式（`npm install --prefix apps/lingq`、
-> `npm install --prefix apps/immerso`），这样每个应用的依赖版本解析与原项目完全一致，
-> 也不会因为仓库层级变化改变依赖拓扑。若想把整个仓库合成一个 workspace，
-> 需要把 `backend`/`frontend` 提成根级 workspace，那会改动 LingQ 应用自身的目录约定，因此不做。
+浏览器只面向 **http://127.0.0.1:4310**：
 
-`npm run dev` 会同时拉起：
-
-| 服务 | 地址 | 来源 |
+| 路径 | 模块 | 说明 |
 | --- | --- | --- |
-| LingQ 后端 API | http://127.0.0.1:3001 | `apps/lingq/backend`（`npm run dev`，ts-node-dev） |
-| LingQ 前端 | http://127.0.0.1:5173 | `apps/lingq/frontend`（Vite dev server，`/api` 代理到 3001） |
-| 沉浸语 Immerso | http://127.0.0.1:3210 | `apps/immerso`（`npm start`） |
+| `/` | langRock 门户 | 单入口：今日总览 / 今日复习 / 语料发现 / 平台状态 |
+| `/reader` | reader 阅读沉浸 | 原 LingQ：课程导入、阅读器、词汇与复习、统计、写作教练 |
+| `/course` | course 互动课程 | 原 Immerso：看图听音、七种题型、Leitner 复习、视频闭环 |
 
-只启动其中一个：
+`npm run dev` 内部由 `scripts/dev-all.mjs` 编排：reader 后端、reader 前端 dev server、
+以及统一网关 shell（`LANGROCK_DEV=1`，此时 shell 把 `/reader/api` 代理给 reader 后端、
+其余 `/reader/*` 代理给 reader 前端 dev server）。**这些内部端口不对外**，浏览器始终只连 4310。
 
-```bash
-npm run dev -- --only immerso          # 只要 Immerso
-npm run dev -- --skip lingq-web        # 除 LingQ 前端外全部
-npm run dev:backend                    # 等价于 --only lingq-backend
-npm run dev:frontend
-npm run dev:immerso
-```
-
-生产模式（先构建，再用产物启动）：
+只起其中一部分：
 
 ```bash
-npm run build      # 后端 tsc + 前端 vite build
-npm start          # 启动后端(dist) + 前端(preview) + Immerso
-npm start -- --skip   # 跳过重新构建，直接启动已有产物
+npm run dev -- --only shell        # 只要统一网关（reader 侧走 dist 时可用）
+npm run dev -- --skip reader-web   # 排除 reader 前端 dev server
 ```
 
-Windows 一键启动：双击 `start.bat`（或 PowerShell 运行 `.\start.ps1`）——首次会自动安装依赖，再同时拉起三个服务；已装过依赖时加参数 `skip-setup` / `-SkipSetup` 可直接启动。
+生产模式（先构建 reader 产物，再单进程承载全部模块）：
+
+```bash
+npm run build      # reader 后端 tsc + reader 前端 vite build
+npm start          # 单一进程 shell：进程内挂载 reader(dist) + course + /api/v1/*
+npm start -- --skip   # 跳过重新构建，直接用已有产物启动
+```
+
+Windows 一键启动：双击 `start.bat`（或 PowerShell 运行 `.\start.ps1`）——首次自动安装依赖并拉起统一入口；
+已装过依赖时加参数 `skip-setup` / `-SkipSetup` 直接启动。
 
 ---
 
-## 3. 目录结构
+## 2. 目录结构
 
-```
-lingq-rosetta/
-├── package.json              # 仓库级脚本（setup/dev/start/build/test/verify:merge）
-├── scripts/
-│   ├── dev-all.mjs           # 一条命令同时拉起四个服务（带前缀日志、Ctrl+C 全停）
-│   ├── start-all.mjs         # 构建后用产物启动四个服务
-│   └── verify-merge.mjs      # 合并完整性校验（SHA-256 逐文件比对，无改动/无遗漏证明）
-├── integration/             # ← 深度融合层（新增，不改两个应用的代码）
-│   ├── server.mjs           #   Bridge（:3300）：门户 + 双应用编排端点
-│   ├── lib/                 #   immerso-client / lingq-bridge（dist 导入）/ srt
-│   ├── public/portal.html   #   统一门户（双入口 + YouTube 转课 + 语料搜索）
-│   └── README.md            #   融合层架构与端点文档
-├── docs/
-│   └── MERGE.md              # 合并报告：路径映射、排除清单、校验结果、已知基线问题
+```text
+langRock/                     # 产品名 langRock；当前检出目录仍为 lingq-rosetta/，可随时 git mv 改名
+├── package.json              # 仓库脚本：setup / dev / build / start / test（workspaces: packages/shared + shell）
+├── start.bat  start.ps1      # Windows 一键启动（统一入口）
+├── packages/shared/          # 共享内核 @langrock/shared（三侧唯一事实源，纯 Node CJS、零运行时依赖）
+│   ├── languages.js          #   语种注册表：ja 日语 / de 德语 / zh 粤语 ↔ reader target
+│   ├── curriculum.js         #   三档难度预设与语速（easy / medium / hard）
+│   ├── srs.js                #   Leitner 盒式间隔重复规范
+│   ├── contract.js           #   /api/v1 路由表 + 模块挂载点 + 统一错误信封
+│   ├── theme.js              #   设计令牌（--lr-* CSS 变量，门户与模块前端共用）
+│   └── index.js index.d.ts   #   聚合出口与类型声明
+├── shell/                    # 统一网关：整个产品的唯一入口（:4310）
+│   ├── server.mjs            #   门户 + 模块挂载 + /api/v1/* + legacy 别名 + /health
+│   ├── lib/                  #   immerso-client / lingq-bridge / srt / proxy / contract-check
+│   └── public/portal.html    #   单入口门户（今日总览 / 今日复习 / 语料发现 / 平台状态）
 ├── apps/
-│   ├── lingq/                # ← C:\Users\DELL\lingq项目（原样）
+│   ├── lingq/                # reader 模块（原 LingQ）
 │   │   ├── backend/          #   Express + TypeScript + SQLite（src/ 下 90+ 模块）
-│   │   ├── frontend/         #   React + TypeScript + Vite
+│   │   │   └── src/course/   #     course 服务端已并入此处（原 apps/immerso/server）
+│   │   ├── frontend/         #   React + TypeScript + Vite（base=/reader/）
 │   │   ├── desktop/          #   Electron 外壳与打包冒烟
-│   │   ├── tools/            #   发布校验 / 压测 / 原生模块替换等
-│   │   ├── docs/ aidlc-docs/ #   原项目文档与审计报告
-│   │   └── *.md *.py *.html  #   原项目根级文件（README/CHANGELOG/PROGRESS/演示页等）
-│   └── immerso/              # ← C:\Users\DELL\rosetta-clone（原样）
-│       ├── server/           #   Express 5 入口 / API / StepFun / TranscriptAPI / library
+│   │   ├── content/          #   只读内容资源：样例字幕 samples/
+│   │   └── scripts/          #   种子数据与一次性工具脚本
+│   └── immerso/              # course 模块（原 Immerso）—— 纯前端
 │       ├── public/           #   零构建 SPA（PWA：sw.js、manifest、icons）
-│       ├── shared/           #   courses.json / dialogues.json / vocab-bank.json / difficulty.js
-│       ├── scripts/          #   课程内容生成（Python，幂等）
-│       ├── tests/            #   node --test，17 个套件
-│       └── docs/             #   设计文档 + 第一轮全功能扫描报告
-└── .gitignore
+│       ├── content/          #   只读内容资源：courses / dialogues / vocab-bank（.json）
+│       ├── shared/           #   前后端共用代码模块：difficulty.js
+│       └── tests/            #   node --test（纯前端，服务端测试已并入 backend）
+├── docs/
+│   ├── ARCHITECTURE.md       # langRock 架构：单一进程拓扑 / 共享内核 / 契约机制 / 四层融合 / 数据流
+│   ├── API.md                # /api/v1 逐端点规范（与 packages/shared/contract.js 同源）
+│   └── AGENT-GUIDE.md        # 代理协作文档与测试基线
+├── var/                      # 运行期状态（.gitignore 忽略，不随版本发布）
+│   ├── reader/               #   reader：lingq.db（+ -shm / -wal / backups/）
+│   └── course/               #   course：progress.json / stepfun.json / tts-cache / library-cache
+└── scripts/
+    ├── dev-all.mjs           # 开发编排：统一入口一条命令（带前缀日志、Ctrl+C 全停）
+    ├── start-all.mjs         # 生产编排：构建产物 → 单一进程启动
+    └── test-all.mjs          # 测试编排：reader + course + shell 契约自检依序执行
 ```
+
+### 目录边界约定：代码 / 内容资源 / 运行期状态 三者分离
+
+| 类别 | 位置 | 特征 | 新增文件放哪 |
+| --- | --- | --- | --- |
+| 代码逻辑 | `apps/*/{server,frontend,backend,desktop,public,shared,lib,scripts}/`、`packages/shared/`、`shell/` | 随版本发布， review 的对象 | 按模块归入对应目录 |
+| 内容资源 | `apps/immerso/content/`、`apps/lingq/content/` | 只读数据（课程 JSON、词库、样例字幕），随版本发布 | 对应模块的 `content/` |
+| 运行期状态 | `var/reader/`、`var/course/` | 随使用增长，绝不入库 | 由 `runtime-paths.ts` / `apps/lingq/backend/src/course/paths.ts` 统一出口解析 |
+
+两条硬规则：
+
+1. **运行期状态不准落在源码树里**。reader 走 `backend/src/runtime-paths.ts` 的 `getDataDirectory()`
+   （默认 `<repo>/var/reader/`，可用 `LINGQ_DATA_DIR` 覆写；Electron 指向 userData）；
+   course 走 `apps/lingq/backend/src/course/paths.ts` 的 `RUNTIME_DIR`（默认 `<repo>/var/course/`，可用 `IMMERSO_DATA_DIR`
+   或更细粒度的 `PROGRESS_STORE_PATH` / `STEPFUN_CONFIG_PATH` / `TTS_CACHE_DIR` / `LIBRARY_CACHE_DIR` 覆写）。
+   新增状态文件一律经这两个出口，不要在业务代码里再拼 `path.join(__dirname, 'data', ...)`。
+2. **HTTP 路径与磁盘路径解耦**。前端与 Service Worker 只认 URL（如 `/data/courses.json`、
+   `/shared/difficulty.js`），这些 URL 由服务端映射到 `content/` 与 `shared/`。改磁盘位置不必
+   改 URL，因此不会破坏 SW 预缓存清单（`apps/immerso/public/sw.js`）与前端 fetch。
+
+---
+
+## 3. 四层融合说明
+
+融合分四层完成，每层都有明确的「唯一事实源」和守门测试。
+
+### 3.1 代码层：共享内核唯一事实源 + 单 Workspace 编排 + 冗余清理
+
+- **共享内核 `packages/shared`** 是 reader、course、shell 三侧唯一的事实源：
+  语种码（`languages`）、三档难度与语速（`curriculum`）、Leitner SRS 规范（`srs`）、
+  `/api/v1` 路由表与统一错误信封（`contract`）、设计令牌（`theme`）。
+  融合前分散在 reader 类型定义、course 视图常量、旧桥接层映射等**五处且互相不一致**的语种定义，
+  现收敛为一份；`zh` 明确指向粤语，不再把无匹配语种静默降级。
+- **单 Workspace 编排**：根 `package.json` 声明 `packages/shared` 与 `shell` 两个 workspace，
+  `npm run setup / dev / build / start / test` 五条命令覆盖全部生命周期。
+- **冗余清理**：能力重叠处只保留一份实现——SRS 调度算法、难度预设、语种注册表、TTS 入口均下沉内核，
+  原 `apps/lingq/backend/src/course/lib/srs.ts`、`apps/immerso/shared/difficulty.js` 改为门面 re-export。
+
+### 3.2 接口层：契约先行 + 模块挂载 + legacy 别名兼容
+
+- **契约先行**：`packages/shared/contract.js` 声明 `API_VERSION`、模块挂载点、路由表与统一错误信封
+  `{ error: { code, message, ... } }`；shell 注册路由与契约表双向一致，
+  `shell/lib/contract-check.mjs` 在测试中逐条校验「契约里有的路由必须真实注册」。
+- **模块挂载**：course 的 Express 应用由 shell 在 `/course` **进程内挂载**（开发态与生产态同一路径）；
+  reader 在生产态进程内挂载 `backend/dist` 应用并以静态产物 + SPA fallback 伺服 `/reader`，
+  开发态则代理到 reader 的 API 与 dev server。
+- **legacy 兼容**：`/api/bridge/*` 一版本内别名到 `/api/v1/*`（`status` / `review-today` / `search` / `tts` / `youtube-lesson`），
+  旧调用方无需改动，兼容期后移除。
+- `/health` 为网关健康检查，不版本化。
+
+`/api/v1/*` 统一能力一览：
+
+| 方法 | 路径 | 用途 |
+| --- | --- | --- |
+| GET | `/api/v1/meta` | 平台元信息：名称、API 版本、契约路由表、模块挂载点、语种注册表 |
+| GET | `/api/v1/status` | 双模块健康状态与能力矩阵（reader dist 接入状态 / course 挂载状态） |
+| GET | `/api/v1/dashboard` | 统一仪表盘：reader 分语种统计与待复习数 + course 进度、连续学习与到期数 |
+| GET | `/api/v1/review/today` | 统一今日复习：reader SRS 到期卡 + course Leitner 到期词，按来源标注并给出跳转链接 |
+| POST | `/api/v1/import/youtube` | YouTube → reader 课程：course 字幕采集 → 断句清洗 → SRT/纯文本 → reader 建课 |
+| POST | `/api/v1/tts` | 统一语音合成（course 侧 StepFun 优先，reader msedge 兜底） |
+| GET | `/api/v1/search` | 语料搜索：YouTube 搜索 + 目标语字幕过滤/打标 |
+
+### 3.3 功能层：五项跨模块统一能力
+
+1. **统一今日复习**（`/api/v1/review/today`）：reader 的 SRS 到期闪卡与 course 的 Leitner 到期词
+   （含视频攻克词）聚合成一张清单，按 `reader` / `course` / `course-video` 标注来源，逐条给出去向链接。
+2. **YouTube → 课程**（`/api/v1/import/youtube`）：course 侧完成字幕采集与断句清洗，
+   转换为 reader 原生导入格式后由其分词/振假名/入库管线创建课程，门户直接返回阅读器链接。
+3. **统一 TTS**（`/api/v1/tts`）：单一语音入口，course 侧 StepFun 优先，reader msedge 兜底，
+   失败时统一错误信封回传 `fallback: browser`。
+4. **语料搜索**（`/api/v1/search`）：YouTube 搜索叠加目标语字幕富化，结果直接可用于上面的转课流程。
+5. **统一仪表盘**（`/api/v1/dashboard`）：一次请求同时拿到 reader 登录态、分语种统计/待复习数
+   与 course 连续学习天数、完成课数、到期复习数；任一模块不可用时其余部分照常返回（降级不阻塞）。
+
+### 3.4 体验层：单入口门户 + 统一导航 + 共享主题令牌
+
+- **单入口门户**：`shell/public/portal.html` 是唯一 landing 页，四个视图（今日总览 / 今日复习 / 语料发现 / 平台状态）
+  全部只调用 `/api/v1/*`，不直连任何模块内部端点。
+- **统一导航**：门户常驻导航直达 reader 与 course，复习清单按来源给出模块内深链（如 `/reader/review/{lang}`、`/course/#/review`）。
+- **共享主题令牌**：`packages/shared/theme.js` 由 shell 以 `/shared/theme.js` 伺服，
+  `applyTheme()` 把令牌注入为 `--lr-*` CSS 变量，门户与各模块前端消费同一组值，不再各自维护硬编码色值。
 
 ---
 
 ## 4. 测试
 
 ```bash
-npm test                # 三套全跑
-npm run test:lingq      # 后端 vitest + 前端 vitest
-npm run test:immerso    # node --test tests/*.test.js
+npm test                # 三套依序执行：reader vitest → course node --test → shell 契约自检
+npm run test:reader     # reader（原 LingQ）vitest：后端 + 前端
+npm run test:course     # course（原 Immerso）node --test
+node shell/lib/contract-check.mjs   # 单跑 shell 契约自检
 ```
 
-单个应用仍可用原有方式在各自目录里运行（`cd apps/lingq && npm test`、`cd apps/immerso && npm test`），行为与原项目一致。
+| 套件 | 运行器 | 规模 |
+| --- | --- | --- |
+| reader | vitest | 585 条用例（后端 42 个测试文件；前端另有 13 个文件 / 97 条用例） |
+| course | `node --test` | 157 条用例（19 个测试文件，实测 157 通过 / 0 失败 / 0 取消） |
+| shell | 契约自检 | `contract.ROUTES` 中每条 `/api/v1` 路由都必须真实注册，漏注册即失败 |
 
-### 已验证（2026-11-19，合并仓库内实测）
-
-| 项目 | 结果 |
-| --- | --- |
-| `npm run verify:merge` | 390 个源码文件逐一比对：375 个逐字节一致、15 个为已知的位置/依赖声明重定位、0 缺失、0 意外改动 |
-| LingQ 后端测试（vitest） | 42 个测试文件 / 585 条用例，582 通过；3 条为 5s 超时（单独跑均通过，见 docs/MERGE.md §6 已知基线问题） |
-| LingQ 前端测试（vitest） | 13 个测试文件 / 97 条用例，全部通过 |
-| Immerso 测试（node --test） | 131 条用例，全部通过（0 失败 / 0 取消） |
-| 构建 | 后端 `tsc` 0 错误；前端 `vite build` 成功（6.2s） |
-| 冒烟 | 后端 `/health` → `{"status":"ok"}`（dev 与 dist 两种模式均验证）；Immerso 首页 200、`/api/courses` 返回课程数据、`/shared/difficulty.js` 200、设置写入后 `server/data/progress.json` 正常落盘；前端 `vite preview` 正常伺服构建产物 |
+`npm test` 任一失败即整体失败；单个应用也可在各自目录用原有方式运行
+（`cd apps/lingq && npm test`、`cd apps/immerso && npm test`）。
 
 ---
 
-## 5. 数据与密钥（合并时刻意没有带入）
+## 5. 数据与密钥
 
-新仓库只承载**代码逻辑**，运行时数据与密钥按原样留在原项目里，需要时自行搬移：
+仓库只承载代码逻辑，运行时数据与密钥按原样留在原项目里，需要时自行搬移：
 
-| 内容 | 原位置 | 新项目位置 | 说明 |
-| --- | --- | --- | --- |
-| SQLite 数据库与 TTS 缓存 | `lingq项目/backend/data/` | 首次启动自动建库（`apps/lingq/backend/data/`） | 迁移旧库：把 `*.db` 拷到 `apps/lingq/backend/data/` |
-| 后端 API Key | `lingq项目/backend/.env` | 未复制；参考 `apps/lingq/backend/.env.example` | 密钥不明文进入新仓库 |
-| StepFun / TranscriptAPI Key | `rosetta-clone/server/data/stepfun.json` | 未复制；启动后在设置页填写，或用 `STEPFUN_API_KEY` / `TRANSCRIPT_API_KEY` 环境变量 | 同上 |
-| 学习进度 | `rosetta-clone/server/data/progress.json` | 未复制；首次保存自动生成 | 老进度可拷入 `apps/immerso/server/data/` |
-| 语料库 / TTS 缓存 | `rosetta-clone/server/data/{library-cache,tts-cache}/` | 未复制；运行时自动重建 | 纯缓存 |
+| 内容 | 新项目位置 | 说明 |
+| --- | --- | --- |
+| SQLite 数据库与 TTS 缓存 | `var/reader/` | 首次启动自动建库；迁移旧库：把 `*.db` 拷到该目录 |
+| 后端 API Key | 未复制；参考 `apps/lingq/backend/.env.example` | 密钥不明文进入仓库 |
+| StepFun / TranscriptAPI Key | 未复制；启动后在设置页填写，或用 `STEPFUN_API_KEY` / `TRANSCRIPT_API_KEY` 环境变量 | 同上 |
+| 学习进度 | `var/course/progress.json` | 未复制；首次保存自动生成，老进度可拷入 |
+| 语料库 / TTS 缓存 | `var/course/{library-cache,tts-cache}/` | 未复制；运行时自动重建，纯缓存 |
 
 以上路径均已写入根 `.gitignore`，不会误提交。
 
 ---
 
-## 6. 合并校验
+## 6. 删除记录（融合过程中的退役项）
 
-```bash
-npm run verify:merge
-```
-
-该脚本对两个原项目目录（默认取同级目录 `../lingq项目`、`../rosetta-clone`，可用 `--lingq` / `--immerso` 或环境变量 `LINGQ_SRC` / `IMMERSO_SRC` 指定）做：
-
-1. 合并树中每个源码文件都能在原项目中找到且 SHA-256 相同（**逻辑零改动**）；
-2. 原项目中每个未被排除的源码文件都出现在合并树中（**无遗漏**）；
-3. 合并树中没有多出的文件（粘合层只允许在根级）。
-
-排除项仅为非代码产物：`node_modules/`、`dist/`、`release/`、`.git/`、`backend/data/`、`*.env`、`server/data/` 下的进度文件与 `.bak` 备份（只保留其中的 `.js` 模块）、语料/TTS 缓存、临时与补丁垃圾文件。完整清单与实测结果见 [`docs/MERGE.md`](./docs/MERGE.md)。
+- **`integration/` 已升级为 `shell/`**：原深度融合层的门户与编排端点整体并入统一网关，
+  目录已不存在；`/api/bridge/*` 别名保留一个版本用于兼容旧调用方。
+- **旧 `verify:merge`「逐字节不变」SHA-256 校验已随融合退役**：代码层已进入共享内核统一改造阶段，
+  「零改动证明」不再是门禁，取而代之的是契约自检与三套测试基线。
+- **退役的三进程/多端口对外拓扑**：浏览器不再直连任何模块自身端口；
+  开发态 reader API 与 reader Web 仅由 `dev-all.mjs` 内部管理，对外只暴露 `4310`。
 
 ---
 
-## 6.5 深度融合层（integration）
+## 7. 模块原有能力速查
 
-在「代码零改动」的合并之上，仓库新增了**融合层**（`integration/`，端口 `3300`）——它不修改两个应用的任何代码，以受信内部服务身份把两者能力编织起来：
+- **reader（原 LingQ）**：多用户隔离与首位管理员引导、旧数据无损认领迁移、课程导入（EPUB/SRT/ASS/网页/RSS）、
+  阅读器（振假名 / Jyutping / 罗马音 / 词性高亮）、词汇与生词复习、统计、全网内容发现收件箱、
+  AI 写作教练与降级改写、OAuth 登录、手机/iPad 自适应、Electron 打包。
+- **course（原 Immerso）**：Rosetta Stone 式「无母语翻译」教学闭环（看图听音 / 四选一 / 跟读评分 /
+  句子排序 / 连线 / 听写 / 完形填空 / 情景对话 / 视频预习→回看）、Leitner SRS、生词簿、沉浸故事、
+  高频词汇库闪卡、StepFun 语音（TTS/ASR）与跟读字级纠音、VAD 自动判停、多设备进度导出导入、PWA 离线与音频离线包。
 
-| 融合能力 | 端点 | 链路 |
-| --- | --- | --- |
-| **YouTube → LingQ 课程** | `POST /api/bridge/youtube-lesson` | Immerso 字幕采集（TranscriptAPI，免费端点）→ 断句清洗 → SRT → LingQ 建课（复用其分词/入库）→ 返回阅读器链接 |
-| **统一今日复习** | `GET /api/bridge/review-today` | LingQ SRS 到期卡 + Immerso Leitner 到期词（含视频攻克词）聚合一览 |
-| **共享发音** | `POST /api/bridge/tts` | 统一走 Immerso 的 StepFun 语音（LingQ 页面可复用同一引擎） |
-| **语料搜索** | `GET /api/bridge/search` | YouTube 搜索 + 目标语字幕过滤/打标 |
-| **统一门户** | `http://127.0.0.1:3300` | 双应用入口 + 即用的融合功能 + 健康状态 |
-
-```bash
-npm run setup          # 含 integration 依赖安装
-npm run build:backend --prefix apps/lingq   # 融合层导入 LingQ dist 的前提
-npm run dev            # 四个服务一起起（LingQ API/Web + Immerso + Bridge）
-```
-
-架构细节、设计决策与实测记录见 [`integration/README.md`](./integration/README.md)。
-
----
-
-## 7. 各应用原有能力速查
-
-- LingQ：多用户隔离与首位管理员引导、旧数据无损认领迁移、课程导入（EPUB/SRT/ASS/网页/RSS）、阅读器（振假名/Jyutping/罗马音/词性高亮）、词汇与生词复习、统计、全网内容发现收件箱、AI 写作教练与降级改写、OAuth 登录、手机/iPad 自适应、Electron 打包。
-- Immerso：日/德两门课（4 单元 / 17 课 / 约 477 个活动页）、七种题型、三档难度、Leitner SRS、生词簿、沉浸故事、高频词汇库闪卡、情景对话、StepFun TTS/ASR 与跟读字级纠音、VAD 自动判停、YouTube「预习→回看」闭环、JSONL 交换层、多设备进度导出导入、PWA 离线与音频离线包。
+各模块自身文档见 [`apps/lingq/README.md`](./apps/lingq/README.md)、[`apps/immerso/README.md`](./apps/immerso/README.md)；
+统一网关使用手册见 [`shell/README.md`](./shell/README.md)，平台架构见 [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md)、
+接口规范见 [`docs/API.md`](./docs/API.md)。
