@@ -9,14 +9,16 @@
 ## 快速开始
 
 ```bash
-npm install     # 安装 express（开发测试另需 jsdom）
-npm start       # 启动 http://localhost:3210
-npm test        # 138 项测试（API / SRS / 课程递进 / 前端组件 / 播放器走查 / 语料分析 / 视频学习闭环）
+npm install     # 安装 jsdom（纯前端模块，运行期不再需要 express）
+npm test        # 79 项纯前端测试（组件 / 播放器走查 / PWA / 视频学习闭环）
+
+# course 服务端已并入 reader 后端（apps/lingq/backend/src/course），本模块不再独立起服务。
+# 跑整个产品请从仓库根执行：npm run setup && npm run build && npm start
 ```
 
 ### 配置 StepFun 语音（推荐）
 
-**方式一：设置页填写（推荐）** —— 启动后打开 `http://localhost:3210/#/settings`，在「阶跃星辰 StepFun API」卡片粘贴 Key → 保存 → 测试连接。Key 只保存在服务器 `server/data/stepfun.json`（权限 600），界面仅显示掩码（`sk-****7890`），可用「高级」区覆写 TTS/ASR 模型与音色。
+**方式一：设置页填写（推荐）** —— 启动后打开 `http://localhost:4310/course/#/settings`，在「阶跃星辰 StepFun API」卡片粘贴 Key → 保存 → 测试连接。Key 只保存在服务器 `var/course/stepfun.json`（权限 600），界面仅显示掩码（`sk-****7890`），可用「高级」区覆写 TTS/ASR 模型与音色。
 
 **方式二：环境变量**（优先级更高，适合部署）
 
@@ -32,12 +34,15 @@ $env:STEPFUN_API_KEY="sk-xxxxx"; npm start
 | 环境变量 | 默认值 | 说明 |
 | --- | --- | --- |
 | `STEPFUN_API_KEY` | 空 | 阶跃星辰开放平台 API Key（platform.stepfun.com） |
-| `TTS_CACHE_DIR` | `server/data/tts-cache` | TTS 音频磁盘缓存目录（测试可指向临时目录） |
+| `TTS_CACHE_DIR` | `var/course/tts-cache` | TTS 音频磁盘缓存目录（测试可指向临时目录） |
 | `STEPFUN_TTS_MODEL` | `stepaudio-3-tts` | TTS 模型 |
 | `STEPFUN_TTS_VOICE` | `linjiajiejie` | 官方音色 ID |
 | `STEPFUN_ASR_MODEL` | `stepaudio-2.5-asr` | ASR 模型 |
 | `TRANSCRIPT_API_KEY` | 空 | TranscriptAPI Key（真实语料库 / 视频学习闭环，transcriptapi.com） |
-| `PORT` | `3210` | 服务端口 |
+| `IMMERSO_DATA_DIR` | `<repo>/var/course` | 运行期状态目录整体覆写（测试/隔离部署用）；不设则按仓库根解析 |
+| `PROGRESS_STORE_PATH` | `var/course/progress.json` | 学习进度文件（细粒度覆写） |
+| `STEPFUN_CONFIG_PATH` | `var/course/stepfun.json` | Key 与模型覆写配置文件（细粒度覆写） |
+| `LIBRARY_CACHE_DIR` | `var/course/library-cache` | 字幕搜索/字幕结果磁盘缓存（细粒度覆写） |
 
 未配置 Key 时应用完整可用（自动使用浏览器语音），设置页会如实显示各引擎状态。
 
@@ -57,7 +62,7 @@ $env:STEPFUN_API_KEY="sk-xxxxx"; npm start
 8. **场景组合句**：多个 emoji 构成场景（如 `🙋📕` = "我有本书"），训练词汇组合能力。
 9. **间隔复习（SRS）**：Leitner 五盒（0/1/3/7/21 天），闪卡先猜后验。
 10. **生词簿 / 沉浸故事**：课程内一键收藏；故事只复用已学词汇，逐句点读。
-11. **高频词汇库（主题音频闪卡）**：`#/vocab` 按知识域（自然/身体/家居/衣物/动物/城市/时间/形容/动作）浏览 A1 高频词，闪卡先猜后验、点读发音，一键加入生词簿或到期复习队列（`shared/vocab-bank.json`，每语种 86 词）。
+11. **高频词汇库（主题音频闪卡）**：`#/vocab` 按知识域（自然/身体/家居/衣物/动物/城市/时间/形容/动作）浏览 A1 高频词，闪卡先猜后验、点读发音，一键加入生词簿或到期复习队列（`content/vocab-bank.json`，每语种 86 词）。
 12. **情景对话（Role Play）**：听「母语者」说一句已教内容，从已教短语中选出应答并开口跟读——选对 + 跟读达标都会推进该短语的 SRS 盒位（`#/roleplay`）。
 
 **严格递进由测试保障**：`tests/curriculum.test.js` 会校验每个活动页（含听写/完形填空）只用已教授内容——新词必须先进 intro 页再被使用，排序题/听写/挖空答案必须是已教短语或全部由已教单词组成，故事同样不得超纲。`tests/player.test.js` 会把每门课的每个题型完整走一遍并校验满分结算。
@@ -90,7 +95,7 @@ $env:STEPFUN_API_KEY="sk-xxxxx"; npm start
 3. **二刷原视频验收（Magic Moment）**：完整观看原片，支持 **无字幕盲听 / 外语字幕（点击句子跳转对应时刻）/ 点击查词（逐词点读）** 三档模式。
 4. **长期沉淀**：完成二刷后，攻克的新词自动写入 SRS 长期记忆库（review 条目带 `source: 'video'`），进入到期复习队列，形成飞轮。
 
-所有网络调用经 `server/transcriptapi.js`（Bearer 鉴权、搜索结果缓存 1 小时、字幕长期磁盘缓存），语种可用性先经免费的 `/youtube/info` 预检，无目标语种字幕不过度消耗额度；失败错误如实透传到前端。
+所有网络调用经 `apps/lingq/backend/src/course/transcriptapi.ts`（Bearer 鉴权、搜索结果缓存 1 小时、字幕长期磁盘缓存），语种可用性先经免费的 `/youtube/info` 预检，无目标语种字幕不过度消耗额度；失败错误如实透传到前端。
 
 ---
 
@@ -107,7 +112,7 @@ $env:STEPFUN_API_KEY="sk-xxxxx"; npm start
 - 跟读评分 = 识别文本与示范文本的 Levenshtein 相似度（`public/js/speech.js`）。
 - **VAD 自动判停**：跟读录音时用 Web Audio API 实时能量检测人声，说完停顿约 1.2 秒自动停止录音并评分，同时显示音量条；不支持 VAD 的环境保留手动停止（`public/js/vad.js`，零外部依赖，替代设计文档建议的 Silero VAD WASM）。
 - **纠音反馈**：评分后按编辑距离回溯做字符级对齐，漏读（红色删除线）/ 错读（金色，悬停显示实际读成的音）/ 多读（灰色波浪线）分级高亮，并给出「漏读 X 音 · 错读 Y 音」摘要；课程跟读页与视频影子跟读共用同一实现。
-- TTS 音频按 `模型|语言|语速|音色|文本` 哈希缓存到 `server/data/tts-cache/`，重复播放零成本。
+- TTS 音频按 `模型|语言|语速|音色|文本` 哈希缓存到 `var/course/tts-cache/`，重复播放零成本。
 - 设置页实时展示：StepFun 是否连接、TTS/ASR 语言覆盖、浏览器识别可用性。
 
 **分语种音色（音色复刻接入）**：设置页「🔊 发音」可按日语/德语分别填写 StepFun 音色 ID——在阶跃星辰平台用约 3 秒参考音频复刻出音色后，把音色 ID 填进去，课程、复习、故事、视频跟读都会按语种自动选用（留空则用服务端默认音色）；每行带「试听」可立即验证。
@@ -117,24 +122,12 @@ $env:STEPFUN_API_KEY="sk-xxxxx"; npm start
 ## 目录结构
 
 ```
-rosetta-clone/
-├── server/
-│   ├── index.js            # Express 入口（createApp 可被测试复用）
-│   ├── routes/api.js       # REST API + /api/tts /api/asr /api/speech/* /api/library/*
-│   ├── stepfun.js          # StepFun 语音模型接入层（含能力矩阵）
-│   ├── transcriptapi.js    # TranscriptAPI 接入层（搜索/字幕/免费 info 预检/缓存）
-│   ├── config.js           # API Key 与模型覆写（只回掩码）
-│   ├── library/
-│   │   ├── analyze.js      # 分词（JA/DE）/ 断句清洗 / 理解度缺口分析 / 已掌握词
-│   │   └── export.js       # JSONL 交换层（text_items 快照导出）
-│   └── data/
-│       ├── store.js        # JSON 文件进度存储（课程/生词簿/SRS/统计/视频会话）
-│       └── merge.js        # 多设备进度合并（纯函数：课程取高分/复习取先进/生词簿并集）
-│       └── srs.js          # Leitner 间隔重复 + 词汇提取
-├── shared/
+rosetta-clone/               # 纯前端模块：服务端已并入 apps/lingq/backend/src/course/
+├── content/                # 只读内容资源（与代码分离，随版本发布）
 │   ├── courses.json        # 课程内容（日/德，唯一数据源，前后端共用）
 │   ├── dialogues.json      # 情景对话脚本（只用已教授内容，测试强制校验）
-│   ├── vocab-bank.json     # 高频词汇库（每语种 86 个 A1 词条 + 领域标签）
+│   └── vocab-bank.json     # 高频词汇库（每语种 86 个 A1 词条 + 领域标签）
+├── shared/                 # 前后端共用的代码模块
 │   └── difficulty.js       # 三档难度梯度（语速 + 辅助标识预设）
 ├── public/                 # 零构建 vanilla JS SPA（PWA）
 │   ├── index.html          # 应用外壳（manifest / 图标 / SW 注册）
@@ -148,6 +141,12 @@ rosetta-clone/
 │   ├── js/vad.js           # 端侧人声检测（Web Audio 能量 VAD，自动判停）
 │   ├── js/views/vocab.js   # 词汇库：领域筛选 + 闪卡 + 一键入复习
 │   └── css/style.css       # 深夜沉浸书房设计系统
+└── ../var/course/          # 运行期状态在仓库根 var/course/（.gitignore 忽略，不随版本发布）
+    ├── progress.json       # 学习进度（含 .bak / .tmp 中间态）
+    ├── stepfun.json        # StepFun / TranscriptAPI Key（权限 600）
+    ├── tts-cache/          # TTS 音频磁盘缓存
+    └── library-cache/      # 字幕搜索结果缓存
+```
 ├── scripts/
 │   ├── augment-courses.py  # 课程数据扩充脚本（振假名/性别/听写/完形填空，幂等）
 │   ├── add-unit2.py        # 第二单元课程内容脚本（动作/食物/饮品/地点，幂等）
@@ -171,7 +170,7 @@ rosetta-clone/
   - **合并导入**：课程取更高分、复习取更先进盒位、生词簿取并集、视频会话按 (videoId, courseId) 合并完成状态、XP/连续天数取最大值（不叠加造虚数）；
   - **整体替换**：以文件为准（文件未包含的字段保留本机值，避免手工裁剪的文件把进度清空）。
 - 学习偏好（难度/辅助标识/语速）随文件同步；仅「本机发音音色」保留本地（换设备后音色 ID 可能不存在）。
-- 合并逻辑是 `server/data/merge.js` 里的纯函数，规则全部有测试覆盖。
+- 合并逻辑是 `apps/lingq/backend/src/course/lib/merge.ts` 里的纯函数，规则全部有测试覆盖。
 
 ---
 
@@ -235,7 +234,7 @@ rosetta-clone/
 | 六种练习形式（2.1） | flashcards(SRS) / image_match(choice) / writing(dictation+cloze) / speaking(speak+shadowing) / roleplay(情景对话) / video context player |
 | 客户端语音采集（3.1 SpeechCapturePanel） | Web Audio API 能量 VAD：说话开始/停顿自动判停 + 实时音量条；不可用时如实保留手动停止 |
 | 实时发音评估（TruAccent） | 跟读评分 + 字符级纠音（漏读/错读/多读高亮 + 摘要）；ASR 只回文本，故对齐到「音」而非完整音素（如实说明的轻量版） |
-| YouTube 预习→回看闭环（2.4） | `server/library/analyze.js` + `public/js/views/video.js` + `/api/library/plan` |
+| YouTube 预习→回看闭环（2.4） | `apps/lingq/backend/src/course/library/analyze.ts` + `public/js/views/video.js` + `/api/library/plan` |
 | TranscriptAPI 四步采集（2.4） | 发现（search）→ 免费预检（info）→ 时间戳字幕（transcript）→ 断句清洗与词库反哺（cleanSentences/tokenize） |
 | 语种特有适配（1.3） | 日语振假名开关 + 读音等价判分；德语名词性别色标 |
 | 三层存储 + JSONL 交换层（4.2） | JSON 文件存储（当前规模） + `GET /api/export.jsonl` |
@@ -243,10 +242,10 @@ rosetta-clone/
 
 **与设计文档的如实偏差**（当前实现刻意选择的更轻方案）：
 
-- **存储**：用 JSON 文件（`server/data/`）替代 PostgreSQL + Prisma + Cloudflare R2；课程语料以 `shared/courses.json` 为唯一数据源，媒体全部使用 emoji 场景图与 YouTube 官方 IFrame，零存储/带宽成本。数据量增长后可平滑迁移（JSONL 即交换层）。
+- **存储**：用 JSON 文件（`var/course/`）替代 PostgreSQL + Prisma + Cloudflare R2；课程语料以 `content/courses.json` 为唯一数据源，媒体全部使用 emoji 场景图与 YouTube 官方 IFrame，零存储/带宽成本。数据量增长后可平滑迁移（JSONL 即交换层）。
 - **前端**：零构建 vanilla JS SPA 替代 Next.js + React + Tailwind（同样支持响应式与 PWA 化，无构建步骤）。
 - **SRS**：Leitner 五盒替代 `ts-fsrs`（FSRS v6 需 Node ≥ 24；当前运行时 Node 22）。调度数据结构已按「盒位 + 到期时间」建模，可平滑替换为 FSRS。
-- **分词**：SudachiPy / spaCy 用同口径的确定性轻量规则替代（`server/library/analyze.js`），保证已掌握词与视频字幕匹配一致。
+- **分词**：SudachiPy / spaCy 用同口径的确定性轻量规则替代（`apps/lingq/backend/src/course/library/analyze.ts`），保证已掌握词与视频字幕匹配一致。
 - **德语 TTS**：MVP 阶段按 ADR-7 使用浏览器 Web Speech（`lang=de-DE`）零成本占位，StepFun 德语不支持时接口如实返回 501。
 
 ---

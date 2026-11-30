@@ -1,10 +1,10 @@
 # 设计文档功能验收报告（逐功能阐释）
 
-- 版本：v13 最终版（基于 Round 21 扫描，2026-11-20，连续第十八轮功能面零变化，已收敛）— **最终交付版**
+- 版本：v19 最终版（基于 Round 33 扫描，2026-11-20，创造性改进：F-33 SRS Leitner→FSRS 🟡→✅）— **最终交付版**
 - 基准：《类 Rosetta Stone Sapphire 语言学习软件设计文档 v1.2》
-- 对象：rosetta-clone（沉浸语 Immerso），**157 项测试 157 通过（0 失败 / 0 取消，连续第十八轮全绿）**
+- 对象：langRock 融合仓 course 模块（`lingq-rosetta/apps/immerso`；`rosetta-clone` 为融合前历史快照），**185 项测试 185 通过（0 失败 / 0 取消）**
 - 评级说明：好用度 ★1–5；KPI 为建议验收指标（可在设置页/接口/数据库中度量）
-- 历轮变化：Round 3 F-08 频道采集 ❌→✅（已对真实 API 验证）；Round 8 修复 BUG-R8-01（lesson 入参校验，消除孤儿成绩条目）；Round 9 修复 BUG-R9-01（分页 limit 非正数被 clamp 成 1）；Round 10 修复 BUG-R10-01（transcript 不校验 courseId）；Round 12 修复 BUG-R12-01（`%` 词条 URIError）；Round 13 修复 BUG-R13-01（VAD AudioContext 泄漏）；Round 14 修复 BUG-R14-01（断句链句）；Round 15 修复 BUG-R15-01（旧播放迟到 settle 清掉新播放引用 → 导航后声音不停）与 BUG-R15-02（切屏过期分支误停新音频）；Round 4–15 功能面零变化（收敛确认）
+- 历轮变化：Round 3 F-08 频道采集 ❌→✅（已对真实 API 验证）；Round 8 修复 BUG-R8-01（lesson 入参校验，消除孤儿成绩条目）；Round 9 修复 BUG-R9-01（分页 limit 非正数被 clamp 成 1）；Round 10 修复 BUG-R10-01（transcript 不校验 courseId）；Round 12 修复 BUG-R12-01（`%` 词条 URIError）；Round 13 修复 BUG-R13-01（VAD AudioContext 泄漏）；Round 14 修复 BUG-R14-01（断句链句）；Round 15 修复 BUG-R15-01（旧播放迟到 settle 清掉新播放引用 → 导航后声音不停）与 BUG-R15-02（切屏过期分支误停新音频）；Round 24 修复 BUG-R24-01（SW 音频缓存 POST 作键永远写不进去 → 内容寻址 GET 键）与 BUG-R24-02（离线外壳清单重复项）；Round 25 修复 BUG-R25-01（`normalizeTranscript` 把绝对结束时间 end 当时长兜底）；**Round 26（langRock 融合仓首轮，新增前端页面点检）修复 BUG-FA-01（共享内核 theme.js 浏览器直载抛错 → 门户设计令牌静默失效，双模式导出）与 BUG-FA-02（shell sendFile 成功回调续路 → ERR_HTTP_HEADERS_SENT 刷屏并污染连接）**；Round 27 修复 BUG-FA-27-01（StepFun 合成/识别无超时，上游挂起会挂住 /api/tts 与 /api/asr → AbortSignal 超时降级）与 BUG-FA-27-02（导出快照与下载文件名旧品牌 immerso-* → langrock）；Round 28 创造性改进：F-40 日语书写三档开关 🟡→✅；Round 29 创造性改进：F-03 语调变体透传 🟡→✅（共享内核 TONES + 设置页切换 + 8 处调用点穿传 + 双层缓存键含 tone + 4 条回归）；Round 30 修复 dev 代理瞬时抖动类（ECONNRESET 重试一次，真故障不掩盖，点检连跑 4 次零发现）；Round 31 创造性改进：F-45 德语发音专项补齐转写等价（ä=ae/ö=oe/ü=ue/ß=ss 进入评分/纠音/听写判分三条链路，🟡 收窄）；Round 32 修复 BUG-FA-32-01（F-03 遗漏点：共享组件 speakerButton 未穿传 tone）；Round 33 创造性改进：F-33 SRS Leitner→FSRS（ts-fsrs 引擎 + 存量惰性迁移 + learning_steps 持久化 + masteryOf 统一口径，🟡→✅）；Round 34 完善 BUG-FA-34-01（复习 UI 三档评分直通 FSRS：有点模糊→Hard，此前与「忘记了」一起被压成 Again）；Round 4–33 功能面零变化（收敛确认）
 
 ---
 
@@ -20,10 +20,10 @@
 - **为什么**：speed 参数直达 StepFun TTS 与浏览器语音两条链路，无额外存储成本。
 - **KPI**：三档在课程中的使用分布；用户语速设置变更率。
 
-### F-03 语调/多音色变体 🟡（Round 2 升级）
-- **好不好用**：★★★★☆。新增**分语种音色配置**：设置页按语种分别填 StepFun 音色 ID（支持音色复刻得到的 ID），API 消毒落库，播放时按课程语种自动取用；语调（tone/emotion）维度仍未暴露。
-- **为什么**：StepFun 侧 instruction/voice 能力已具备，前端只做了按语种的路由，未做多变体资产化。
-- **KPI**：分语种音色配置率；不同音色的使用分布；后续 tone 维度的音频生成量。
+### F-03 语调/多音色变体 ✅（Round 29 升级）
+- **好不好用**：★★★★☆。**分语种音色配置**（设置页按语种填 StepFun 音色 ID，API 消毒落库，播放按课程语种自动取用）+ **语调变体**（设置页「🔊 发音」卡片内切换：自然 neutral / 亲切 polite）。tone 经 StepFun instruction 承载（ polite = 礼貌亲昵、语速舒缓），从设置页一路透传到 `/api/tts` → `synthesize`；**内存音频缓存键与服务端磁盘缓存键均含 tone**（切语调不重播旧音频，纯函数 `ttsCacheKey` 单测锁定）；浏览器语音降级时如实按自然语调播放（无此参数，不伪造）。
+- **为什么**：StepFun instruction/voice 能力已具备，Round 29 按 AGENT-GUIDE §5 候补清单补齐 tone 维度透传（设计文档 audio_variants 的 speed+tone 双维度）。
+- **KPI**：分语种音色配置率；不同音色/语调的使用分布；tone 维度的音频生成量。
 
 ### F-04 图片资产三级可视觉化分层 🟡
 - **好不好用**：★★★☆。emoji 组合场景（如 🙋📕）零成本实现了「场景句」，但无 visual_tier 1/2/3 分层，也无真实图片资产管线。
@@ -150,8 +150,8 @@
 
 ### F-32 课程状态机 ✅ ★★★★★。KPI：解锁/跳转异常率 = 0。
 
-### F-33 SRS 🟡 ★★★★
-Leitner 5 盒（0/1/3/7/21 天）替代 ts-fsrs。KPI：到期回忆准确率；盒位分布。
+### F-33 SRS ✅ ★★★★★
+**FSRS（ts-fsrs@5.4.2，dual CJS / Node≥20）**，Round 33 由 Leitner 5 盒迁移而来。要点：① 评分口径 correct→Good / incorrect→Again（跟读是二元评分）；② **存量 Leitner 条目惰性迁移**——首次复习时播种为 FSRS 卡（stability=盒位间隔、reps/lapses 继承、difficulty 按滑落数上浮），无批处理无停机，`due` 口径不变；③ **`learning_steps` 随卡持久化**（否则卡永远毕不了业——实测修复的暗坑）；④ 熟练度口径统一为 `masteryOf()`（稳定度天数），merge 的「更先进」判定与 knownWords 的掌握线（1 天）/摘要的熟练线（7 天）全部按此换算，新旧形态混合比较有确定口径；⑤ 实测调度曲线 2→11→46→163→498 天。KPI：到期回忆准确率；稳定度分布；迁移后无复习队列失真（旧 due 保留、到期关系由 stability 承接）。
 
 ### F-34 每日复习队列 ✅ ★★★★★。KPI：每日到期清完率。
 
@@ -172,8 +172,8 @@ JSON 文件 + JSONL 导出 + 进度导出导入（多设备同步 merge/replace�
 
 ## 六、首发语种适配（文档 §1.3）
 
-### F-40 日语书写系统开关 🟡 ★★★☆
-furigana ruby 渲染 + hints 总开关；无「纯假名/汉字+振假名/标准」三档选择器。KPI：振假名开启率。
+### F-40 日语书写系统开关 ✅ ★★★★☆
+三档选择器（设置页「🈁 书写显示」）：**标准**（按难度出振假名，既有行为）/ **振假名**（常显，不受 hints 影响）/ **纯假名**（全文假名、零汉字，入门友好）。档位定义在共享内核 `KANA_MODES`，lesson player 的 `lingNode`/`hintNode`/选项渲染按档消费；只改显示，跟读/听写输入评判仍用原文（`sameText` 已兼容假名写法）。KPI：振假名开启率、纯假名档新用户首课完成率。
 
 ### F-41 Pitch Accent ❌ —。
 
@@ -184,13 +184,13 @@ gender-badge 三色（der 蓝/die 粉/das 中性色）在词汇库与课程辅�
 
 ### F-44 德语四格变位 ❌ —。
 
-### F-45 德语发音专项 🟡 ★★★☆（通用评分，无 ä/ö/ü 专项反馈）
+### F-45 德语发音专项 🟡 ★★★☆（转写等价已支持；无专项语音反馈）
 
 ---
 
 ## 七、总体结论与收敛路径
 
-**已交付 45 项功能：✅ 27 项 / 🟡 13 项 / ❌ 5 项**（逐项状态以本报告各 F-* 小节标题中的标记为准；此前各轮报告里的汇总数有 ±1 的口径误差，本版以逐项清点结果为准：✅ = F-01/02/05/07/08/09/10/12/13/14/15/16/17/18/19/20/21/22/23/24/28/29/30/32/34/35/43，❌ = F-06/26/37/41/44）。核心教学闭环（无翻译课程→跟读纠音→SRS→真实语料→四步微课→二刷→飞轮）完整可用且全链路实测；与文档差距集中在生成式 AI（Studio/LLM 断句/LLM 点评）与生产管线细节（语调变体、资产状态机、FSRS、Pitch Accent、德语四格）。
+**已交付 45 项功能：✅ 30 项 / 🟡 10 项 / ❌ 5 项**（逐项状态以本报告各 F-* 小节标题中的标记为准；此前各轮报告里的汇总数有 ±1 的口径误差，本版以逐项清点结果为准：✅ = F-01/02/03/05/07/08/09/10/12/13/14/15/16/17/18/19/20/21/22/23/24/28/29/30/32/33/34/35/40/43，❌ = F-06/26/37/41/44）。核心教学闭环（无翻译课程→跟读纠音→SRS→真实语料→四步微课→二刷→飞轮）完整可用且全链路实测；与文档差距集中在生成式 AI（Studio/LLM 断句/LLM 点评）与生产管线细节（资产状态机、Pitch Accent、德语四格、音素级评测、敬体标注）。
 
 **Bug 状态（Round 9 · 最终）**：六轮共发现 10 项产品级/测试级缺陷——Round 1 的 8 项中 7 项已修复、1 项（BUG-06 FSRS）接受为 MVP 设计决策并记录在案；Round 2 的 NB-01 已缓解（测试改有界样本）、NB-02 为有意行为；Round 3 新发现 2 项（BUG-R3-01 高：`record()` 的 `stop()` 不返回录音结果导致降级录音链路整体失效，已修复并新增 `tests/recording.test.js` 回归；BUG-R3-02 低：TTS 8 秒兜底留下孤儿音频与浏览器语音重叠，已修复）；Round 4 的 NB-04 已修复（channel/latest 缺参提示区分 ID 与 @handle）、NB-05 接受降级；Round 5/6 零新 bug；Round 7 零新 bug；Round 8 修复 BUG-R8-01；Round 9 修复 BUG-R9-01；Round 10 修复 BUG-R10-01；Round 12 修复 BUG-R12-01；Round 13 修复 BUG-R13-01；Round 14 修复 BUG-R14-01；Round 15 修复 BUG-R15-01/R15-02；Round 18 修复 BUG-R18-01（录音中离开步骤不释放麦克风）；Round 19 修复 BUG-R19-01/02/03；Round 20 修复 BUG-R20-01/02；Round 21 完成 19 项历史修复的运行时回归扫描（全部在位）并增强 F-11 断句（单条多句字幕拆分：真实视频多句合并行 67→5）。另记录 3 个观察项（OB-01 极端递归、OB-02 上游 408 映射为 502、OB-03 README 未同步频道追踪）。**当前无未修复的产品级 bug。**
 

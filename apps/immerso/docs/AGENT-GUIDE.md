@@ -34,8 +34,8 @@
 | 修复写了但线上仍是旧行为（Round 8 记录了"3210 旧进程仍返回 200"） | 报告里明确写"需重启生效"；下次轮次复核时确认进程启动时间晚于代码 mtime |
 
 **建议认领**（减少踩踏）：
-- Agent A：功能/生产管线（`shared/` 课程数据、`scripts/` Python 生成器、`server/library/` 分析引擎）
-- Agent B：健壮性/体验/测试（`public/js/`、`server/routes/api.js` 入口校验、`tests/`）
+- Agent A：功能/生产管线（`content/` 课程数据、`scripts/` Python 生成器、`apps/lingq/backend/src/course/library/` 分析引擎）
+- Agent B：健壮性/体验/测试（`public/js/`、`apps/lingq/backend/src/course/routes/api.ts` 入口校验、`tests/`）
 - 审计轮次与 ZIP 打包：由当轮执行者负责，交付物统一放 `docs/audit/`
 
 ---
@@ -43,18 +43,18 @@
 ## 2. 架构地图与高危模块
 
 ```
-rosetta-clone/
-├── server/
-│   ├── index.js            # Express 入口（createApp 可被测试复用，直接运行才监听 3210）
-│   ├── routes/api.js       # 26 个 REST 端点 + TTS/ASR/语音配置 + 语料库 + 进度导入导出
-│   ├── stepfun.js          # StepFun TTS/ASR 接入（speed 在此 clamp 0.5–2）
-│   ├── transcriptapi.js    # TranscriptAPI 接入（10s 超时 + info 富化并发上限 6 + 磁盘缓存）
-│   ├── library/analyze.js  # 分词 / 断句清洗 / 理解度缺口 / 已掌握词汇总
-│   ├── library/export.js   # JSONL 交换层
-│   └── data/{store,merge,srs}.js   # 进度存储（mtime+.bak）/ 多设备合并（纯函数）/ Leitner SRS
-├── public/js/              # 零构建 ES Modules SPA（11 个视图 + speech/vad/audio-pack/components）
-├── shared/                 # courses.json / dialogues.json / vocab-bank.json / difficulty.js（唯一数据源）
-└── tests/                  # node --test，19 个文件 157 项
+rosetta-clone/               # 纯前端模块：服务端已并入 apps/lingq/backend/src/course/
+├── content/                # 只读内容资源（与代码分离，随版本发布）
+├── shared/                 # 前后端共用的代码模块（difficulty.js）
+├── public/                 # 零构建 ES Modules SPA
+│   ├── js/app.js           # 哈希路由 + 离线提示
+│   ├── js/api.js           # fetch 封装 + BASE 前缀适配（/course）
+│   ├── js/store.js         # 端侧状态
+│   ├── js/speech.js        # TTS/ASR/评分
+│   ├── js/vad.js           # 端侧人声检测
+│   ├── js/components.js    # DOM 帮助函数
+│   └── js/views/           # 11 个视图
+└── tests/                  # node --test，纯前端（服务端测试已并入 backend）
 ```
 
 **高危模块与改动守则**：
@@ -62,9 +62,9 @@ rosetta-clone/
 | 模块 | 为什么危险 | 守则 |
 |---|---|---|
 | `public/js/speech.js` | 播放引用竞态高发区：`currentAudio` / `speakToken` / `audioCache` 三者生命周期交错；blob URL 60s 回收必须与 Map 删除同步；8 秒兜底定时器 | 任何"停止/清理"逻辑遵循两条范式：**只清理自己的引用**（`if (currentAudio === audio)`）、**令牌过期只早退不停止**（停播时机只在 `renderScreen()` 开头与 `playBlobUrl()` 开头） |
-| `server/data/store.js` | 唯一状态文件 `progress.json`；`cache` + `cacheMtimeMs` + `.bak` + 3 次重试四套机制互相牵制；`persist()` 的顺序（tmp → 备份 → rename → 记录 mtime）不能调换 | 改读取/写入逻辑前先读 `tests/sync.test.js` 与 `tests/config-path.test.js`；外部修改自动重载、删文件不清内存都是**有意行为**，不要"顺手修掉" |
-| `server/library/analyze.js` | `tokenize()`/`keysOf()` 的口径**必须同时**用于"已掌握词"和"视频字幕"，否则理解度计算失真；review 条目 id 是 `${lang}:${词}` 且**不做编码** | 不要单独改一侧的分词规则；任何对 id 后缀的解码都要 try/catch（`%` 会抛 URIError，见 BUG-R12-01） |
-| `server/routes/api.js` | 入口校验分散在多处；`import` 入口必须保持宽松（数据恢复通道），`lesson`/`transcript`/`plan` 必须严格 | 新增加分页/数值参数统一走 `clampLimit()`；课程存在性校验统一 `findCourse()` + 404 + `code` |
+| `apps/lingq/backend/src/course/lib/store.ts` | 唯一状态文件 `progress.json`；`cache` + `cacheMtimeMs` + `.bak` + 3 次重试四套机制互相牵制；`persist()` 的顺序（tmp → 备份 → rename → 记录 mtime）不能调换 | 改读取/写入逻辑前先读 `tests/sync.test.js` 与 `tests/config-path.test.js`；外部修改自动重载、删文件不清内存都是**有意行为**，不要"顺手修掉" |
+| `apps/lingq/backend/src/course/library/analyze.ts` | `tokenize()`/`keysOf()` 的口径**必须同时**用于"已掌握词"和"视频字幕"，否则理解度计算失真；review 条目 id 是 `${lang}:${词}` 且**不做编码** | 不要单独改一侧的分词规则；任何对 id 后缀的解码都要 try/catch（`%` 会抛 URIError，见 BUG-R12-01） |
+| `apps/lingq/backend/src/course/routes/api.ts` | 入口校验分散在多处；`import` 入口必须保持宽松（数据恢复通道），`lesson`/`transcript`/`plan` 必须严格 | 新增加分页/数值参数统一走 `clampLimit()`；课程存在性校验统一 `findCourse()` + 404 + `code` |
 | `public/js/views/lesson.js` | ~800 行播放器，七题型分发 + 自动发音 + VAD + 引擎 Chip | 切屏停播只在 `renderScreen()` 开头做一次；`autoSpeak` 回调里只做令牌校验 |
 | `public/js/vad.js` | `AudioContext` 与麦克风轨道都要显式释放 | 任何 `await` 失败路径都要 `ctx.close()` |
 
@@ -117,31 +117,36 @@ rosetta-clone/
 
 **部分实现 13 项中，性价比最高的三项**（按投入产出排序）：
 
-1. **F-33 SRS → FSRS**：调度数据结构已是"盒位 + 到期时间"，替换 `server/data/srs.js` 的算法层即可；注意 `ts-fsrs` v6 需 Node ≥24（当前 22），可选旧版或等运行时升级。
+1. **F-33 SRS → FSRS**：调度数据结构已是"盒位 + 到期时间"，替换 `apps/lingq/backend/src/course/lib/srs.ts` 的算法层即可；注意 `ts-fsrs` v6 需 Node ≥24（当前 22），可选旧版或等运行时升级。
 2. **F-40 日语书写三档开关**：furigana 渲染已具备，只缺设置页的三档选择器（纯假名 / 汉字+振假名 / 标准），改动局限在 `views/settings.js` + `lesson.js` 的 hints 判定。
 3. **F-03 语调（tone）维度透传**：StepFun 侧能力已具备，把 `speed` 之外的 `tone` 参数从设置页一路带到 `/api/tts`（参照分语种音色 `ttsVoices` 的现成链路，那是 Round 2 做的样板）。
 
 **明确不建议**：
 - 把 🟡 改 ✅ 而行为不变（审计失真）；
 - 为了"统一架构"把 immerso 的零构建 SPA 重写成 React（会破坏 PWA/离线/测试基线，且与 LingQ 前端重复）；
-- 动 `shared/courses.json` 的递进结构（`tests/curriculum.test.js` 是硬门禁：新词必须先 intro 再被使用）；
+- 动 `content/courses.json` 的递进结构（`tests/curriculum.test.js` 是硬门禁：新词必须先 intro 再被使用）；
 - 在没有回归测试的情况下重构 `analyze.js` 的分词口径（理解度计算的正确性全靠两侧一致）。
 
 ---
 
-## 6. 合并仓库（`lingq-rosetta`）的同步规则
+## 6. langRock 融合仓（`lingq-rosetta`）的同步规则
 
-`lingq-rosetta/apps/immerso` 是 `rosetta-clone` 的**字节级快照**，判据是 `npm run verify:merge`。
+> Round 26 起改写：两个项目已融合为 **langRock**（reader × course 单进程单入口，`:4310`）。
+> 旧的「字节级快照 + `npm run verify:merge`」模式已随融合作废（校验脚本已删除）。
+> **当前事实：course 模块的权威副本就是 `lingq-rosetta/apps/immerso` 本身**，
+> `rosetta-clone` 是融合前的历史快照（只读参考，不要再往里同步）。
 
-- **同步时机**：rosetta-clone 的任何源码/文档改动定稿后，同步进 `apps/immerso`（`cp -p` 保留 mtime）。
-- **15 个已知例外**（不要覆盖，校验脚本内置白名单与理由）：
-  - 6 个 `scripts/*.py`：硬编码原项目绝对路径 → 脚本相对路径；
-  - `backend/package.json`：`@types/kuromoji ^0.1.4→^0.1.3`（registry 无 0.1.4）+ 补声明 `supertest`/`@types/supertest`/`@types/jsdom`（原 node_modules 有、package.json 漏声明）；
-  - `package-lock.json`：按上述改动重新生成；
-  - 13 个 Python/发布脚本的路径重定位（同第一类）。
-- **运行时数据与密钥绝不带入**：`server/data/*.json`、`*.bak`、`tts-cache/`、`library-cache/`、`stepfun.json`（含 Key）。
-- `tests/zz-*.test.js` 是并行会话的临时脚本，校验中显式排除。
-- 旧 ZIP 被并行会话清理时，合并仓库要同步删除，否则校验报"多出文件"。
+- **修复同步方向**：在 `rosetta-clone` 发现的修复，定稿后同步进 `lingq-rosetta/apps/immerso`
+  （Round 25 的 BUG-R25-01 即按此执行：`apps/lingq/backend/src/course/transcriptapi.ts` + 回归测试两处同步）。
+- **融合态特有检查**（改 course 前端/网关后必跑）：
+  1. `node apps/immerso/scripts/frontend-audit.mjs`——前端页面点检（HTTP 全扫 / 门户 jsdom 实跑 /
+     course 12 视图渲染 / 挂载适配器单测 / 用户流），要求 0 项 finding；
+  2. `npm run dev` 起栈后冒烟 `/`、`/reader/`、`/course/`、`/api/v1/status`；
+  3. 挂载适配器（`public/index.html` 内联垫片）任何改动都要过 B3 单测（前缀改写/锚点/SW 作用域/根路径兼容）。
+- **共享内核**：`packages/shared`（语种/难度/SRS/契约/主题）被三侧消费；纯 JS 侧用相对导入，
+  reader 的 TS 侧按包名 `@langrock/shared` 解析（`npm run setup` 会跑 `scripts/link-shared.mjs` 自愈建链）。
+- **运行时数据与密钥绝不带入**：`var/course/*.json`、`*.bak`、`tts-cache/`、`library-cache/`、`stepfun.json`（含 Key）。
+- `tests/zz-*.test.js` 是并行会话的临时脚本，正式提交前清理。
 
 ---
 
