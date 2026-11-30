@@ -7,6 +7,12 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import express from 'express';
+import request from 'supertest';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { log, requestLogging } from '../logging';
 import { chat, describeProviders } from './llm-client';
 
 const ORIGINAL_ENV = { ...process.env };
@@ -76,6 +82,27 @@ describe('llm-client failover', () => {
     expect(r.provider).toBe('火山方舟');
   });
 
+  it('records the failed provider and status without exposing upstream or learner text', async () => {
+    process.env.LOG_LEVEL = 'debug';
+    vi.stubGlobal('fetch', vi.fn()
+      .mockResolvedValueOnce({ ok: false, status: 429, text: async () => 'private-marker upstream' })
+      .mockResolvedValueOnce(ok('private-marker model-output')));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    try {
+      await chat({ system: 'private-marker prompt', user: 'private-marker draft', label: 'private-marker' });
+      const failure = JSON.parse(warn.mock.calls[0][0]);
+      expect(failure).toMatchObject({
+        code: 'OPERATION_DEGRADED', component: 'deepseek', operation: 'llm-chat', statusCode: 429, attempt: 1,
+      });
+      expect(JSON.parse(info.mock.calls[0][0])).toMatchObject({ component: 'ark', attempt: 2 });
+      expect(JSON.stringify([warn.mock.calls, info.mock.calls])).not.toContain('private-marker');
+    } finally {
+      warn.mockRestore();
+      info.mockRestore();
+    }
+  });
+
   it('falls over when DeepSeek returns empty content', async () => {
     // An empty body is a failure as far as callers are concerned.
     const f = vi.fn()
@@ -85,6 +112,40 @@ describe('llm-client failover', () => {
 
     const r = await chat({ system: 's', user: 'u' });
     expect(r.content).toBe('recovered');
+  });
+
+  it('counts both provider attempts under one HTTP request and keeps the request ID local', async () => {
+    process.env.LOG_LEVEL = 'debug';
+    process.env.LOG_SLOW_EXTERNAL_MS = '60000';
+    const f = vi.fn().mockResolvedValueOnce(fail(503)).mockResolvedValueOnce(ok('private-marker'));
+    vi.stubGlobal('fetch', f);
+    const rows: Record<string, any>[] = [];
+    const spies = (['error', 'debug', 'info', 'warn'] as const).map(method =>
+      vi.spyOn(console, method).mockImplementation(line => rows.push(JSON.parse(line)))
+    );
+    try {
+      const app = express();
+      app.use(requestLogging(log, { mounts: [], quietRoutes: [] }));
+      app.get('/chat', async (_req, res) => {
+        const result = await chat({ system: 'private-marker', user: 'private-marker' });
+        res.json(result.content);
+      });
+      const res = await request(app).get('/chat').expect(200);
+      const dependencies = rows.filter(row => row.code.startsWith('EXTERNAL_'));
+      expect(dependencies).toMatchObject([
+        { code: 'EXTERNAL_FAILED', component: 'deepseek', operation: 'llm-chat', statusCode: 503 },
+        { code: 'EXTERNAL_COMPLETED', component: 'ark', operation: 'llm-chat', statusCode: 200 },
+      ]);
+      expect(rows.find(row => row.code === 'HTTP_COMPLETED')).toMatchObject({ externalCount: 2 });
+      expect(rows.find(row => row.code === 'OPERATION_COMPLETED')).not.toHaveProperty('durationMs');
+      expect(rows.every(row => row.requestId === res.headers['x-request-id'])).toBe(true);
+      for (const [, options] of f.mock.calls) {
+        expect(new Headers(options.headers).has('x-request-id')).toBe(false);
+      }
+      expect(JSON.stringify(rows)).not.toContain('private-marker');
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+    }
   });
 
   it('throws only after every provider fails', async () => {
@@ -103,6 +164,29 @@ describe('llm-client failover', () => {
     const r = await chat({ system: 's', user: 'u' });
     expect(r.provider).toBe('火山方舟');
     expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses the configured StepFun key and preferred model for a new Reader material', async () => {
+    delete process.env.DEEPSEEK_API_KEY;
+    delete process.env.ARK_API_KEY;
+    delete process.env.STEPFUN_API_KEY;
+    delete process.env.STEPFUN_CHAT_MODEL;
+    delete process.env.STEPFUN_BASE_URL;
+    const directory = mkdtempSync(path.join(os.tmpdir(), 'langrock-provider-'));
+    process.env.STEPFUN_CONFIG_PATH = path.join(directory, 'stepfun.json');
+    writeFileSync(process.env.STEPFUN_CONFIG_PATH, JSON.stringify({ apiKey: 'fixture-local-provider-key' }));
+    const f = vi.fn().mockResolvedValue(ok('Ein kurzer Text.'));
+    vi.stubGlobal('fetch', f);
+    try {
+      const r = await chat({ system: 's', user: 'u', stepfunModel: 'step-1o-turbo-vision' });
+      expect(r).toMatchObject({ provider: 'StepFun', model: 'step-1o-turbo-vision' });
+      expect(f).toHaveBeenCalledTimes(1);
+      expect(f.mock.calls[0][0]).toBe('https://api.stepfun.com/v1/chat/completions');
+      expect(JSON.parse(f.mock.calls[0][1].body)).toMatchObject({ stream: false });
+      expect(new Headers(f.mock.calls[0][1].headers).get('authorization')).toBe('Bearer fixture-local-provider-key');
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
   });
 
   it('maps model tiers to each provider naming scheme', async () => {

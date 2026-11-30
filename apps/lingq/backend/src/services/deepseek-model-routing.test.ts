@@ -14,6 +14,7 @@ let dbPath: string;
 let authCookie: string;
 
 beforeEach(() => {
+  vi.stubEnv('LINGQ_DATA_DIR', '');
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lingq-model-routing-'));
   dbPath = path.join(tempDir, 'test.db');
   getDatabase(dbPath);
@@ -40,6 +41,7 @@ function getRequestBody(fetchMock: ReturnType<typeof vi.fn>) {
 }
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.unstubAllGlobals();
   closeDatabase();
   if (dbPath && fs.existsSync(dbPath)) {
@@ -79,7 +81,22 @@ describe('DeepSeek model routing and prompts', () => {
     expect(body.messages[1].content).toContain(
       '<sentence>Ich lerne heute Deutsch.</sentence>'
     );
-    expect(response.body).toEqual({ translation: '我今天学习德语。' });
+    expect(response.body).toEqual({ translation: '我今天学习德语。', cached: false });
+  });
+
+  it('returns a retryable public error after malformed provider JSON and network failures', async () => {
+    vi.stubEnv('DEEPSEEK_API_KEY', 'fixture-a');
+    vi.stubEnv('ARK_API_KEY', 'fixture-b');
+    vi.stubEnv('STEPFUN_API_KEY', 'fixture-c');
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(new Response('fixture-private-invalid-json', { status: 200 }))
+      .mockRejectedValue(new Error('fixture-private-network-error'));
+    vi.stubGlobal('fetch', fetchMock);
+    const response = await request(app).get('/api/translate/german').set('Cookie', authCookie)
+      .query({ text: 'fixture-private-sentence' }).expect(500);
+    expect(response.body).toEqual({ error: '翻译暂时不可用，请重试' });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(response.text).not.toContain('fixture-private');
   });
 
   it('uses Pro for phrase scanning and maps multi-token results', async () => {

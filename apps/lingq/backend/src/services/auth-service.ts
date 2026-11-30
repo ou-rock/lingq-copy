@@ -18,7 +18,7 @@ export interface User {
   status: 'active' | 'disabled';
   createdAt: string;
   updatedAt: string;
-  authProviders?: Array<'password' | 'google' | 'wechat'>;
+  authProviders?: Array<'password' | 'google' | 'wechat' | 'local-scan'>;
 }
 
 export interface Session {
@@ -78,7 +78,64 @@ export function countUsers(): number {
 
 /** Check if initial setup (first admin creation) is needed */
 export function isSetupRequired(): boolean {
-  return countUsers() === 0;
+  // Existing installations keep their original setup state. A newly created
+  // scan-only member must leave legacy data and first-admin registration available.
+  return !getDatabase().prepare(
+    `SELECT 1 FROM users u
+     WHERE NOT EXISTS (SELECT 1 FROM local_scan_devices d WHERE d.user_id = u.id)
+     LIMIT 1`
+  ).get();
+}
+
+/** Issue a session only for the scan-only member created by this device. */
+export function createLocalScanSession(deviceHash: string): string | null {
+  const db = getDatabase();
+  return db.transaction(() => {
+    const existing = db.prepare(
+      `SELECT u.id, u.role, u.status, u.password_enabled FROM local_scan_devices d
+       JOIN users u ON u.id = d.user_id WHERE d.device_hash = ?`
+    ).get(deviceHash) as { id: string; role: string; status: string; password_enabled: number } | undefined;
+    if (existing) {
+      if (existing.role !== 'member' || existing.status !== 'active' || existing.password_enabled !== 0) {
+        return null;
+      }
+      return createSession(existing.id);
+    }
+
+    const userId = uuidv4();
+    let username: string;
+    do {
+      username = `本地体验_${crypto.randomBytes(5).toString('hex')}`;
+    } while (db.prepare('SELECT 1 FROM users WHERE username = ?').get(username));
+    const passwordHash = hashPassword(crypto.randomBytes(32).toString('hex'));
+    const now = new Date().toISOString();
+    db.prepare(
+      `INSERT INTO users (id, username, password_hash, password_enabled, role, status, created_at, updated_at)
+       VALUES (?, ?, ?, 0, 'member', 'active', ?, ?)`
+    ).run(userId, username, passwordHash, now, now);
+    db.prepare('INSERT INTO local_scan_devices (device_hash, user_id) VALUES (?, ?)').run(deviceHash, userId);
+    return createSession(userId);
+  }).immediate();
+}
+
+export class CredentialError extends Error {
+  constructor(readonly status: number, message: string) {
+    super(message);
+  }
+}
+
+function normalizeUsername(username: unknown): string {
+  const trimmed = typeof username === 'string' ? username.trim() : '';
+  if (trimmed.length < 2) {
+    throw new CredentialError(400, '用户名至少需要 2 个字符');
+  }
+  return trimmed;
+}
+
+function validatePassword(password: unknown, label: string): asserts password is string {
+  if (typeof password !== 'string' || password.length < 6) {
+    throw new CredentialError(400, label + '至少需要 6 个字符');
+  }
 }
 
 /** Create a new user. Throws error if username exists. */
@@ -87,13 +144,8 @@ export function createUser(
   passwordRaw: string,
   role: 'admin' | 'member' = 'member'
 ): User {
-  const trimmedUser = username.trim();
-  if (!trimmedUser || trimmedUser.length < 2) {
-    throw new Error('用户名至少需要 2 个字符');
-  }
-  if (!passwordRaw || passwordRaw.length < 6) {
-    throw new Error('密码至少需要 6 个字符');
-  }
+  const trimmedUser = normalizeUsername(username);
+  validatePassword(passwordRaw, '密码');
 
   const db = getDatabase();
   const existing = db.prepare('SELECT id FROM users WHERE username = ?').get(trimmedUser);
@@ -242,12 +294,14 @@ export function revokeAllUserSessions(userId: string): void {
 export function listUsers(): User[] {
   const db = getDatabase();
   const rows = db.prepare(
-    `SELECT id, username, password_enabled, role, status, created_at, updated_at
-     FROM users ORDER BY created_at ASC`
+    `SELECT u.id, u.username, u.password_enabled, u.role, u.status, u.created_at, u.updated_at,
+            d.user_id IS NOT NULL AS local_scan
+     FROM users u LEFT JOIN local_scan_devices d ON d.user_id = u.id ORDER BY u.created_at ASC`
   ).all() as {
     id: string;
     username: string;
     password_enabled: number;
+    local_scan: number;
     role: 'admin' | 'member';
     status: 'active' | 'disabled';
     created_at: string;
@@ -273,6 +327,7 @@ export function listUsers(): User[] {
     updatedAt: r.updated_at,
     authProviders: [
       ...(r.password_enabled === 1 ? (['password'] as const) : []),
+      ...(r.local_scan && r.password_enabled === 0 && r.role === 'member' ? (['local-scan'] as const) : []),
       ...(providerMap.get(r.id) || []),
     ],
   }));
@@ -312,9 +367,7 @@ export function setUserStatus(userId: string, status: 'active' | 'disabled'): Us
 
 /** Reset user password */
 export function resetPassword(userId: string, newPasswordRaw: string): void {
-  if (!newPasswordRaw || newPasswordRaw.length < 6) {
-    throw new Error('新密码至少需要 6 个字符');
-  }
+  validatePassword(newPasswordRaw, '新密码');
   const db = getDatabase();
   const hash = hashPassword(newPasswordRaw);
   const now = new Date().toISOString();
@@ -330,12 +383,49 @@ export function resetPassword(userId: string, newPasswordRaw: string): void {
   revokeAllUserSessions(userId);
 }
 
+export function updateOwnAdminCredentials(
+  sessionToken: string,
+  username: unknown,
+  currentPassword: unknown,
+  newPassword?: unknown
+): { user: User; token: string } {
+  const trimmed = normalizeUsername(username);
+  if (typeof currentPassword !== 'string' || !currentPassword) {
+    throw new CredentialError(400, '请输入当前密码');
+  }
+  if (newPassword !== undefined) validatePassword(newPassword, '新密码');
+
+  const db = getDatabase();
+  return db.transaction(() => {
+    // Resolve the caller under the write lock: a concurrent edit may have revoked this session.
+    const session = getSession(sessionToken);
+    if (!session) throw new CredentialError(401, '请先登录');
+    if (session.user.role !== 'admin') throw new CredentialError(403, '需要管理员权限');
+    const account = db.prepare('SELECT password_enabled, password_hash FROM users WHERE id = ?')
+      .get(session.userId) as { password_enabled: number; password_hash: string };
+    if (account.password_enabled !== 1) throw new CredentialError(403, '此账号尚未启用密码登录');
+    if (!verifyPassword(currentPassword, account.password_hash)) {
+      throw new CredentialError(400, '当前密码错误');
+    }
+    if (db.prepare('SELECT 1 FROM users WHERE username = ? AND id <> ?').get(trimmed, session.userId)) {
+      throw new CredentialError(409, '用户名已存在');
+    }
+
+    const passwordHash = typeof newPassword === 'string' ? hashPassword(newPassword) : account.password_hash;
+    db.prepare('UPDATE users SET username = ?, password_hash = ?, updated_at = ? WHERE id = ?')
+      .run(trimmed, passwordHash, new Date().toISOString(), session.userId);
+    revokeAllUserSessions(session.userId);
+    return { user: getUserById(session.userId)!, token: createSession(session.userId) };
+  }).immediate();
+}
+
 /** Get User by ID */
 export function getUserById(userId: string): User | null {
   const db = getDatabase();
   const row = db.prepare(
-    `SELECT id, username, password_enabled, role, status, created_at, updated_at
-     FROM users WHERE id = ?`
+    `SELECT u.id, u.username, u.password_enabled, u.role, u.status, u.created_at, u.updated_at,
+            d.user_id IS NOT NULL AS local_scan
+     FROM users u LEFT JOIN local_scan_devices d ON d.user_id = u.id WHERE u.id = ?`
   ).get(userId) as any;
 
   if (!row) return null;
@@ -351,6 +441,7 @@ export function getUserById(userId: string): User | null {
     updatedAt: row.updated_at,
     authProviders: [
       ...(row.password_enabled === 1 ? (['password'] as const) : []),
+      ...(row.local_scan && row.password_enabled === 0 && row.role === 'member' ? (['local-scan'] as const) : []),
       ...providers.map((identity) => identity.provider),
     ],
   };

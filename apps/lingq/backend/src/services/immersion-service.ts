@@ -1,3 +1,4 @@
+import { log } from '../logging';
 import { getDatabase } from '../db/database';
 import { ImmersionSettings, TargetLanguage } from '../types';
 import { chat } from './llm-client';
@@ -243,7 +244,7 @@ export async function generateImmersionDefinition(
 
   const known = knownWordList(language, 300, userId);
   if (known.length === 0) {
-    console.warn(`[Immersion] ${language} 没有已掌握词汇，无法生成沉浸式释义`);
+    log.debug('OPERATION_TRACE', { operation: 'immersion-definition', reason: 'no-vocabulary' });
     return null;
   }
 
@@ -264,24 +265,24 @@ export async function generateImmersionDefinition(
       label: 'Immersion',
     });
     raw = r.content;
-  } catch (e: any) {
-    console.warn(`[Immersion] 生成失败「${wordText}」：${e?.message}`);
+  } catch {
+    log.warn('OPERATION_DEGRADED', { operation: 'immersion-definition', reason: 'upstream-failed' });
     return null;
   }
 
   const definition = cleanDefinition(raw);
   if (!definition || definition.toUpperCase() === 'NG') {
-    console.log(`[Immersion] 「${wordText}」无法用已知词汇解释`);
+    log.debug('OPERATION_TRACE', { operation: 'immersion-definition', reason: 'no-result' });
     return null;
   }
 
   if (definition.includes(wordText)) {
-    console.log(`[Immersion] 「${wordText}」释义包含原词，丢弃：${definition}`);
+    log.debug('OPERATION_TRACE', { operation: 'immersion-definition', reason: 'self-reference' });
     return null;
   }
 
-  console.log(`[Immersion] ✅ 「${wordText}」→「${definition}」（${prompt.label}）`);
   saveImmersionDefinition(wordText, language, definition, userId);
+  log.debug('OPERATION_TRACE', { operation: 'immersion-definition', reason: 'generated' });
   return definition;
 }
 

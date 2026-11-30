@@ -5,6 +5,7 @@ import type { ExerciseMode, GradingResult, ProgressivePrompt, PromptContext, Pro
 import { analyzeWriting } from './writing-feedback-service';
 import { getWritingLevel } from './writing-level-service';
 import { createWritingRecord } from './writing-record-service';
+import { recordWritingFeedbackSignals } from '../course/lib/learner-profile';
 
 const LANGUAGE_NAMES: Record<TargetLanguage, string> = { cantonese: '粤语', japanese: '日语', german: '德语', italian: '意大利语', korean: '韩语' };
 
@@ -44,6 +45,12 @@ export async function gradeExercise(
   const level = getWritingLevel(userId, language);
   const feedback = await analyzeWriting({ draft, language, immersionOn, level });
   const record = createWritingRecord(userId, mode, language, draft, feedback, context);
+  // 产出侧语法形态/语序/语体弱项回流学习者画像（§14.3 A）
+  try {
+    if ((!process.env.VITEST || process.env.LEARNER_PROFILE_PATH || process.env.IMMERSO_DATA_DIR) && feedback.feedback.length) {
+      recordWritingFeedbackSignals(language, feedback.feedback.map((f) => f.dimension));
+    }
+  } catch { /* 旁路观测不影响写作评分主链路 */ }
   return { record, isCorrect: mode === 'progressive' ? feedback.feedback.length === 0 : undefined,
     recommendation: level.recommendedDifficulty === 'starter' && mode === 'progressive' ? '你也可以在准备好时试试对照式练习。' : undefined };
 }

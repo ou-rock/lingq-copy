@@ -3,6 +3,7 @@ import { getDatabase, closeDatabase } from '../db/database';
 import { importText } from './import-service';
 import { listLessons, getLesson, deleteLesson, getLessonWithTokens } from './lesson-service';
 import { updateWordStatus } from './vocabulary-service';
+import { getLessonProgress } from './statistics-service';
 import path from 'path';
 import fs from 'fs';
 import os from 'os';
@@ -32,6 +33,36 @@ describe('Lesson Service', () => {
   });
 
   describe('listLessons', () => {
+    it('uses each learner’s own word levels when the same lesson text is shared', () => {
+      const first = importText('Haus, Tor!', 'german', 'First', 'learner-a');
+      const second = importText('Haus, Tor!', 'german', 'Second', 'learner-b');
+      updateWordStatus('Haus', 'german', 4, 'learner-a');
+      updateWordStatus('Haus', 'german', 4, 'learner-b');
+      updateWordStatus('Tor', 'german', 4, 'learner-b');
+      expect(listLessons('german', 'date', 'learner-a')[0].progress).toBe(50);
+      expect(getLessonProgress(first.id, 'learner-a').progress).toBe(50);
+      expect(listLessons('german', 'date', 'learner-b')[0].progress).toBe(100);
+      expect(getLessonProgress(second.id, 'learner-b').progress).toBe(100);
+    });
+
+    it('counts only learnable tokens in course and statistics progress, including existing lessons', () => {
+      const lesson = importText('Haus, Tor! Haus.', 'german', 'Wörter');
+      const punctuation = importText('...！', 'german', 'Zeichen');
+      const db = getDatabase();
+      db.prepare('INSERT INTO lesson_tokens (lesson_id, text, position, sentence_index) VALUES (?, ?, 1000, 0)')
+        .run(lesson.id, '5kg');
+      updateWordStatus('Haus', 'german', 4);
+      function check(id: string, knownWords: number, totalWords: number, progress: number) {
+        const expected = { knownWords, totalWords, progress };
+        expect(listLessons().find(item => item.id === id)).toMatchObject(expected);
+        expect(getLessonProgress(id)).toMatchObject(expected);
+      }
+      check(lesson.id, 1, 2, 50);
+      updateWordStatus('Tor', 'german', 4);
+      check(lesson.id, 2, 2, 100);
+      check(punctuation.id, 0, 0, 0);
+    });
+
     it('should return empty array when no lessons exist', () => {
       const lessons = listLessons();
       expect(lessons).toEqual([]);

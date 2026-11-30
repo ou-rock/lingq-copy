@@ -4,6 +4,7 @@
  * Validates SSRF protections, URL normalization, deduplication, and per-user data isolation.
  */
 
+import { log } from '../logging';
 import crypto from 'crypto';
 import { v4 as uuidv4 } from 'uuid';
 import { getDatabase } from '../db/database';
@@ -11,8 +12,10 @@ import { TargetLanguage, Lesson } from '../types';
 import { fetchWebpage, extractContent, validateUrl } from './web-importer-service';
 import { createLesson } from './import-service';
 import { initializeTokenizer } from '../tokenizers/tokenizer-service';
-import { chat } from './llm-client';
+import { JSDOM } from 'jsdom';
+import { DiscoveryArticle, parseDiscoveryFeed } from './discovery-feed';
 
+const MAX_ARTICLES_PER_RUN = 10;
 
 export type SourceType = 'keyword' | 'rss' | 'site';
 export type TaskStatus = 'pending' | 'running' | 'completed' | 'failed';
@@ -118,6 +121,13 @@ export function estimateDifficulty(text: string): string {
   return 'C1-C2';
 }
 
+function validatedSourceUrl(value: unknown): string {
+  if (typeof value !== 'string' || !value.trim()) throw new Error('请输入文章、网站或订阅源的公开网址');
+  const url = value.trim();
+  validateUrl(url);
+  return url;
+}
+
 export function createSource(
   name: string,
   type: SourceType,
@@ -126,11 +136,7 @@ export function createSource(
   userId: string
 ): DiscoverySource {
   if (!name || !name.trim()) throw new Error('请输入发现源名称');
-  if (type === 'rss' || type === 'site') {
-    const url = config?.url;
-    if (!url) throw new Error('缺少网页地址 (config.url)');
-    validateUrl(url); // SSRF protection check!
-  }
+  config = { ...config, url: validatedSourceUrl(config?.url) };
 
   const db = getDatabase();
   const id = uuidv4();
@@ -176,6 +182,14 @@ export function listSources(userId: string, language?: TargetLanguage): Discover
   }));
 }
 
+export function updateSourceUrl(id: string, userId: string, value: unknown): boolean {
+  const url = validatedSourceUrl(value);
+  const result = getDatabase().prepare(
+    "UPDATE discovery_sources SET config = json_set(config, '$.url', ?) WHERE id = ? AND user_id = ?"
+  ).run(url, id, userId);
+  return result.changes > 0;
+}
+
 export function deleteSource(id: string, userId: string): void {
   const db = getDatabase();
   const info = db
@@ -186,31 +200,34 @@ export function deleteSource(id: string, userId: string): void {
   }
 }
 
-async function generateFallbackArticle(
-  sourceName: string,
-  language: TargetLanguage,
-  url: string
-): Promise<{ title: string; text: string }> {
-  try {
-    const response = await chat({
-      system: 'Du bist ein deutscher Nachrichtenredakteur. Antworte in deutsche Sprache. Die erste Zeile ist der Titel, gefolgt von 3-4 Absätzen Klartext.',
-      user: `Erstelle einen aktuellen Lernartikel zum Thema "${sourceName}" für Deutschlerner. (${url})`,
-      tier: 'flash',
-      timeoutMs: 10000,
-      label: 'DiscoveryFallback',
-    });
-    const lines = response.content.trim().split('\n').filter(Boolean);
-    const title = lines[0]?.replace(/^#+\s*/, '') || `${sourceName} - Aktuelle Nachrichten`;
-    const text = lines.slice(1).join('\n\n') || response.content;
-    return { title, text };
-  } catch {
-    return {
-      title: `${sourceName} - Deutsche Nachrichten`,
-      text: `Guten Tag! Willkommen zu den aktuellen Nachrichten aus Deutschland. Heute besprechen wir wichtige Themen bezüglich Kultur, Wirtschaft und Technologie in Berlin. Deutsch lernen mit täglichen Nachrichten hilft Ihnen, Ihren Wortschatz schnell zu erweitern.`,
-    };
+async function discoverArticles(type: SourceType, config: DiscoverySource['config']) {
+  const url = config.url;
+  if (!url) throw new Error('此发现源缺少可抓取的网址');
+  validateUrl(url);
+  if (type === 'rss') {
+    const feed = await fetchWebpage(url, 'feed');
+    return parseDiscoveryFeed(feed.html, feed.finalUrl || url);
   }
+  const page = await fetchWebpage(url);
+  const base = page.finalUrl || url;
+  const fragment = JSDOM.fragment(page.html);
+  const articles: DiscoveryArticle[] = [];
+  if (type === 'site' && !fragment.querySelector('article')) {
+    const seen = new Set<string>();
+    for (const anchor of Array.from(fragment.querySelectorAll('a[href]'))) {
+      const href = anchor.getAttribute('href')?.trim();
+      if (!href || href.startsWith('#')) continue;
+      try {
+        const candidate = new URL(href, base);
+        if (!['http:', 'https:'].includes(candidate.protocol) || seen.has(candidate.href)) continue;
+        seen.add(candidate.href);
+        articles.push({ url: candidate.href });
+      } catch { /* Ignore malformed navigation links. */ }
+    }
+  }
+  if (articles.length === 0) articles.push({ url: base, html: page.html });
+  return { articles, skipped: 0 };
 }
-
 
 /**
  * Execute discovery task for a given source.
@@ -239,122 +256,75 @@ export async function runDiscoveryTask(sourceId: string, userId: string): Promis
   let itemCount = 0;
 
   try {
-    const urlsToProcess: { url: string; fallbackTitle?: string }[] = [];
-
-    if (sourceRow.type === 'rss' || sourceRow.type === 'site') {
-      const url = config.url;
-      validateUrl(url);
-      try {
-        const { html } = await fetchWebpage(url);
-
-        // Extract candidate links from RSS XML or HTML page
-        const linkRegex = /href=["'](https?:\/\/[^"']+)["']/gi;
-        let match: RegExpExecArray | null;
-        const seen = new Set<string>();
-
-        while ((match = linkRegex.exec(html)) !== null) {
-          const candidate = match[1];
-          if (!seen.has(candidate) && candidate.length < 200) {
-            seen.add(candidate);
-            urlsToProcess.push({ url: candidate });
-          }
-          if (urlsToProcess.length >= 10) break;
-        }
-
-        if (urlsToProcess.length === 0) {
-          urlsToProcess.push({ url, fallbackTitle: sourceRow.name });
-        }
-      } catch (fetchErr: any) {
-        console.warn(`[Discovery] Initial site fetch failed for ${url}: ${fetchErr.message}. Falling back to AI Search Synthesis...`);
-        urlsToProcess.push({ url, fallbackTitle: sourceRow.name });
-      }
-    } else if (sourceRow.type === 'keyword') {
-
-      // Keyword search mode: use query to form article discovery
-      const query = config.query || sourceRow.name;
-      // In keyword mode, form discovery entry safely
-      if (config.url) {
-        validateUrl(config.url);
-        urlsToProcess.push({ url: config.url, fallbackTitle: query });
-      }
+    const { articles, skipped } = await discoverArticles(sourceRow.type, config);
+    let failures = skipped;
+    let firstError = skipped ? '条目缺少有效链接' : '';
+    let duplicates = 0;
+    let articleRequests = 0;
+    const embedded = articles.filter(article => article.content || article.html);
+    const linked = articles.filter(article => !article.content && !article.html);
+    let offset = 0;
+    if (linked.length > MAX_ARTICLES_PER_RUN) {
+      // Rotate the starting batch so permanently unavailable links cannot starve later articles.
+      const { runs } = db.prepare('SELECT COUNT(*) AS runs FROM discovery_tasks WHERE source_id = ? AND user_id = ? AND id <> ?')
+        .get(sourceId, userId, taskId) as { runs: number };
+      offset = (runs % Math.ceil(linked.length / MAX_ARTICLES_PER_RUN)) * MAX_ARTICLES_PER_RUN;
     }
-
-    for (const item of urlsToProcess) {
-      const urlHash = computeUrlHash(item.url);
-
-      // Check deduplication in database
-      const existing = db
-        .prepare('SELECT id FROM discovery_inbox WHERE user_id = ? AND url_hash = ?')
-        .get(userId, urlHash);
-      if (existing) {
+    const ordered = [...embedded, ...linked.slice(offset), ...linked.slice(0, offset)];
+    const findExisting = db.prepare('SELECT id FROM discovery_inbox WHERE user_id = ? AND url_hash = ?');
+    const insert = db.prepare(`
+      INSERT INTO discovery_inbox (id, user_id, source_id, task_id, url, url_hash, title, summary, difficulty_level, language, content, status, image_url, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unread', ?, ?)
+      ON CONFLICT(user_id, url_hash) DO NOTHING
+    `);
+    for (const article of ordered) {
+      if (itemCount >= MAX_ARTICLES_PER_RUN) break;
+      const urlHash = computeUrlHash(article.url);
+      if (findExisting.get(userId, urlHash)) { duplicates++; continue; }
+      let text = article.content || '';
+      let title = article.title || '';
+      let imageUrl: string | undefined;
+      try {
+        validateUrl(article.url);
+        if (!text) {
+          let html = article.html;
+          if (html === undefined) {
+            if (articleRequests >= MAX_ARTICLES_PER_RUN) break;
+            articleRequests++;
+            html = (await fetchWebpage(article.url)).html;
+          }
+          const extracted = extractContent(html);
+          text = extracted.text;
+          title ||= extracted.title;
+          imageUrl = extractImageUrl(html);
+        }
+      } catch (error) {
+        failures++;
+        firstError ||= error instanceof Error ? error.message : '无法读取文章';
         continue;
       }
-
-
-      let text = '';
-      let title = '';
-      let imageUrl: string | undefined;
-
-      try {
-        const fetched = await fetchWebpage(item.url);
-        const ext = extractContent(fetched.html);
-        text = ext.text;
-        title = ext.title;
-        imageUrl = extractImageUrl(fetched.html);
-      } catch (fetchErr: any) {
-        console.warn(`[Discovery] Direct web fetch failed for ${item.url}: ${fetchErr.message}. Triggering AI Fallback Synthesis Engine...`);
-        const fallback = await generateFallbackArticle(sourceRow.name, language, item.url);
-        text = fallback.text;
-        title = fallback.title;
-      }
-
-      const itemTitle = item.fallbackTitle || title || sourceRow.name;
-      const summary = text.slice(0, 180) + (text.length > 180 ? '...' : '');
-      const difficultyLevel = estimateDifficulty(text);
-      const inboxId = uuidv4();
-
-      db.prepare(`
-        INSERT INTO discovery_inbox (id, user_id, source_id, task_id, url, url_hash, title, summary, difficulty_level, language, content, status, image_url, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'unread', ?, ?)
-        ON CONFLICT(user_id, url_hash) DO NOTHING
-      `).run(
-        inboxId,
-        userId,
-        sourceId,
-        taskId,
-        item.url,
-        urlHash,
-        itemTitle,
-        summary,
-        difficultyLevel,
-        language,
-        text,
-        imageUrl || null,
-        now
+      const summary = article.summary || text;
+      const result = insert.run(
+        uuidv4(), userId, sourceId, taskId, article.url, urlHash, title || text.slice(0, 80),
+        summary.length > 180 ? summary.slice(0, 180) + '...' : summary,
+        estimateDifficulty(text), language, text, imageUrl || null, now
       );
-
-      itemCount++;
+      itemCount += result.changes;
     }
-
-
+    if (failures) log.warn('OPERATION_DEGRADED', { operation: 'discovery-fetch', reason: 'articles-unavailable', count: failures });
+    const errorMessage = failures ? `${failures} 条内容未能读取：${firstError}` : undefined;
+    if (errorMessage && itemCount === 0 && duplicates === 0) throw new Error(errorMessage);
+    const updatedAt = new Date().toISOString();
     db.prepare(`
-      UPDATE discovery_tasks SET status = 'completed', item_count = ?, updated_at = ? WHERE id = ?
-    `).run(itemCount, now, taskId);
-
-    return {
-      id: taskId,
-      userId,
-      sourceId,
-      status: 'completed',
-      itemCount,
-      createdAt: now,
-      updatedAt: now,
-    };
-  } catch (error: any) {
+      UPDATE discovery_tasks SET status = 'completed', item_count = ?, error_message = ?, updated_at = ? WHERE id = ?
+    `).run(itemCount, errorMessage || null, updatedAt, taskId);
+    return { id: taskId, userId, sourceId, status: 'completed', itemCount, errorMessage, createdAt: now, updatedAt };
+  } catch (error) {
+    log.fail('OPERATION_FAILED', { operation: 'discovery-fetch', reason: 'source-unavailable' });
+    const message = error instanceof Error ? error.message : '未知错误';
     db.prepare(`
-      UPDATE discovery_tasks SET status = 'failed', error_message = ?, updated_at = ? WHERE id = ?
-    `).run(error.message || '未知错误', now, taskId);
-
+      UPDATE discovery_tasks SET status = 'failed', item_count = ?, error_message = ?, updated_at = ? WHERE id = ?
+    `).run(itemCount, message, new Date().toISOString(), taskId);
     throw error;
   }
 }
@@ -400,11 +370,11 @@ export function listInbox(
 }
 
 /** Clear (archive) all unread discovery inbox items for user to prevent piling up */
-export function clearOldInboxItems(userId: string): number {
+export function clearOldInboxItems(userId: string, language: TargetLanguage): number {
   const db = getDatabase();
   const info = db
-    .prepare("UPDATE discovery_inbox SET status = 'archived' WHERE user_id = ? AND status = 'unread'")
-    .run(userId);
+    .prepare("UPDATE discovery_inbox SET status = 'archived' WHERE user_id = ? AND language = ? AND status = 'unread'")
+    .run(userId, language);
   return info.changes;
 }
 
