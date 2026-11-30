@@ -13,6 +13,7 @@
  * Run with: npx ts-node src/scripts/backfill-token-readings.ts
  */
 
+import { log } from '../logging';
 import { getDatabase, closeDatabase } from '../db/database';
 import { lookupJyutping } from '../services/jyutping-lookup';
 import { MeCabTokenizer } from '../tokenizers/mecab-tokenizer';
@@ -29,7 +30,7 @@ async function main() {
     .all('cantonese', 'japanese') as { id: string; title: string; language: string }[];
 
   if (lessons.length === 0) {
-    console.log('No Cantonese or Japanese lessons found, nothing to backfill.');
+    log.info('OPERATION_COMPLETED', { operation: 'backfill-readings', reason: 'no-lessons' });
     return;
   }
 
@@ -73,17 +74,15 @@ async function main() {
     run();
 
     totalFilled += filled;
-    console.log(
-      `  ${lesson.language.padEnd(9)} ${String(filled).padStart(4)}/${String(rows.length).padStart(4)} filled — ${lesson.title}`
-    );
+    log.debug('OPERATION_TRACE', { operation: 'backfill-readings', reason: 'filled', count: filled });
   }
 
-  console.log(`\nBackfilled ${totalFilled} token readings across ${lessons.length} lessons.`);
+  log.info('OPERATION_COMPLETED', { operation: 'backfill-readings', count: totalFilled });
 }
 
 main()
-  .catch((e) => {
-    console.error('Backfill failed:', e.message);
+  .catch(() => {
+    log.fail('OPERATION_FAILED', { operation: 'backfill-readings' });
     process.exit(1);
   })
   .finally(() => {

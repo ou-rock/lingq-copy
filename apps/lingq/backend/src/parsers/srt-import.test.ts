@@ -6,7 +6,9 @@ import { SrtParser } from './srt-parser';
 const parser = new SrtParser();
 
 describe('SRT parsing of the real Japanese subtitle file', () => {
-  const samplePath = join(__dirname, '../../../逃げるは恥だが役に立つ＃01.srt');
+  // 样例字幕是内容资源，住在 apps/lingq/content/samples/（与代码分离）；
+  // CI 环境可能没有该文件，此时跳过而非失败。
+  const samplePath = join(__dirname, '../../../content/samples/逃げるは恥だが役に立つ＃01.srt');
 
   it('parses the sample file into many entries with text', () => {
     if (!existsSync(samplePath)) {

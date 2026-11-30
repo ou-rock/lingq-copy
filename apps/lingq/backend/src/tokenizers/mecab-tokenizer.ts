@@ -6,15 +6,12 @@
  * Validates: Requirements 8.2
  */
 
-import * as kuromoji from 'kuromoji';
+import type * as kuromoji from 'kuromoji';
 import path from 'path';
 import { Token, Tokenizer } from '../types';
 
 /** Sentence-ending punctuation for Japanese */
 const SENTENCE_ENDINGS = new Set(['。', '？', '！', '?', '!', '\n']);
-
-/** Path to kuromoji dictionary files */
-const DICT_PATH = path.resolve(path.dirname(require.resolve('kuromoji/package.json')), 'dict');
 
 /**
  * Convert katakana string to hiragana.
@@ -48,7 +45,9 @@ export class MeCabTokenizer implements Tokenizer {
     }
 
     MeCabTokenizer.initPromise = new Promise<void>((resolve, reject) => {
-      kuromoji.builder({ dicPath: DICT_PATH }).build((err, tokenizer) => {
+      const dicPath = path.resolve(path.dirname(require.resolve('kuromoji/package.json')), 'dict');
+      const dictionary = require('kuromoji') as typeof kuromoji;
+      dictionary.builder({ dicPath }).build((err, tokenizer) => {
         if (err) {
           MeCabTokenizer.initPromise = null;
           reject(new Error(`Failed to initialize kuromoji: ${err.message || err}`));

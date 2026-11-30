@@ -5,6 +5,7 @@
  * Validates: Requirements 8.1
  */
 
+import { log } from '../logging';
 import { TargetLanguage, Token, Tokenizer } from '../types';
 import { SpaceTokenizer } from './space-tokenizer';
 import { JiebaTokenizer } from './jieba-tokenizer';
@@ -74,5 +75,5 @@ export async function initializeTokenizer(language: TargetLanguage): Promise<voi
  */
 export async function initializeTokenizers(): Promise<void> {
   await initializeTokenizer('japanese');
-  console.log('Japanese tokenizer (kuromoji) initialized successfully');
+  log.info('OPERATION_COMPLETED', { operation: 'initialize-tokenizer' });
 }

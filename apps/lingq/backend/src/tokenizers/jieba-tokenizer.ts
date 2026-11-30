@@ -5,7 +5,6 @@
  */
 
 import { Token, Tokenizer } from '../types';
-import { cut } from 'jieba-wasm';
 import { lookupJyutping } from '../services/jyutping-lookup';
 
 /** Chinese sentence-ending punctuation characters and newline */
@@ -90,6 +89,7 @@ export class JiebaTokenizer implements Tokenizer {
     }
 
     // Use jieba to segment the text with HMM enabled for better accuracy
+    const { cut } = require('jieba-wasm') as typeof import('jieba-wasm');
     const segments = cut(text, true);
 
     const tokens: Token[] = [];

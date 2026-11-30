@@ -1,9 +1,10 @@
 import Database from 'better-sqlite3';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { readerDbPath } from './db-path.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const db = new Database(path.join(__dirname, '..', 'data', 'lingq.db'));
+const db = new Database(readerDbPath());
 
 const WORDS = `
 拖地 抹窗 晾衫 熨衫 摺衫 收衫 挂衫 洗碗 倒垃圾 买餸

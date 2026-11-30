@@ -5,6 +5,7 @@
  * Run with: npx ts-node src/scripts/fix-phrase-spacing.ts
  */
 
+import { log } from '../logging';
 import { getDatabase } from '../db/database';
 
 const SPACE_LANGUAGES = new Set(['german', 'italian', 'korean']);
@@ -28,7 +29,7 @@ function main() {
     end_position: number;
   }[];
 
-  console.log(`Found ${phrases.length} phrase(s) in space-separated languages.\n`);
+  log.debug('OPERATION_TRACE', { operation: 'fix-phrase-spacing', count: phrases.length });
 
   const updateStmt = db.prepare(`UPDATE phrases SET text = ? WHERE id = ?`);
 
@@ -49,9 +50,7 @@ function main() {
       }[];
 
       if (tokens.length === 0) {
-        console.warn(
-          `  [SKIP] Phrase "${phrase.text}" (id=${phrase.id}) — no tokens found in lesson`
-        );
+        log.debug('OPERATION_TRACE', { operation: 'fix-phrase-spacing', reason: 'missing-tokens' });
         skippedCount++;
         continue;
       }
@@ -69,7 +68,6 @@ function main() {
         continue;
       }
 
-      console.log(`  [FIX] "${phrase.text}" → "${rejoined}"`);
       updateStmt.run(rejoined, phrase.id);
       fixedCount++;
     }
@@ -77,9 +75,8 @@ function main() {
 
   fixAll();
 
-  console.log(`\nDone.`);
-  console.log(`  Fixed:   ${fixedCount}`);
-  console.log(`  Skipped: ${skippedCount} (already correct or no tokens)`);
+  log.info('OPERATION_COMPLETED', { operation: 'fix-phrase-spacing', reason: 'fixed', count: fixedCount });
+  log.info('OPERATION_COMPLETED', { operation: 'fix-phrase-spacing', reason: 'skipped', count: skippedCount });
 }
 
 main();

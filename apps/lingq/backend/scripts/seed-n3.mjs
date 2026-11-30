@@ -8,9 +8,10 @@
 import Database from 'better-sqlite3';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { readerDbPath } from './db-path.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const dbPath = path.join(__dirname, '..', 'data', 'lingq.db');
+const dbPath = readerDbPath();
 const db = new Database(dbPath);
 
 // N3 level vocabulary — builds on N5/N4. Roughly 1000 words covering the

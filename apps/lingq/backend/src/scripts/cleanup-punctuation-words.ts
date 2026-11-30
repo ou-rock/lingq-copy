@@ -6,6 +6,7 @@
  * Run with: npx ts-node-dev src/scripts/cleanup-punctuation-words.ts
  */
 
+import { log } from '../logging';
 import { getDatabase } from '../db/database';
 import { TokenizerService } from '../tokenizers/tokenizer-service';
 import { MeCabTokenizer } from '../tokenizers/mecab-tokenizer';
@@ -28,7 +29,7 @@ async function main() {
   
   // Initialize MeCab tokenizer for Japanese
   await MeCabTokenizer.initialize();
-  console.log('Tokenizers initialized.\n');
+  log.debug('OPERATION_TRACE', { operation: 'cleanup-punctuation', reason: 'tokenizer-ready' });
 
   // ═══════════════════════════════════════════════════════════════════
   // Part 1: Clean up words table
@@ -73,9 +74,8 @@ async function main() {
     }
   }
 
-  console.log(`Words table cleanup:`);
-  console.log(`  Deleted ${deletedCount} pure-punctuation entries`);
-  console.log(`  Merged/cleaned ${mergedCount} entries with attached punctuation`);
+  log.info('OPERATION_COMPLETED', { operation: 'cleanup-punctuation', reason: 'deleted', count: deletedCount });
+  log.info('OPERATION_COMPLETED', { operation: 'cleanup-punctuation', reason: 'merged', count: mergedCount });
 
   // ═══════════════════════════════════════════════════════════════════
   // Part 2: Re-tokenize all lessons to fix lesson_tokens table
@@ -133,12 +133,10 @@ async function main() {
     retokenizedCount++;
   }
 
-  console.log(`\nLesson re-tokenization:`);
-  console.log(`  Re-tokenized ${retokenizedCount} lessons`);
-  console.log(`\nDone! All lessons now have clean tokens.`);
+  log.info('OPERATION_COMPLETED', { operation: 'cleanup-punctuation', reason: 'retokenized', count: retokenizedCount });
 }
 
-main().catch(e => {
-  console.error('Cleanup failed:', e.message);
+main().catch(() => {
+  log.fail('OPERATION_FAILED', { operation: 'cleanup-punctuation' });
   process.exit(1);
 });

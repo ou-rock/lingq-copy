@@ -6,7 +6,8 @@
   "main": "dist/index.js",
   "scripts": {
     "dev": "ts-node-dev --respawn src/index.ts",
-    "build": "tsc",
+    "build": "tsc && node scripts/copy-assets.js",
+    "test:build": "npm run build && node --test scripts/built-database.test.cjs",
     "start": "node dist/index.js",
     "test": "vitest run",
     "test:watch": "vitest"
@@ -19,7 +20,7 @@
     "jszip": "^3.10.1",
     "kuromoji": "^0.1.2",
     "multer": "^1.4.5-lts.1",
-    "uuid": "^10.0.0"
+    "uuid": "^14.0.1"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.12",
@@ -30,7 +31,6 @@
     "@types/multer": "^1.4.12",
     "@types/node": "^22.10.0",
     "@types/supertest": "^7.2.1",
-    "@types/uuid": "^10.0.0",
     "fast-check": "^3.23.0",
     "supertest": "^7.2.2",
     "ts-node-dev": "^2.0.0",
