@@ -1,25 +1,26 @@
 {
-  "name": "lingq-rosetta-platform",
+  "name": "langrock",
   "version": "1.0.0",
   "private": true,
-  "description": "合并项目：LingQ（阅读沉浸式语言学习平台，React+Express+SQLite）+ 沉浸语 Immerso（Rosetta Stone 动态沉浸复刻，零构建 SPA+Express）",
+  "description": "langRock 统一语言沉浸平台：reader 阅读沉浸（LingQ 血统）× course 互动课程（Immerso 血统）。单一入口、单一进程、共享内核 @langrock/shared。",
+  "workspaces": [
+    "packages/shared",
+    "shell"
+  ],
   "scripts": {
-    "setup": "npm install --prefix apps/lingq && npm install --prefix apps/immerso && npm install --prefix integration",
+    "setup": "npm install --prefix apps/lingq && npm install --prefix apps/immerso && npm install --prefix shell && node scripts/link-shared.mjs",
     "dev": "node scripts/dev-all.mjs",
     "start": "node scripts/start-all.mjs",
-    "build": "npm run build:backend --prefix apps/lingq && npm run build:frontend --prefix apps/lingq",
-    "build:backend": "npm run build:backend --prefix apps/lingq",
-    "build:frontend": "npm run build:frontend --prefix apps/lingq",
-    "test": "node scripts/test-all.mjs",
-    "test:lingq": "npm test --prefix apps/lingq",
-    "test:immerso": "npm test --prefix apps/immerso",
-    "dev:backend": "npm run dev:backend --prefix apps/lingq",
-    "dev:frontend": "npm run dev:frontend --prefix apps/lingq",
-    "dev:immerso": "npm start --prefix apps/immerso",
+    "build": "npm run build:backend --prefix apps/lingq && npm run build:frontend --prefix apps/lingq && npm run build:course --prefix apps/lingq",
+    "bench:reading": "npm run build:backend --prefix apps/lingq && node scripts/benchmark-reading.mjs",
+    "logs:lookup": "node scripts/log-lookup.mjs",
+    "test": "node --test scripts/production-log.test.mjs scripts/child-log.test.mjs && node scripts/test-all.mjs",
+    "test:reader": "npm test --prefix apps/lingq",
+    "dev:reader-api": "npm run dev:backend --prefix apps/lingq",
+    "dev:reader-web": "npm run dev:frontend --prefix apps/lingq",
+    "dev:course": "npm run dev:course --prefix apps/lingq",
+    "dev:shell": "npm start --prefix shell",
     "desktop:dev": "npm run desktop:dev --prefix apps/lingq",
-    "desktop:pack": "npm run desktop:pack --prefix apps/lingq",
-    "verify:merge": "node scripts/verify-merge.mjs",
-    "dev:bridge": "npm start --prefix integration",
-    "start:bridge": "npm start --prefix integration"
+    "desktop:pack": "npm run desktop:pack --prefix apps/lingq"
   }
 }
