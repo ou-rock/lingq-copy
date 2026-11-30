@@ -1,17 +1,13 @@
 # 依赖与构建产物
 node_modules/
 dist/
+dist-course/
 release/
 *.tsbuildinfo
 
-# 运行时数据（数据库 / TTS 缓存 / 进度文件 / API Key）
-apps/lingq/backend/data/
-apps/lingq/data/
-apps/immerso/server/data/*.json
-apps/immerso/server/data/*.bak
-apps/immerso/server/data/*.tmp
-apps/immerso/server/data/library-cache/
-apps/immerso/server/data/tts-cache/
+# 运行时状态（数据库 / 进度文件 / TTS 与字幕缓存 / API Key）
+# 统一收敛到仓库根 var/<module>/：代码、内容资源、运行状态三者分离，互不混放
+var/
 .env
 .env.local
 **/.env
@@ -27,3 +23,9 @@ nul
 c:*
 *.patch
 *.patch.###
+
+# 临时产物与大体积资源（不入库）
+tmp/
+apps/immerso/public/data/
+apps/immerso/public/images/
+apps/immerso/static/images/
