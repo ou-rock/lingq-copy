@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Aha Moment · OOUI 交互演示页</title>
+<style>
+  :root {
+    --paper: #fbf7f0;
+    --ink: #2c2a26;
+    --ink-soft: #6b6455;
+    --accent: #8b5cf6;
+    --accent-deep: #7c3aed;
+    --green: #1e7a4f;
+    --gold: #e8a33d;
+    --card: #ffffff;
+    --line: #e6ddcb;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 768px; height: 1024px; overflow: hidden;
+    background: var(--paper); color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  /* 顶栏（复刻 /ipad/，按 D-04 将预加载降噪为 8px 状态圆点） */
+  .topbar {
+    height: 58px; padding: 0 28px; display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid rgba(44,42,38,0.06);
+  }
+  .top-left { display: flex; align-items: center; gap: 10px; }
+  .back { font-size: 22px; color: var(--ink-soft); }
+  .title { font-size: 20px; font-weight: 700; }
+  .page-num { font-size: 14px; color: var(--ink-soft); }
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--green);
+    display: inline-block; margin-left: 2px;
+  }
+  .top-right { display: flex; gap: 6px; }
+  .pill {
+    height: 34px; padding: 0 11px; border-radius: 8px; border: none;
+    background: rgba(44,42,38,0.06); color: var(--ink); font-size: 13.5px; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .pill.active { background: rgba(139,92,246,0.16); color: var(--accent-deep); font-weight: 600; }
+
+  /* 正文 */
+  .article { padding: 34px 44px 0; position: relative; }
+  .article h1 {
+    font-size: 26px; font-weight: 700; margin-bottom: 26px;
+    padding-left: 14px; border-left: 5px solid var(--accent);
+  }
+  .para { font-size: 21px; line-height: 2.15; margin-bottom: 24px; }
+  .tok { display: inline-block; padding: 0 3px; border-radius: 4px; position: relative; cursor: pointer; }
+  .tok.new { background: rgba(74,148,236,0.18); }
+  .tok.seed {
+    background: rgba(245,194,66,0.32);
+    border-bottom: 1.5px dashed #d99b07;
+    transition: background 400ms ease, border-color 400ms ease;
+  }
+  /* 400ms 点头微动效（严格对齐 PRD §5.4） */
+  @keyframes seed-nod {
+    0% { transform: scale(1); }
+    45% { transform: scale(1.06); }
+    100% { transform: scale(1); }
+  }
+  .tok.nod { animation: seed-nod 400ms cubic-bezier(0.22, 1, 0.36, 1) 1; }
+
+  /* 600ms 亮起 → 淡出入册（严格对齐 PRD §4.2） */
+  @keyframes seed-capture {
+    0%   { background: rgba(245,194,66,0.35); border-bottom-color: #d99b07; transform: scale(1); }
+    33%  { background: rgba(232,163,61,0.62); border-bottom-color: #e8a33d; transform: scale(1.06); }
+    100% { background: rgba(232,163,61,0);    border-bottom-color: transparent; transform: scale(1); }
+  }
+  .tok.capturing { animation: seed-capture 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+  .tok.captured  { background: transparent; border-bottom-color: transparent; }
+
+  /* 近场金色微标签（贴近词元正上方，留足与上一行呼吸间距） */
+  .near-tag {
+    position: absolute; left: 50%; top: -30px; transform: translate(-50%, 6px);
+    height: 26px; padding: 0 11px; border-radius: 13px; white-space: nowrap;
+    background: var(--gold); color: #fff; font-size: 12px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 4px;
+    box-shadow: 0 4px 12px rgba(232,163,61,0.30);
+    opacity: 0; pointer-events: none;
+  }
+  @keyframes near-tag-pop {
+    0%   { opacity: 0; transform: translate(-50%, 6px); }
+    15%  { opacity: 1; transform: translate(-50%, 0); }
+    80%  { opacity: 1; transform: translate(-50%, 0); }
+    100% { opacity: 0; transform: translate(-50%, -3px); }
+  }
+  .near-tag.show { animation: near-tag-pop 1350ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+  /* 轻气泡（锚定词元正下方 +14px，含双向穿透入口） */
+  .bubble {
+    position: absolute; width: 320px; background: var(--card); border-radius: 14px;
+    padding: 16px 16px 14px; box-shadow: 0 10px 28px rgba(30,25,15,0.20);
+    border: 1px solid rgba(44,42,38,0.06);
+    opacity: 0; transform: translateY(8px); pointer-events: none;
+    transition: opacity 180ms ease-out, transform 180ms ease-out;
+    z-index: 55;
+  }
+  .bubble.open { opacity: 1; transform: translateY(0); pointer-events: auto; }
+  .bubble::before {
+    content: ""; position: absolute; top: -8px; left: var(--tip, 66px);
+    width: 14px; height: 14px; background: var(--card); transform: translateX(-7px) rotate(45deg);
+    border-left: 1px solid rgba(44,42,38,0.06); border-top: 1px solid rgba(44,42,38,0.06);
+  }
+  .b-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .b-word { font-size: 22px; font-weight: 700; }
+  .b-read { font-size: 13px; color: var(--ink-soft); margin-left: 8px; }
+  .b-badge {
+    height: 22px; padding: 0 9px; border-radius: 11px;
+    background: rgba(139,92,246,0.14); color: var(--accent-deep);
+    font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px;
+  }
+  .b-gloss { font-size: 14.5px; color: #4a463d; margin-bottom: 8px; }
+  .b-origin {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 12.5px; color: var(--accent-deep); text-decoration: none;
+    padding: 4px 0; margin-bottom: 10px; border-bottom: 1px dashed rgba(124,58,237,0.35);
+    cursor: pointer;
+  }
+  .b-actions { display: flex; gap: 8px; }
+  .b-btn {
+    flex: 1; height: 34px; border-radius: 8px; border: none; font-size: 13.5px; cursor: pointer;
+  }
+  .b-btn.ok { background: rgba(30,122,79,0.12); color: var(--green); font-weight: 600; }
+  .b-btn.more { background: rgba(44,42,38,0.06); color: var(--ink); }
+
+  /* 底部仪式 Toast */
+  .toast {
+    position: fixed; left: 50%; bottom: 84px; transform: translate(-50%, 12px);
+    height: 46px; padding: 0 22px; border-radius: 23px;
+    background: rgba(30,28,24,0.92); color: #fff; font-size: 15.5px;
+    display: inline-flex; align-items: center; gap: 8px; white-space: nowrap;
+    opacity: 0; transition: opacity 250ms ease-out, transform 250ms ease-out; z-index: 80;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* 底部触发区（便于演示无摩擦扫过后的秒懂动作） */
+  .footer-bar {
+    position: fixed; left: 44px; right: 44px; bottom: 26px;
+    display: flex; justify-content: space-between; align-items: center; color: var(--ink-soft); font-size: 13px;
+  }
+  .sim-btn {
+    height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--card); color: var(--ink-soft); font-size: 12.5px; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="top-left">
+      <span class="back">←</span>
+      <span class="title">よく行く店</span>
+      <span class="page-num">1 / 1</span>
+      <span class="status-dot" title="本页已就绪"></span>
+    </div>
+    <div class="top-right">
+      <button class="pill">✓ 结案</button>
+      <button class="pill active">聚焦</button>
+      <button class="pill">连读</button>
+      <button class="pill">假名</button>
+      <button class="pill">Aa</button>
+    </div>
+  </header>
+
+  <main class="article">
+    <h1>よく行く店</h1>
+    <p class="para">ホームで電車を待つ間、さっきの香りをまだ覚えていた。</p>
+    <p class="para">
+      その<span id="seed-cafe" class="tok seed" data-word="カフェ">カフェ<span id="near-tag" class="near-tag">+1 词友 · 第 2 篇</span></span>は小さくて、いつも<span class="tok new">静か</span>な<span class="tok new">音楽</span>が流れている。
+    </p>
+
+    <div id="bubble" class="bubble" role="dialog">
+      <div class="b-head">
+        <div><span class="b-word">カフェ</span><span class="b-read">かふぇ</span></div>
+        <span class="b-badge">
+          <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor"><path d="M8 14V7M8 7C8 4 5.5 2 2.5 2.5C2.5 5.5 4.8 7.5 8 7ZM8 8C8 5 10.5 3 13.5 3.5C13.5 6.5 11.2 8.5 8 8Z" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>
+          老熟人
+        </span>
+      </div>
+      <div class="b-gloss">café, cafe, coffeehouse</div>
+      <a class="b-origin" href="#journal">11/29 在《週末のカフェ》结识 · 看词友轨迹 →</a>
+      <div class="b-actions">
+        <button id="btn-ok" class="b-btn ok">✓ 我已秒懂</button>
+        <button class="b-btn more">展开详情 / 整句 →</button>
+      </div>
+    </div>
+  </main>
+
+  <div id="toast" class="toast">
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="#f5c242"><path d="M10 1l2.2 6.2L18.5 9.5l-6.3 2.3L10 18l-2.2-6.2L1.5 9.5l6.3-2.3z"/></svg>
+    <span>秒懂『カフェ』！这是你和它的第 2 篇</span>
+  </div>
+
+  <div class="footer-bar">
+    <span>无摩擦扫过 · 600ms 静默确认</span>
+    <button id="btn-aha" class="sim-btn">模拟扫过确认</button>
+  </div>
+
+<script>
+  const seed = document.getElementById('seed-cafe');
+  const bubble = document.getElementById('bubble');
+  const nearTag = document.getElementById('near-tag');
+  const toast = document.getElementById('toast');
+
+  function positionBubble() {
+    const r = seed.getBoundingClientRect();
+    const art = document.querySelector('.article').getBoundingClientRect();
+    const bubbleLeft = Math.max(24, r.left - art.left - 34);
+    const tipX = (r.left - art.left + r.width / 2) - bubbleLeft;
+    bubble.style.left = bubbleLeft + 'px';
+    bubble.style.top = (r.bottom - art.top + 14) + 'px';
+    bubble.style.setProperty('--tip', tipX + 'px');
+  }
+
+  // 页面进入后 400ms 触发一次 400ms 点头
+  window.triggerNod = () => {
+    seed.classList.remove('nod');
+    void seed.offsetWidth;
+    seed.classList.add('nod');
+  };
+
+  seed.addEventListener('click', () => {
+    positionBubble();
+    bubble.classList.toggle('open');
+  });
+
+  function triggerAha() {
+    if (seed.classList.contains('captured') || seed.classList.contains('capturing')) return;
+    bubble.classList.remove('open');
+    seed.classList.add('capturing');
+    nearTag.classList.remove('show');
+    void nearTag.offsetWidth;
+    nearTag.classList.add('show');
+    setTimeout(() => {
+      seed.classList.remove('seed', 'capturing');
+      seed.classList.add('captured');
+    }, 600);
+    setTimeout(() => {
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2400);
+    }, 150);
+  }
+
+  document.getElementById('btn-ok').addEventListener('click', triggerAha);
+  document.getElementById('btn-aha').addEventListener('click', triggerAha);
+</script>
+</body>
+</html>
