@@ -7,6 +7,7 @@ import { Router, Request, Response } from 'express';
 import {
   createSource,
   listSources,
+  updateSourceUrl,
   deleteSource,
   runDiscoveryTask,
   listInbox,
@@ -17,7 +18,7 @@ import {
 
   InboxStatus,
 } from '../services/discovery-service';
-import { TargetLanguage } from '../types';
+import { TargetLanguage, isTargetLanguage } from '../types';
 import { requireAuth } from '../middleware/auth';
 
 const router = Router();
@@ -56,6 +57,17 @@ router.post('/sources', (req: Request, res: Response) => {
     return res.status(201).json(source);
   } catch (error: any) {
     return res.status(400).json({ error: error.message || '创建发现源失败' });
+  }
+});
+
+router.patch('/sources/:id/url', (req: Request, res: Response) => {
+  try {
+    if (!updateSourceUrl(req.params.id as string, req.user!.id, req.body?.url)) {
+      return res.status(404).json({ error: '发现源未找到' });
+    }
+    return res.json({ success: true });
+  } catch (error: any) {
+    return res.status(400).json({ error: error.message || '保存网址失败' });
   }
 });
 
@@ -105,12 +117,16 @@ router.get('/inbox', (req: Request, res: Response) => {
 });
 
 /**
- * POST /api/discovery/inbox/clear-unread — Archive all unread items for current user to prevent piling up
+ * POST /api/discovery/inbox/clear-unread — Archive unread items for the selected language to prevent piling up
  */
 router.post('/inbox/clear-unread', (req: Request, res: Response) => {
   try {
     const userId = req.user!.id;
-    const count = clearOldInboxItems(userId);
+    const language = req.query.language;
+    if (typeof language !== 'string' || !isTargetLanguage(language)) {
+      return res.status(400).json({ error: '请选择要归档的语言' });
+    }
+    const count = clearOldInboxItems(userId, language as TargetLanguage);
     return res.json({ success: true, count });
   } catch (error: any) {
     return res.status(500).json({ error: '清空未读推荐失败: ' + (error.message || '未知错误') });

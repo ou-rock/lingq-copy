@@ -3,7 +3,7 @@ import { SESSION_COOKIE_NAME } from '../middleware/auth';
 
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
-function secureCookie(): boolean {
+export function secureCookie(): boolean {
   return process.env.SESSION_COOKIE_SECURE?.trim().toLowerCase() === 'true';
 }
 

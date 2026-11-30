@@ -2,6 +2,7 @@
  * Authentication & Admin API Routes (v3.0 Multi-user)
  */
 
+import { log } from '../logging';
 import { Router, Request, Response } from 'express';
 import {
   isSetupRequired,
@@ -14,6 +15,8 @@ import {
   resetPassword,
   getUserById,
   verifyPassword,
+  CredentialError,
+  updateOwnAdminCredentials,
 } from '../services/auth-service';
 import { claimLegacyData, getDatabase } from '../db/database';
 import {
@@ -23,13 +26,16 @@ import {
   recordFailedLogin,
   resetLoginAttempts,
   extractToken,
+  legacySessionToken,
 } from '../middleware/auth';
 import oauthRouter from './oauth';
+import localScanRouter from './local-scan';
 import { clearSessionCookie, setSessionCookie } from './auth-cookie';
 
 const router = Router();
 
 router.use('/oauth', oauthRouter);
+router.use('/local-scan', localScanRouter);
 
 /**
  * GET /api/auth/setup-status
@@ -47,19 +53,17 @@ router.get('/setup-status', (_req: Request, res: Response) => {
  */
 router.post('/register-first-admin', (req: Request, res: Response) => {
   try {
-    if (!isSetupRequired()) {
-      return res.status(400).json({ error: '系统已完成初始化，不能重复注册首位管理员' });
-    }
-
     const { username, password } = req.body || {};
-    const adminUser = createUser(username, password, 'admin');
-
-    // Claim legacy data in a transaction
     const db = getDatabase();
-    const claimedCounts = claimLegacyData(db, adminUser.id);
-    console.log('[auth] Claimed legacy data for first admin:', adminUser.id, claimedCounts);
-
-    const token = createSession(adminUser.id);
+    const { adminUser, claimedCounts, token } = db.transaction(() => {
+      if (!isSetupRequired()) {
+        throw new Error('系统已完成初始化，不能重复注册首位管理员');
+      }
+      const adminUser = createUser(username, password, 'admin');
+      const claimedCounts = claimLegacyData(db, adminUser.id);
+      return { adminUser, claimedCounts, token: createSession(adminUser.id) };
+    }).immediate();
+    log.info('OPERATION_COMPLETED', { operation: 'legacy-data-claim' });
     setSessionCookie(res, token);
 
     return res.status(201).json({
@@ -115,6 +119,9 @@ router.post('/logout', (req: Request, res: Response) => {
   if (token) {
     revokeSession(token);
   }
+  // Revoke an older platform session without clearing another local app's cookie.
+  const legacy = legacySessionToken(req);
+  if (legacy && legacy !== token) revokeSession(legacy);
   clearSessionCookie(res);
   return res.json({ success: true });
 });
@@ -124,14 +131,12 @@ router.post('/logout', (req: Request, res: Response) => {
  * Get currently authenticated user context.
  */
 router.get('/me', (req: Request, res: Response) => {
-  if (isSetupRequired()) {
-    return res.json({ setupRequired: true, user: null });
-  }
+  const setupRequired = isSetupRequired();
   if (!req.user) {
-    return res.status(401).json({ setupRequired: false, user: null });
+    return res.status(setupRequired ? 200 : 401).json({ setupRequired, user: null });
   }
   return res.json({
-    setupRequired: false,
+    setupRequired,
     user: getUserById(req.user.id) || req.user,
   });
 });
@@ -176,6 +181,24 @@ router.put('/change-password', requireSession, (req: Request, res: Response) => 
     });
   } catch (error: any) {
     return res.status(400).json({ error: error.message || '修改密码失败' });
+  }
+});
+
+router.patch('/account/credentials', requireSession, requireAdmin, (req: Request, res: Response) => {
+  const body = req.body;
+  if (!body || typeof body !== 'object' || Array.isArray(body) ||
+      Object.keys(body).some(key => !['username', 'currentPassword', 'newPassword'].includes(key))) {
+    return res.status(400).json({ error: '账号修改参数无效' });
+  }
+  try {
+    const { user, token } = updateOwnAdminCredentials(
+      extractToken(req) || '', body.username, body.currentPassword, body.newPassword
+    );
+    setSessionCookie(res, token);
+    return res.json({ user });
+  } catch (error) {
+    if (error instanceof CredentialError) return res.status(error.status).json({ error: error.message });
+    return res.status(500).json({ error: '修改账号失败' });
   }
 });
 

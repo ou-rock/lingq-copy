@@ -26,7 +26,11 @@ router.post('/', async (req: Request, res: Response) => {
 
     const parsedRate = typeof rate === 'number' && rate > 0.5 && rate <= 2 ? rate : 1;
     const result = await synthesize(text, language as TargetLanguage, parsedRate);
-    return res.json(result);
+    const audioUrl =
+      req.baseUrl && result.audioUrl.startsWith('/api/tts/')
+        ? `${req.baseUrl}${result.audioUrl.slice('/api/tts'.length)}`
+        : result.audioUrl;
+    return res.json({ ...result, audioUrl });
   } catch (error: any) {
     const status = error?.status || 500;
     const message = status === 500

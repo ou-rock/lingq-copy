@@ -2,7 +2,7 @@
  * Express Authentication & Authorization Middleware (v3.0 Multi-user)
  *
  * Implements:
- * - Session token extraction from HttpOnly cookie `lingq_session` or `Authorization: Bearer`
+ * - Session token extraction from HttpOnly cookie `langrock_session` (legacy: `lingq_session`) or `Authorization: Bearer`
  * - Request user context attachment (`req.user`)
  * - Login attempt rate limiting
  * - Admin authorization checks
@@ -10,6 +10,7 @@
 
 import { Request, Response, NextFunction } from 'express';
 import { getSession, User, Session, countUsers } from '../services/auth-service';
+import { withCourseOwner } from '../course/lib/account-context';
 
 // Extend Express Request interface to carry user & session context
 declare global {
@@ -21,7 +22,12 @@ declare global {
   }
 }
 
-export const SESSION_COOKIE_NAME = 'lingq_session';
+export const SESSION_COOKIE_NAME = 'langrock_session';
+const LEGACY_SESSION_COOKIE_NAME = 'lingq_session';
+
+export function legacySessionToken(req: Request): string | null {
+  return parseCookies(req.headers.cookie)[LEGACY_SESSION_COOKIE_NAME] || null;
+}
 
 /** Parse raw Cookie header string into key-value map */
 export function parseCookies(cookieHeader: string | undefined): Record<string, string> {
@@ -43,9 +49,8 @@ export function parseCookies(cookieHeader: string | undefined): Record<string, s
 /** Extract session token from HttpOnly cookie or Authorization header */
 export function extractToken(req: Request): string | null {
   const cookies = parseCookies(req.headers.cookie);
-  if (cookies[SESSION_COOKIE_NAME]) {
-    return cookies[SESSION_COOKIE_NAME];
-  }
+  const token = cookies[SESSION_COOKIE_NAME] || cookies[LEGACY_SESSION_COOKIE_NAME];
+  if (token) return token;
 
   const authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith('Bearer ')) {
@@ -65,7 +70,7 @@ export function attachUserContext(req: Request, _res: Response, next: NextFuncti
       req.sessionContext = session;
     }
   }
-  next();
+  withCourseOwner(req.user?.id ?? null, next);
 }
 
 const STATE_CHANGING_METHODS = new Set(['POST', 'PUT', 'DELETE', 'PATCH']);
@@ -75,13 +80,31 @@ function isLoopbackHost(hostname: string): boolean {
   return normalized === 'localhost' || normalized === '127.0.0.1' || normalized === '::1';
 }
 
+function isLoopbackSocket(address: string | undefined): boolean {
+  if (!address) return false;
+  const normalized = address.toLowerCase().replace(/^::ffff:/, '');
+  return normalized === '127.0.0.1' || normalized === '::1';
+}
+
+function parseHostAuthority(authority: string): URL | null {
+  const trimmed = authority.trim();
+  if (!trimmed || /[/?#@\\\s]/.test(trimmed)) return null;
+  try {
+    return new URL(`http://${trimmed}`);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Reject browser requests that do not originate from this local application.
  *
  * Vite's development proxy changes the request Host to 127.0.0.1:3001 while
  * retaining a localhost:5173 Origin, so two loopback hosts are accepted as one
- * trusted local proxy boundary. Arbitrary names merely containing "localhost"
- * are deliberately not accepted.
+ * trusted local proxy boundary. Likewise, when the local langRock gateway or
+ * Tailscale Serve forwards over a loopback socket and records the client-facing
+ * Host in X-Forwarded-Host, matching that forwarded authority keeps LAN/Tailnet
+ * devices working without opening cross-origin browser requests.
  */
 export function requireSameOrigin(req: Request, res: Response, next: NextFunction): void {
   if (!STATE_CHANGING_METHODS.has(req.method)) {
@@ -105,15 +128,30 @@ export function requireSameOrigin(req: Request, res: Response, next: NextFunctio
 
   try {
     const originUrl = new URL(origin);
-    const hostHeader = req.get('host') || '';
-    const requestUrl = new URL(`http://${hostHeader}`);
-    const exactMatch = originUrl.host.toLowerCase() === requestUrl.host.toLowerCase();
-    const localProxyMatch =
-      isLoopbackHost(originUrl.hostname) && isLoopbackHost(requestUrl.hostname);
+    const requestUrl = parseHostAuthority(req.get('host') || '');
+    if (requestUrl) {
+      const exactMatch = originUrl.host.toLowerCase() === requestUrl.host.toLowerCase();
+      const localProxyMatch =
+        isLoopbackHost(originUrl.hostname) && isLoopbackHost(requestUrl.hostname);
 
-    if (exactMatch || localProxyMatch) {
-      next();
-      return;
+      if (exactMatch || localProxyMatch) {
+        next();
+        return;
+      }
+
+      if (isLoopbackSocket(req.socket?.remoteAddress) && isLoopbackHost(requestUrl.hostname)) {
+        const forwardedHeader = req.get('x-forwarded-host');
+        if (forwardedHeader) {
+          const forwardedHosts = forwardedHeader
+            .split(',')
+            .map((entry) => parseHostAuthority(entry))
+            .filter((url): url is URL => url !== null);
+          if (forwardedHosts.some((fw) => fw.host.toLowerCase() === originUrl.host.toLowerCase())) {
+            next();
+            return;
+          }
+        }
+      }
     }
   } catch {
     // Fall through to the shared rejection below.

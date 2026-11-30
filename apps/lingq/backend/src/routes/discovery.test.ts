@@ -76,6 +76,29 @@ describe('Web Discovery & Inbox System', () => {
     expect(res.body.userId).toBe(userA.id);
   });
 
+  it('requires an article URL to create a keyword source', async () => {
+    const app = makeApp();
+    const source = { name: 'Lesen', type: 'keyword', config: { query: 'Lesen' }, language: 'german' };
+    const rejected = await request(app).post('/api/discovery/sources').set('Cookie', userA.cookie).send(source);
+    expect(rejected.status).toBe(400);
+    expect(rejected.body.error).toContain('网址');
+    const config = { query: 'Lesen', url: 'https://example.com/lesen' };
+    const saved = await request(app).post('/api/discovery/sources').set('Cookie', userA.cookie).send({ ...source, config });
+    expect(saved.status).toBe(201);
+    expect(saved.body.config).toEqual(config);
+  });
+
+  it('repairs a saved keyword source in place while keeping its original query', async () => {
+    const app = makeApp();
+    const url = 'https://example.com/lesen';
+    getDatabase().prepare('INSERT INTO discovery_sources (id, user_id, type, name, config, language) VALUES (?, ?, ?, ?, ?, ?)')
+      .run('legacy-keyword', userA.id, 'keyword', 'Lesen', JSON.stringify({ query: 'Lesen' }), 'german');
+    const repaired = await request(app).patch('/api/discovery/sources/legacy-keyword/url').set('Cookie', userA.cookie).send({ url });
+    expect(repaired.status).toBe(200);
+    const sources = await request(app).get('/api/discovery/sources').set('Cookie', userA.cookie);
+    expect(sources.body).toMatchObject([{ id: 'legacy-keyword', config: { query: 'Lesen', url } }]);
+  });
+
   it('rejects intranet URLs due to SSRF protection', async () => {
     const app = makeApp();
     const res = await request(app)

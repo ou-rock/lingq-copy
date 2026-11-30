@@ -69,6 +69,31 @@ describe('authenticated data boundary', () => {
     expect(response.status).toBe(403);
   });
 
+  it('accepts a loopback-proxied Tailscale/LAN request whose X-Forwarded-Host matches Origin while still rejecting cross-origin origins', async () => {
+    const user = createUser('tailnet_owner', 'password123', 'admin');
+    const token = createSession(user.id);
+
+    const allowed = await request(app)
+      .post('/api/lessons')
+      .set('Cookie', `langrock_session=${token}`)
+      .set('Host', '127.0.0.1:3001')
+      .set('X-Forwarded-Host', 'desktop-cgnhi5v.tail5c56ca.ts.net')
+      .set('Origin', 'https://desktop-cgnhi5v.tail5c56ca.ts.net')
+      .send({ format: 'txt', language: 'german', title: 'iPad Test', text: 'Hallo Welt.' });
+
+    expect(allowed.status).toBe(201);
+
+    const blocked = await request(app)
+      .post('/api/lessons')
+      .set('Cookie', `langrock_session=${token}`)
+      .set('Host', '127.0.0.1:3001')
+      .set('X-Forwarded-Host', 'desktop-cgnhi5v.tail5c56ca.ts.net')
+      .set('Origin', 'https://attacker.invalid')
+      .send({ format: 'txt', language: 'german', text: 'Boeser Text.' });
+
+    expect(blocked.status).toBe(403);
+  });
+
   it('requires a session on every remaining user-scoped API surface', async () => {
     createUser('boundary_all_routes', 'password123', 'admin');
 

@@ -27,7 +27,7 @@ router.get('/:language', (req: Request, res: Response) => {
 router.post('/:word/result', (req: Request, res: Response) => {
   try {
     const word = decodeURIComponent(req.params.word as string);
-    const { language, result } = req.body;
+    const { language, result, dueAt } = req.body;
 
     if (!language) {
       return res.status(400).json({ error: '缺少语言参数 (language)' });
@@ -37,7 +37,13 @@ router.post('/:word/result', (req: Request, res: Response) => {
       return res.status(400).json({ error: '复习结果无效，必须为 remembered 或 forgotten' });
     }
 
-    processReview(word, language as TargetLanguage, result as ReviewResult, req.user?.id);
+    if (dueAt !== undefined && (typeof dueAt !== 'string' || !dueAt)) {
+      return res.status(400).json({ error: '复习排期无效' });
+    }
+    const outcome = processReview(word, language as TargetLanguage, result as ReviewResult, req.user?.id, dueAt);
+    if (outcome === 'stale') {
+      return res.status(409).json({ error: '这张卡的复习状态已更新，请重新加载卡片。' });
+    }
     return res.json({ success: true });
   } catch (error: any) {
     return res.status(500).json({ error: '处理复习结果失败: ' + (error.message || '未知错误') });

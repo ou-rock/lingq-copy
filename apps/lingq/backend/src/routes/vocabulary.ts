@@ -4,13 +4,18 @@
  */
 
 import { Router, Request, Response } from 'express';
-import { getWordStatus, updateWordStatus, addDefinition, markAsKnown } from '../services/vocabulary-service';
+import { resolveWordStatus, updateWordStatus, addDefinition, markAsKnown, rememberWordContext } from '../services/vocabulary-service';
 import { createPhrase, getPhrasesByLesson, deletePhrase } from '../services/phrase-service';
 import { scanPhrasesForArticle } from '../services/phrase-scanner-service';
 import { lookupWord } from '../services/dictionary-service';
+import { judgeComprehension } from '../course/comprehension';
+import { JEV_LANG_MAP, evaluateBatchComprehension } from '../services/blocker-snapshot-service';
 import { TargetLanguage, WordLevel } from '../types';
 import { getDatabase } from '../db/database';
+import { readerWordKeySql } from '../db/reader-word-key';
 import { chat } from '../services/llm-client';
+import { getCachedSentenceTranslation, setCachedSentenceTranslation } from '../services/translation-cache';
+import { preloadMinimalPage } from '../services/preload-service';
 import { requireAuth } from '../middleware/auth';
 import { rateLimiter } from '../middleware/rate-limit';
 
@@ -33,7 +38,7 @@ router.get('/vocabulary/:language', (req: Request, res: Response) => {
     const page = Math.max(1, parseInt(req.query.page as string) || 1);
     const perPage = Math.min(100, Math.max(1, parseInt(req.query.perPage as string) || 25));
     const filter = (req.query.filter as string) || 'all';
-    const search = (req.query.search as string) || '';
+    const search = ((req.query.search as string) || '').trim();
     const sort = (req.query.sort as string) || 'newest';
     const userId = req.user?.id;
     const db = getDatabase();
@@ -60,23 +65,37 @@ router.get('/vocabulary/:language', (req: Request, res: Response) => {
       `;
       countQuery = `SELECT COUNT(*) as total FROM phrases p WHERE p.language = ?${pUserCond}`;
     } else if (filter === 'review') {
+      // Start from the indexed due range; use the existing owner/word/language
+      // expression index to fetch only the matching learning words.
+      const dueWords = `FROM review_records rr CROSS JOIN words w
+        ON COALESCE(w.user_id, '') = COALESCE(rr.user_id, '')
+        AND w.text = rr.word_text AND w.language = rr.language
+        WHERE rr.language = ? AND rr.user_id IS ? AND rr.next_review_date <= datetime('now')
+        AND w.level IN (2, 3)`;
+      if (!userId) params.push(null);
       baseQuery = `
-        SELECT w.text, w.level, w.created_at, w.updated_at,
+        SELECT DISTINCT w.id, w.text, w.level, w.created_at, w.updated_at,
           (SELECT lt.part_of_speech FROM lesson_tokens lt WHERE lt.text = w.text LIMIT 1) as part_of_speech,
           (SELECT lt.reading FROM lesson_tokens lt WHERE lt.text = w.text LIMIT 1) as reading
-        FROM words w
-        WHERE w.language = ? AND w.level IN (2, 3)${wUserCond}
+        ${dueWords}
       `;
-      countQuery = `SELECT COUNT(*) as total FROM words w WHERE w.language = ? AND w.level IN (2, 3)${wUserCond}`;
+      countQuery = `SELECT COUNT(DISTINCT w.id) as total ${dueWords}`;
     } else {
+      // Older versions could demote a reviewed word to level 1. An explicit
+      // search lets its owner recover it without re-enrolling opted-out words.
+      const visibleLevels = search ? `(w.level >= 2 OR EXISTS (
+        SELECT 1 FROM review_records rr
+        WHERE rr.user_id IS w.user_id AND rr.word_text = w.text
+          AND rr.language = w.language AND rr.last_reviewed_at IS NOT NULL
+      ))` : 'w.level >= 2';
       baseQuery = `
         SELECT w.text, w.level, w.created_at, w.updated_at,
           (SELECT lt.part_of_speech FROM lesson_tokens lt WHERE lt.text = w.text LIMIT 1) as part_of_speech,
           (SELECT lt.reading FROM lesson_tokens lt WHERE lt.text = w.text LIMIT 1) as reading
         FROM words w
-        WHERE w.language = ? AND w.level >= 2${wUserCond}
+        WHERE w.language = ? AND ${visibleLevels}${wUserCond}
       `;
-      countQuery = `SELECT COUNT(*) as total FROM words w WHERE w.language = ? AND w.level >= 2${wUserCond}`;
+      countQuery = `SELECT COUNT(*) as total FROM words w WHERE w.language = ? AND ${visibleLevels}${wUserCond}`;
     }
 
     if (search) {
@@ -125,7 +144,7 @@ router.get('/vocabulary/:language', (req: Request, res: Response) => {
         ctxSql += ' AND user_id = ?';
         ctxParams.push(userId);
       }
-      ctxSql += ' LIMIT 1';
+      ctxSql += ' ORDER BY id DESC LIMIT 1';
       const ctx = db.prepare(ctxSql).get(...ctxParams) as { sentence: string } | undefined;
 
       return {
@@ -147,42 +166,107 @@ router.get('/vocabulary/:language', (req: Request, res: Response) => {
 });
 
 router.get('/words/:language', (req: Request, res: Response) => {
+  res.set('Cache-Control', 'private, no-cache').vary('Cookie').vary('Authorization');
   try {
     const language = req.params.language as TargetLanguage;
     const userId = req.user?.id;
     const db = getDatabase();
 
-    let wordsSql = 'SELECT text, language, level, created_at, updated_at FROM words WHERE language = ?';
-    const wordsParams: any[] = [language];
-    if (userId) {
-      wordsSql += ' AND user_id = ?';
-      wordsParams.push(userId);
+    const owner = userId ?? null;
+    const lessonId = req.query.lessonId;
+    if (lessonId !== undefined && (typeof lessonId !== 'string' || !lessonId)) {
+      return res.status(400).json({ error: '课程 ID 无效' });
+    }
+    if (lessonId && !db.prepare('SELECT 1 FROM lessons WHERE id=? AND language=? AND user_id IS ?')
+        .get(lessonId, language, owner)) {
+      return res.status(404).json({ error: '课程未找到' });
+    }
+    // Match the reader's case-sensitive token keys and saved multi-token phrases.
+    const scope = lessonId ? `WITH names(text) AS (
+      SELECT ${readerWordKeySql('text')} FROM lesson_tokens WHERE lesson_id = @lessonId
+      UNION SELECT ${readerWordKeySql('text')} FROM phrases WHERE lesson_id = @lessonId AND user_id IS @owner AND language = @language
+    )` : '';
+    const source = lessonId ? `names CROSS JOIN words w ON ${readerWordKeySql('w.text')} = names.text` : 'words w';
+    const rows = db.prepare(`${scope}
+      SELECT w.text, w.level, w.fluency_stage, w.silent_exposures, w.lookup_count,
+        w.seed_priority, w.seed_context, w.seed_lesson_id,
+        w.created_at, w.updated_at, d.definition
+      FROM ${source} LEFT JOIN word_definitions d ON d.word_text = w.text
+        AND d.language = w.language AND d.user_id IS w.user_id
+      WHERE coalesce(w.user_id,'') = coalesce(@owner,'') AND w.language = @language
+      ORDER BY w.id, d.id`).all({ owner, language, ...(lessonId ? { lessonId } : {}) }) as {
+      text: string; level: number; fluency_stage: string | null; silent_exposures: number | null;
+      lookup_count: number | null; seed_priority: number | null; seed_context: string | null;
+      seed_lesson_id: string | null; created_at: string; updated_at: string; definition: string | null;
+    }[];
+    const words = new Map<string, { text: string; language: string; level: number;
+      fluencyStage: string; silentExposures: number; lookupCount: number; seedPriority: number;
+      seedContext?: string; seedLessonId?: string;
+      createdAt: string; updatedAt: string; definitions: string[] }>();
+    for (const row of rows) {
+      let word = words.get(row.text);
+      if (!word) {
+        word = { text: row.text, language, level: row.level,
+          fluencyStage: row.fluency_stage || (row.level === 4 ? 'active' : row.level === 3 ? 'fluent' : row.level === 2 ? 'recognizable' : 'blind'),
+          silentExposures: row.silent_exposures ?? 0,
+          lookupCount: row.lookup_count ?? 0,
+          seedPriority: row.seed_priority ?? 0,
+          ...(row.seed_context ? { seedContext: row.seed_context } : {}),
+          ...(row.seed_lesson_id ? { seedLessonId: row.seed_lesson_id } : {}),
+          createdAt: row.created_at,
+          updatedAt: row.updated_at, definitions: [] };
+        words.set(row.text, word);
+      }
+      if (row.definition !== null) word.definitions.push(row.definition);
     }
 
-    const rows = db.prepare(wordsSql).all(...wordsParams) as { text: string; language: string; level: number; created_at: string; updated_at: string }[];
-
-    const words = rows.map(row => {
-      let defSql = 'SELECT definition FROM word_definitions WHERE word_text = ? AND language = ?';
-      const defParams: any[] = [row.text, language];
-      if (userId) {
-        defSql += ' AND user_id = ?';
-        defParams.push(userId);
-      }
-      const defs = db.prepare(defSql).all(...defParams) as { definition: string }[];
-
-      return {
-        text: row.text,
-        language: row.language,
-        level: row.level,
-        definitions: defs.map(d => d.definition),
-        createdAt: row.created_at,
-        updatedAt: row.updated_at,
-      };
-    });
-
-    return res.json(words);
+    return res.json(Array.from(words.values()));
   } catch (error: any) {
     return res.status(500).json({ error: '获取词汇列表失败: ' + (error.message || '未知错误') });
+  }
+});
+
+router.put('/words/batch-status', (req: Request, res: Response) => {
+  try {
+    const { language, level, words } = req.body;
+
+    if (!language) {
+      return res.status(400).json({ error: '缺少语言参数 (language)' });
+    }
+    if (!level || ![1, 2, 3, 4, 5].includes(level)) {
+      return res.status(400).json({ error: '等级无效，必须为 1-5 (level)' });
+    }
+    if (!Array.isArray(words) || words.length === 0) {
+      return res.status(400).json({ error: '缺少词汇列表 (words)' });
+    }
+
+    const cleaned = [...new Set(
+      words.filter((w): w is string => typeof w === 'string').map(w => w.trim()).filter(Boolean)
+    )];
+    if (cleaned.length === 0) {
+      return res.status(400).json({ error: '词汇列表为空' });
+    }
+
+    const originLessonId = typeof req.body?.origin?.lessonId === 'string'
+      ? req.body.origin.lessonId.trim()
+      : typeof req.body?.lessonId === 'string'
+        ? req.body.lessonId.trim()
+        : undefined;
+
+    const updated = getDatabase().transaction(() => {
+      for (const word of cleaned) {
+        if (level === 4) {
+          markAsKnown(word, language as TargetLanguage, req.user?.id, originLessonId);
+        } else {
+          updateWordStatus(word, language as TargetLanguage, level as WordLevel, req.user?.id, originLessonId);
+        }
+      }
+      return cleaned.length;
+    })();
+
+    return res.json({ updated, level, words: cleaned });
+  } catch (error: any) {
+    return res.status(500).json({ error: '批量更新词汇状态失败: ' + (error.message || '未知错误') });
   }
 });
 
@@ -199,7 +283,19 @@ router.put('/words/:word/status', (req: Request, res: Response) => {
       return res.status(400).json({ error: '等级无效，必须为 1-5 (level)' });
     }
 
-    const result = updateWordStatus(word, language as TargetLanguage, level as WordLevel, req.user?.id);
+    const originLessonId = typeof req.body?.origin?.lessonId === 'string'
+      ? req.body.origin.lessonId.trim()
+      : typeof req.body?.lessonId === 'string'
+        ? req.body.lessonId.trim()
+        : undefined;
+
+    const result = getDatabase().transaction(() => {
+      const status = updateWordStatus(word, language as TargetLanguage, level as WordLevel, req.user?.id, originLessonId);
+      if ((level === 2 || level === 3) && req.user?.id) {
+        rememberWordContext(word, language, req.user.id, req.body.origin);
+      }
+      return status;
+    })();
     return res.json(result);
   } catch (error: any) {
     return res.status(500).json({ error: '更新词汇状态失败: ' + (error.message || '未知错误') });
@@ -219,7 +315,18 @@ router.post('/words/:word/definition', (req: Request, res: Response) => {
       return res.status(400).json({ error: '缺少释义 (definition)' });
     }
 
-    addDefinition(word, language as TargetLanguage, definition, req.user?.id);
+    const originLessonId = typeof req.body?.origin?.lessonId === 'string'
+      ? req.body.origin.lessonId.trim()
+      : typeof req.body?.lessonId === 'string'
+        ? req.body.lessonId.trim()
+        : undefined;
+
+    getDatabase().transaction(() => {
+      addDefinition(word, language as TargetLanguage, definition, req.user?.id, originLessonId);
+      if (req.user?.id) {
+        rememberWordContext(word, language, req.user.id, req.body.origin);
+      }
+    })();
     return res.status(201).json({ success: true });
   } catch (error: any) {
     return res.status(500).json({ error: '添加释义失败: ' + (error.message || '未知错误') });
@@ -292,13 +399,126 @@ router.put('/words/:word/known', (req: Request, res: Response) => {
       return res.status(400).json({ error: '缺少语言参数 (language)' });
     }
 
-    const result = markAsKnown(word, language as TargetLanguage, req.user?.id);
+    const originLessonId = typeof req.body?.origin?.lessonId === 'string'
+      ? req.body.origin.lessonId.trim()
+      : typeof req.body?.lessonId === 'string'
+        ? req.body.lessonId.trim()
+        : undefined;
+
+    const result = markAsKnown(word, language as TargetLanguage, req.user?.id, originLessonId);
     return res.json(result);
   } catch (error: any) {
     return res.status(500).json({ error: '标记已知失败: ' + (error.message || '未知错误') });
   }
 });
 
+
+/**
+ * POST /api/comprehension/:language/batch — Batch-estimate understanding
+ * probabilities via Jev for a list of words (chunked to reuse Jev's shared
+ * known-words state and on-disk cache).
+ */
+router.post('/comprehension/:language/batch', async (req: Request, res: Response) => {
+  try {
+    const language = req.params.language as TargetLanguage;
+    const jevLang = JEV_LANG_MAP[language];
+    if (!jevLang) {
+      return res.status(400).json({ error: '不支持的语言: ' + language });
+    }
+
+    const rawItems = Array.isArray(req.body?.items) ? req.body.items : [];
+    if (rawItems.length === 0) {
+      return res.json({ available: true, error: null, model: null, results: {} });
+    }
+
+    const owner = req.user?.id ?? null;
+    const db = getDatabase();
+    const lessonId = typeof req.body?.lessonId === 'string' ? req.body.lessonId.trim() : '';
+    const articleTitle = typeof req.body?.articleTitle === 'string' ? req.body.articleTitle.trim() : '';
+    const articleText = typeof req.body?.articleText === 'string' ? req.body.articleText.trim() : '';
+
+    const evalRes = await evaluateBatchComprehension(db, {
+      language,
+      owner,
+      items: rawItems,
+      lessonId,
+      articleTitle,
+      articleText,
+    });
+
+    return res.json({
+      available: evalRes.available,
+      error: evalRes.error,
+      model: evalRes.model,
+      results: evalRes.results,
+      ...(evalRes.seriesInfo ? { seriesInfo: evalRes.seriesInfo } : {}),
+    });
+  } catch (error: any) {
+    return res.status(500).json({ error: '批量理解概率评估失败: ' + (error.message || '未知错误') });
+  }
+});
+
+/**
+ * GET /api/comprehension/:language/:word — Estimate learner's probability of
+ * understanding a single word/phrase via Jev (with cache + fallback).
+ */
+router.get('/comprehension/:language/:word', async (req: Request, res: Response) => {
+  try {
+    const language = req.params.language as TargetLanguage;
+    const word = decodeURIComponent(req.params.word as string).trim();
+
+    if (!word) {
+      return res.status(400).json({ error: '缺少查询词 (word)' });
+    }
+
+    const jevLang = JEV_LANG_MAP[language];
+    if (!jevLang) {
+      return res.status(400).json({ error: '不支持的语言: ' + language });
+    }
+
+    const baseForm = typeof req.query.baseForm === 'string' ? req.query.baseForm.trim() : '';
+    const isPhrase = req.query.isPhrase === '1';
+    const owner = req.user?.id ?? null;
+    const db = getDatabase();
+
+    const knownRows = db.prepare(
+      `SELECT DISTINCT text FROM words WHERE language = ? AND COALESCE(user_id, '') = COALESCE(?, '') AND level = 4`
+    ).all(language, owner) as { text: string }[];
+    const known = knownRows.map(r => r.text.toLowerCase()).filter(Boolean);
+
+    const status = resolveWordStatus(word, language, req.user?.id, baseForm);
+    const readerLevel = status?.level ?? 0;
+
+    const key = (baseForm && baseForm !== '*' ? baseForm : word).toLowerCase();
+    const tokens = isPhrase ? word.split(/\s+/).filter(Boolean).map(t => t.toLowerCase()) : [key];
+
+    const result = await judgeComprehension({
+      lang: jevLang,
+      known,
+      items: [{
+        key,
+        surface: word,
+        kind: isPhrase ? 'chunk' : 'word',
+        tokens: tokens.length ? tokens : [key],
+        readerLevel,
+      }],
+    });
+
+    const verdict = result.verdicts[key];
+    return res.json({
+      word,
+      language,
+      understands: verdict ? verdict.understands : null,
+      effort: verdict ? verdict.effort : null,
+      source: verdict ? verdict.source : 'heuristic',
+      model: verdict?.model || result.model || null,
+      available: result.available,
+      error: result.error,
+    });
+  } catch (error: any) {
+    return res.status(500).json({ error: '理解概率评估失败: ' + (error.message || '未知错误') });
+  }
+});
 
 /**
  * GET /api/dictionary/:language/:word — Lookup word in external dictionaries
@@ -317,15 +537,52 @@ router.get('/dictionary/:language/:word', async (req: Request, res: Response) =>
       return res.status(400).json({ error: '不支持的语言: ' + language });
     }
 
-    const results = await lookupWord(word, language);
+    const results = await lookupWord(word, language, req.query.retry === '1');
     return res.json(results);
-  } catch (error: any) {
-    return res.status(500).json({ error: '词典查询失败: ' + (error.message || '未知错误') });
+  } catch {
+    return res.status(500).json({ error: '词典查询失败，请重试' });
   }
 });
 
 /**
- * GET /api/translate/:language — Translate a sentence using DeepSeek AI
+ * POST /api/translate/preload — Batch-preload the minimal set of unlearned words,
+ * sentences, and TTS audio for an iPad reading page.
+ */
+router.post('/translate/preload', async (req: Request, res: Response) => {
+  try {
+    const language = req.body?.language as TargetLanguage;
+    const validLanguages: TargetLanguage[] = ['japanese', 'cantonese', 'german', 'italian', 'korean'];
+    if (!language || !validLanguages.includes(language)) {
+      return res.status(400).json({ error: '不支持的目标语言' });
+    }
+
+    const result = await preloadMinimalPage({
+      language,
+      rate: typeof req.body?.rate === 'number' ? req.body.rate : 0.9,
+      words: Array.isArray(req.body?.words) ? req.body.words : [],
+      sentences: Array.isArray(req.body?.sentences) ? req.body.sentences : [],
+      includeTranslate: req.body?.includeTranslate !== false,
+      includeTts: req.body?.includeTts !== false,
+    });
+
+    // Prefix `/api/tts/...` with `/reader` when accessed through the unified gateway.
+    const prefix = req.baseUrl.startsWith('/reader') ? '/reader' : '';
+    if (prefix) {
+      for (const entry of Object.values(result.tts)) {
+        if (entry.audioUrl.startsWith('/api/tts/')) {
+          entry.audioUrl = `${prefix}${entry.audioUrl}`;
+        }
+      }
+    }
+
+    return res.json(result);
+  } catch (error: any) {
+    return res.status(500).json({ error: '预加载失败: ' + (error?.message || '未知错误') });
+  }
+});
+
+/**
+ * GET /api/translate/:language — Translate a sentence using configured LLM (cached on disk)
  * Query param: text (the sentence to translate)
  */
 router.get('/translate/:language', async (req: Request, res: Response) => {
@@ -337,25 +594,34 @@ router.get('/translate/:language', async (req: Request, res: Response) => {
       return res.status(400).json({ error: '缺少翻译文本 (text)' });
     }
 
+    const cached = getCachedSentenceTranslation(language, text);
+    if (cached) {
+      return res.json({ translation: cached, cached: true });
+    }
+
     const langNames: Record<string, string> = {
       japanese: '日语', cantonese: '粤语', german: '德语', italian: '意大利语', korean: '韩语',
     };
     const srcName = langNames[language] || language;
 
-    // Shared client: falls over to Volcengine Ark if DeepSeek is unreachable.
+    // Shared client: falls over to Volcengine Ark / StepFun if DeepSeek is unreachable.
     const result = await chat({
       system: SENTENCE_TRANSLATION_SYSTEM_PROMPT,
       user: `源语言：${srcName}\n<sentence>${text}</sentence>`,
       tier: 'flash',
-      maxTokens: 200,
+      maxTokens: 240,
       temperature: 0.1,
-      timeoutMs: 8000,
+      timeoutMs: 20_000,
       label: 'Translate',
     });
 
-    return res.json({ translation: result.content || '(翻译失败)' });
-  } catch (error: any) {
-    return res.status(500).json({ error: '翻译失败: ' + (error.message || '未知错误') });
+    const translation = result.content || '(翻译失败)';
+    if (result.content) {
+      setCachedSentenceTranslation(language, text, translation);
+    }
+    return res.json({ translation, cached: false });
+  } catch {
+    return res.status(500).json({ error: '翻译暂时不可用，请重试' });
   }
 });
 

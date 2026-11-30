@@ -1,3 +1,4 @@
+import { log } from '../logging';
 import { Request, Response, Router } from 'express';
 import {
   completeOAuthCallback,
@@ -28,7 +29,7 @@ function handleError(res: Response, error: unknown): Response {
   if (error instanceof OAuthServiceError) {
     return res.status(error.statusCode).json({ error: error.message, code: error.code });
   }
-  console.error('[oauth] unexpected error', error);
+  log.fail('OPERATION_FAILED', { operation: 'oauth', reason: 'provider-error' });
   return res.status(500).json({ error: '第三方登录服务异常', code: 'OAUTH_INTERNAL_ERROR' });
 }
 
@@ -82,7 +83,7 @@ router.get('/:provider/callback', async (req: Request, res: Response) => {
     if (error instanceof OAuthServiceError) {
       return res.status(error.statusCode).type('text/plain').send(error.message);
     }
-    console.error('[oauth] callback failed', error);
+    log.fail('OPERATION_FAILED', { operation: 'oauth', reason: 'callback-failed' });
     return res.status(500).type('text/plain').send('第三方登录回调处理失败');
   }
 });
