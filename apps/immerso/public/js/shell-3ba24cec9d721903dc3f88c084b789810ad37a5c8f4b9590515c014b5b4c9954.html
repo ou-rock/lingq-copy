@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>互动课程 · langRock</title>
+  <meta name="description" content="在 langRock 互动课程里看图听音、选答案、跟读和复习。" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#fffaf4" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="沉浸语" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪨</text></svg>" />
+  <script type="module" crossorigin src="/js/course-bnzfqyMD.js"></script>
+  <link rel="stylesheet" crossorigin href="/js/course-B6GpDzYr.css">
+</head>
+<body>
+  <div id="root"></div>
+
+  <script>
+    // ─── langRock 挂载适配器 ───────────────────────────────────────────
+    // course 模块统一挂载于网关 /course 下：视图里的绝对路径请求
+    // （fetch('/api/...')、fetch('/data/...')、导出锚点）在此统一加前缀。
+    // 独立部署（根路径）时不做任何改写，行为与原来完全一致。
+    (function () {
+      if (!location.pathname.startsWith('/course')) return;
+      var nativeFetch = window.fetch;
+      window.fetch = function (input, init) {
+        if (typeof input === 'string' && /^\/(api|data)\//.test(input)) {
+          input = '/course' + input;
+        }
+        return nativeFetch.call(this, input, init);
+      };
+      document.addEventListener('click', function (event) {
+        var anchor = event.target && event.target.closest
+          ? event.target.closest('a[href^="/api"], a[href^="/data"]')
+          : null;
+        if (anchor) anchor.href = '/course' + anchor.getAttribute('href');
+      });
+    })();
+  </script>
+  <script>
+    // PWA：注册 Service Worker（离线应用外壳 + 已听发音的离线播放）。
+    // 挂载于网关 /course 时把作用域限制在 /course/，避免拦截门户与 reader 模块。
+    //
+    // L1 修正（两处，见 react-migration-design.md §2 L1）：
+    //   1. 门户链接是 /course（无尾斜杠），而 SW scope 是 /course/——
+    //      /course 不是 /course/ 的前缀扩展，挂载态下 SW 从未受控。
+    //      无尾斜杠访问时先用 replaceState 规范化到 /course/（不产生额外导航），
+    //      再走注册流程。
+    //   2. 页面由已激活的 SW 打开时 controller 为空（clients.claim 之前），
+    //      注册后若 controller 仍为空而 reg.active 已在，主动 postMessage claim，
+    //      让当前页面立即纳入 SW 控制（sw.template.js 的 'claim' 分支接住）。
+    (function () {
+      if (location.pathname === '/course') {
+        history.replaceState(null, '', '/course/' + location.search + location.hash);
+      }
+      if (!('serviceWorker' in navigator)) return;
+      window.addEventListener('load', () => {
+        var options = location.pathname.startsWith('/course') ? { scope: '/course/' } : undefined;
+        navigator.serviceWorker.register('/sw.js', options).then((reg) => {
+          if (!navigator.serviceWorker.controller && reg.active) {
+            reg.active.postMessage({ type: 'claim' });
+          }
+        }).catch((err) => {
+          console.warn('[pwa] Service Worker 注册失败（不影响在线使用）', err);
+        });
+      });
+    })();
+  </script>
+<!--langrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-paddinglangrock-course-shell-pad-->
+</body>
+</html>
