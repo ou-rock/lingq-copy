@@ -22,6 +22,12 @@ CREATE TABLE IF NOT EXISTS sessions (
 );
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
 
+-- A browser profile can only resume the dedicated member created for its device cookie.
+CREATE TABLE IF NOT EXISTS local_scan_devices (
+  device_hash TEXT PRIMARY KEY NOT NULL,
+  user_id TEXT NOT NULL UNIQUE REFERENCES users(id) ON DELETE CASCADE
+);
+
 -- 外部登录身份。不同 provider/subject 始终映射到不同本地账号，不按邮箱自动合并。
 CREATE TABLE IF NOT EXISTS external_identities (
   id TEXT PRIMARY KEY,
@@ -65,8 +71,22 @@ CREATE TABLE IF NOT EXISTS lessons (
   title TEXT NOT NULL,
   language TEXT NOT NULL,
   content TEXT NOT NULL,
-  imported_at TEXT NOT NULL DEFAULT (datetime('now'))
+  imported_at TEXT NOT NULL DEFAULT (datetime('now')),
+  source_kind TEXT CHECK (source_kind IN ('manual', 'file', 'web', 'html', 'ai', 'unknown')),
+  cefr_level TEXT CHECK (cefr_level IN ('A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'unknown')),
+  last_read_at TEXT,
+  folder_id TEXT
 );
+
+-- 文件夹（阅读器课程整理）：一课属一个文件夹，COALESCE(user_id,'') 隔离
+CREATE TABLE IF NOT EXISTS folders (
+  id TEXT PRIMARY KEY,
+  user_id TEXT,
+  name TEXT NOT NULL,
+  position INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_folders_user ON folders(COALESCE(user_id, ''), position, created_at);
 
 -- 分词结果表
 CREATE TABLE IF NOT EXISTS lesson_tokens (
@@ -90,9 +110,50 @@ CREATE TABLE IF NOT EXISTS words (
   text TEXT NOT NULL,
   language TEXT NOT NULL,
   level INTEGER NOT NULL DEFAULT 1,
+  fluency_stage TEXT NOT NULL DEFAULT 'blind' CHECK (fluency_stage IN ('blind', 'recognizable', 'fluent', 'active')),
+  silent_exposures INTEGER NOT NULL DEFAULT 0,
+  last_silent_lesson_id TEXT,
+  lookup_count INTEGER NOT NULL DEFAULT 0,
+  seed_priority REAL NOT NULL DEFAULT 0,
+  seed_context TEXT,
+  seed_lesson_id TEXT,
+  seed_state TEXT,
+  seed_carried_at TEXT,
+  seed_met_count INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT (datetime('now')),
   updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+-- 词友记（seed companion journal，PRD §8.2）：带走时落 'carrying'，收服时转 'captured'
+CREATE TABLE IF NOT EXISTS seed_journal (
+  id TEXT PRIMARY KEY,
+  user_id TEXT,
+  word TEXT NOT NULL,
+  language TEXT NOT NULL,
+  origin_lesson_id TEXT NOT NULL,
+  origin_sentence TEXT,
+  carried_at TEXT NOT NULL,
+  reunion_lesson_id TEXT,
+  reunion_at TEXT,
+  captured_at TEXT,
+  reunion_count INTEGER NOT NULL DEFAULT 0,
+  state TEXT NOT NULL DEFAULT 'carrying'
+);
+CREATE INDEX IF NOT EXISTS idx_seed_journal_user ON seed_journal(COALESCE(user_id, ''), language, carried_at DESC);
+
+-- 啊哈事件流（aha events，PRD §8.3）：指标与重逢序列推导的唯一事件源
+CREATE TABLE IF NOT EXISTS aha_events (
+  id TEXT PRIMARY KEY,
+  user_id TEXT,
+  word TEXT NOT NULL,
+  language TEXT NOT NULL,
+  lesson_id TEXT NOT NULL,
+  page_index INTEGER NOT NULL,
+  reunion_count INTEGER NOT NULL,
+  channel TEXT NOT NULL,           -- 'toast' | 'silent'
+  fired_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_aha_events_user_time ON aha_events(COALESCE(user_id, ''), fired_at DESC);
 
 -- 词汇释义表
 CREATE TABLE IF NOT EXISTS word_definitions (
@@ -126,6 +187,22 @@ CREATE TABLE IF NOT EXISTS review_records (
   consecutive_correct INTEGER NOT NULL DEFAULT 0,
   consecutive_wrong INTEGER NOT NULL DEFAULT 0,
   last_reviewed_at TEXT
+);
+
+-- Retrying one logical import returns its committed lesson IDs.
+CREATE TABLE IF NOT EXISTS material_import_receipts (
+  owner TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  request_key TEXT NOT NULL,
+  signature TEXT NOT NULL,
+  lesson_ids TEXT NOT NULL,
+  PRIMARY KEY(owner, request_key)
+) WITHOUT ROWID;
+
+-- At most one acknowledgement per review card, including after the app restarts.
+CREATE TABLE IF NOT EXISTS review_submissions (
+  review_id INTEGER PRIMARY KEY REFERENCES review_records(id) ON DELETE CASCADE,
+  due_at TEXT NOT NULL,
+  result TEXT NOT NULL
 );
 
 -- 词组表
@@ -234,7 +311,33 @@ CREATE TABLE IF NOT EXISTS daily_ai_quota (
   PRIMARY KEY (user_id, endpoint_key, usage_date)
 );
 
+-- 课程阶段性结案快照表（渐进式阅读闭环）
+CREATE TABLE IF NOT EXISTS lesson_closures (
+  id TEXT PRIMARY KEY,
+  lesson_id TEXT NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
+  user_id TEXT,
+  stage INTEGER NOT NULL CHECK (stage IN (1, 2, 3)),
+  closed_at TEXT NOT NULL DEFAULT (datetime('now')),
+  self_rating TEXT CHECK (self_rating IN ('gist', 'smooth', 'hard')),
+  pages_read INTEGER NOT NULL DEFAULT 0,
+  total_pages INTEGER NOT NULL DEFAULT 1,
+  friction_rate REAL NOT NULL DEFAULT 0,
+  sentence_translate_rate REAL NOT NULL DEFAULT 0,
+  estimated_understanding REAL NOT NULL DEFAULT 0,
+  carry_over_words_json TEXT NOT NULL DEFAULT '[]',
+  parked_words_json TEXT NOT NULL DEFAULT '[]',
+  silent_passed_words_json TEXT NOT NULL DEFAULT '[]',
+  vocab_snapshot_json TEXT NOT NULL DEFAULT '{}',
+  ai_summary TEXT NOT NULL DEFAULT '',
+  gist_quiz_correct INTEGER,
+  read_along_used INTEGER NOT NULL DEFAULT 0,
+  playback_rate REAL
+);
+
 -- 索引
+CREATE INDEX IF NOT EXISTS idx_lesson_closures_user_lesson ON lesson_closures(user_id, lesson_id, closed_at DESC);
+CREATE INDEX IF NOT EXISTS idx_lesson_closures_lookup ON lesson_closures(lesson_id, COALESCE(user_id, ''), closed_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_lesson_closures_user_stage ON lesson_closures(user_id, stage, closed_at DESC);
 CREATE INDEX IF NOT EXISTS idx_writing_records_user_language_time ON writing_records(user_id, language, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_writing_feedback_record ON writing_feedback_items(record_id);
 CREATE INDEX IF NOT EXISTS idx_writing_collection_user_language_time ON writing_collection(user_id, language, created_at DESC);
@@ -247,4 +350,65 @@ CREATE INDEX IF NOT EXISTS idx_word_definitions_lookup ON word_definitions(word_
 CREATE INDEX IF NOT EXISTS idx_discovery_sources_user ON discovery_sources(user_id);
 CREATE INDEX IF NOT EXISTS idx_discovery_inbox_user ON discovery_inbox(user_id, language, status);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_discovery_inbox_dedup ON discovery_inbox(user_id, url_hash);
+
+-- 词库快照版本与个人校准偏置状态（每用户 × 每语种）
+CREATE TABLE IF NOT EXISTS vocab_snapshot_state (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id TEXT,
+  language TEXT NOT NULL,
+  vocab_version INTEGER NOT NULL DEFAULT 0,
+  known_hash TEXT NOT NULL DEFAULT '',
+  closures_since_fallback INTEGER NOT NULL DEFAULT 0,
+  mastered_since_fallback INTEGER NOT NULL DEFAULT 0,
+  jev_bias REAL NOT NULL DEFAULT 0,
+  calibration_samples INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_vocab_snapshot_state_unique
+  ON vocab_snapshot_state(COALESCE(user_id, ''), language);
+
+-- 文章卡点快照缓存（按词库版本与算法版本冻结）
+CREATE TABLE IF NOT EXISTS lesson_blocker_snapshots (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  lesson_id TEXT NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
+  user_id TEXT,
+  language TEXT NOT NULL,
+  vocab_version INTEGER NOT NULL DEFAULT 0,
+  known_hash TEXT NOT NULL DEFAULT '',
+  algo_version TEXT NOT NULL,
+  rule_version TEXT NOT NULL,
+  source TEXT NOT NULL CHECK (source IN ('jev', 'stepfun', 'local-chat', 'llm', 'heuristic')),
+  model TEXT,
+  unmastered_count INTEGER NOT NULL DEFAULT 0,
+  blocker_count INTEGER NOT NULL DEFAULT 0,
+  payload_json TEXT NOT NULL DEFAULT '{}',
+  computed_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_lesson_blocker_snapshots_unique
+  ON lesson_blocker_snapshots(COALESCE(user_id, ''), lesson_id);
+CREATE INDEX IF NOT EXISTS idx_lesson_blocker_snapshots_user_lang
+  ON lesson_blocker_snapshots(COALESCE(user_id, ''), language, vocab_version);
+
+-- 后台卡点重算持久化队列
+CREATE TABLE IF NOT EXISTS blocker_recompute_queue (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  lesson_id TEXT NOT NULL REFERENCES lessons(id) ON DELETE CASCADE,
+  user_id TEXT,
+  language TEXT NOT NULL,
+  priority INTEGER NOT NULL DEFAULT 10,
+  reason TEXT NOT NULL,
+  target_vocab_version INTEGER NOT NULL DEFAULT 0,
+  target_algo_version TEXT NOT NULL,
+  force INTEGER NOT NULL DEFAULT 0 CHECK (force IN (0, 1)),
+  status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'running', 'done', 'failed')),
+  attempts INTEGER NOT NULL DEFAULT 0,
+  last_error TEXT,
+  next_retry_at TEXT,
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_blocker_recompute_queue_unique
+  ON blocker_recompute_queue(COALESCE(user_id, ''), lesson_id);
+CREATE INDEX IF NOT EXISTS idx_blocker_recompute_queue_pick
+  ON blocker_recompute_queue(status, priority DESC, updated_at ASC);
 

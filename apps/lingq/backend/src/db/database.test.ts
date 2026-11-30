@@ -62,6 +62,8 @@ describe('Database initialization', () => {
     expect(tableNames).toContain('review_records');
     expect(tableNames).toContain('phrases');
     expect(tableNames).toContain('settings');
+    expect(tableNames).toContain('seed_journal');
+    expect(tableNames).toContain('aha_events');
   });
 
   it('should create all required indexes', () => {
@@ -79,6 +81,8 @@ describe('Database initialization', () => {
     expect(indexNames).toContain('idx_lesson_tokens_lesson');
     expect(indexNames).toContain('idx_review_next');
     expect(indexNames).toContain('idx_word_definitions_lookup');
+    expect(indexNames).toContain('idx_seed_journal_user');
+    expect(indexNames).toContain('idx_aha_events_user_time');
   });
 
   it('should return the same instance on subsequent calls', () => {

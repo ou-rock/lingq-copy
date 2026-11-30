@@ -1,4 +1,8 @@
-import Database from 'better-sqlite3';
+import { log } from '../logging';
+import type Database from 'better-sqlite3';
+import { TimedDatabase } from './timed-database';
+import { readerWordKeySql } from './reader-word-key';
+import { installLessonCatalog } from './lesson-catalog';
 import path from 'path';
 import fs from 'fs';
 import { getDataDirectory } from '../runtime-paths';
@@ -24,6 +28,12 @@ export const USER_SCOPED_TABLES = [
   'writing_records',
   'writing_collection',
   'daily_ai_quota',
+  'lesson_closures',
+  'seed_journal',
+  'aha_events',
+  'vocab_snapshot_state',
+  'lesson_blocker_snapshots',
+  'blocker_recompute_queue',
 ] as const;
 
 
@@ -43,10 +53,12 @@ export function getDatabase(dbPath: string = DEFAULT_DB_PATH): Database.Database
   }
 
   const nativeBinding = process.env.BETTER_SQLITE3_NATIVE_BINDING?.trim();
-  db = new Database(dbPath, nativeBinding ? { nativeBinding } : undefined);
+  db = new TimedDatabase(dbPath, nativeBinding ? { nativeBinding } : undefined);
 
-  // Enable WAL mode for better concurrent access
+  // Enable WAL mode and busy_timeout for concurrent reader/importer access
   db.pragma('journal_mode = WAL');
+  db.pragma('busy_timeout = 5000');
+  db.pragma('synchronous = NORMAL');
 
   // Enable foreign keys
   db.pragma('foreign_keys = ON');
@@ -187,6 +199,16 @@ function runMigration(database: Database.Database, dbPath: string): void {
   if (!lessonColumns.includes('audio_url')) {
     database.exec('ALTER TABLE lessons ADD COLUMN audio_url TEXT');
   }
+  if (!lessonColumns.includes('source_kind') || !lessonColumns.includes('cefr_level')) {
+    database.transaction(() => {
+      if (!lessonColumns.includes('source_kind')) {
+        database.exec("ALTER TABLE lessons ADD COLUMN source_kind TEXT CHECK (source_kind IN ('manual', 'file', 'web', 'html', 'ai', 'unknown'))");
+      }
+      if (!lessonColumns.includes('cefr_level')) {
+        database.exec("ALTER TABLE lessons ADD COLUMN cefr_level TEXT CHECK (cefr_level IN ('A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'unknown'))");
+      }
+    })();
+  }
 
   if (tableExists(database, 'discovery_inbox')) {
     const inboxColumns = tableColumns(database, 'discovery_inbox');
@@ -211,7 +233,7 @@ function runMigration(database: Database.Database, dbPath: string): void {
   if (needsUserMigration) {
     const backupPath = backupBeforeMigration(database, dbPath);
     if (backupPath) {
-      console.log(`[migration] pre-v3 backup written to ${backupPath}`);
+      log.info('OPERATION_COMPLETED', { operation: 'migration-backup' });
     }
 
     const migrate = database.transaction(() => {
@@ -267,16 +289,114 @@ function runMigration(database: Database.Database, dbPath: string): void {
     migrate();
   }
 
+  // Progressive reading & fluency spectrum migration for existing words tables
+  const wordColumns = tableColumns(database, 'words');
+  let addedFluencyColumn = false;
+  if (!wordColumns.includes('fluency_stage')) {
+    database.exec(
+      "ALTER TABLE words ADD COLUMN fluency_stage TEXT NOT NULL DEFAULT 'blind' CHECK (fluency_stage IN ('blind', 'recognizable', 'fluent', 'active'))"
+    );
+    addedFluencyColumn = true;
+  }
+  if (!wordColumns.includes('silent_exposures')) {
+    database.exec('ALTER TABLE words ADD COLUMN silent_exposures INTEGER NOT NULL DEFAULT 0');
+  }
+  if (!wordColumns.includes('last_silent_lesson_id')) {
+    database.exec('ALTER TABLE words ADD COLUMN last_silent_lesson_id TEXT');
+  }
+  if (!wordColumns.includes('lookup_count')) {
+    database.exec('ALTER TABLE words ADD COLUMN lookup_count INTEGER NOT NULL DEFAULT 0');
+  }
+  if (!wordColumns.includes('seed_priority')) {
+    database.exec('ALTER TABLE words ADD COLUMN seed_priority REAL NOT NULL DEFAULT 0');
+  }
+  if (!wordColumns.includes('seed_context')) {
+    database.exec('ALTER TABLE words ADD COLUMN seed_context TEXT');
+  }
+  if (!wordColumns.includes('seed_lesson_id')) {
+    database.exec('ALTER TABLE words ADD COLUMN seed_lesson_id TEXT');
+  }
+  // Seed companion lifecycle columns (PRD §8.1). seed_state has no DB-level
+  // CHECK: the six-state whitelist is validated server-side, matching the
+  // unconstrained style of the other seed_* columns.
+  if (!wordColumns.includes('seed_state')) {
+    database.exec('ALTER TABLE words ADD COLUMN seed_state TEXT');
+  }
+  if (!wordColumns.includes('seed_carried_at')) {
+    database.exec('ALTER TABLE words ADD COLUMN seed_carried_at TEXT');
+  }
+  if (!wordColumns.includes('seed_met_count')) {
+    database.exec('ALTER TABLE words ADD COLUMN seed_met_count INTEGER NOT NULL DEFAULT 0');
+  }
+  // Backfill legacy carried seeds (seed_priority > 0 but no lifecycle state yet)
+  // so long-idle seeds enter the awaiting/reunion track instead of dangling.
+  // Failure degrades to a skip and never blocks startup.
+  if (wordColumns.includes('seed_state') && wordColumns.includes('seed_carried_at')) {
+    try {
+      database.exec(`
+        UPDATE words
+        SET seed_state = 'carried', seed_carried_at = COALESCE(seed_carried_at, updated_at)
+        WHERE seed_priority > 0 AND seed_state IS NULL
+      `);
+    } catch (err) {
+      log.warn('OPERATION_DEGRADED', { operation: 'seed-backfill', reason: String(err) });
+    }
+  }
+  if (addedFluencyColumn) {
+    database.exec(`
+      UPDATE words
+      SET fluency_stage = CASE level
+        WHEN 2 THEN 'recognizable'
+        WHEN 3 THEN 'fluent'
+        WHEN 4 THEN 'active'
+        ELSE 'blind'
+      END
+      WHERE level IN (2, 3, 4)
+    `);
+  }
+
+  // Reader library organization (recently-read + folders): idempotent column/table adds.
+  const lessonCols = tableColumns(database, 'lessons');
+  if (!lessonCols.includes('last_read_at')) {
+    database.exec('ALTER TABLE lessons ADD COLUMN last_read_at TEXT');
+  }
+  if (!lessonCols.includes('folder_id')) {
+    database.exec('ALTER TABLE lessons ADD COLUMN folder_id TEXT');
+  }
+  database.exec(`
+    CREATE TABLE IF NOT EXISTS folders (
+      id TEXT PRIMARY KEY,
+      user_id TEXT,
+      name TEXT NOT NULL,
+      position INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_folders_user ON folders(COALESCE(user_id, ''), position, created_at);
+    CREATE INDEX IF NOT EXISTS idx_lessons_folder ON lessons(folder_id);
+  `);
+
+  // Upgrade legacy idx_lesson_closures_lookup if it lacks trailing `id DESC` tie-breaker
+  const existingClosureLookupIdx = database
+    .prepare("SELECT sql FROM sqlite_master WHERE type = 'index' AND name = 'idx_lesson_closures_lookup'")
+    .get() as { sql: string | null } | undefined;
+  if (existingClosureLookupIdx?.sql && !/\bid\s+desc\b/i.test(existingClosureLookupIdx.sql)) {
+    database.exec('DROP INDEX IF EXISTS idx_lesson_closures_lookup');
+  }
+
   // Per-user uniqueness + lookup indexes (created only after user_id exists).
   database.exec(`
     CREATE UNIQUE INDEX IF NOT EXISTS idx_words_unique ON words(COALESCE(user_id, ''), text, language);
+    CREATE INDEX IF NOT EXISTS idx_words_reader_key ON words(COALESCE(user_id, ''), language, ${readerWordKeySql('text')});
 
     CREATE INDEX IF NOT EXISTS idx_lessons_user ON lessons(user_id);
     CREATE INDEX IF NOT EXISTS idx_word_definitions_user ON word_definitions(user_id, word_text, language);
     CREATE INDEX IF NOT EXISTS idx_word_contexts_user ON word_contexts(user_id, word_text, language);
     CREATE INDEX IF NOT EXISTS idx_review_user ON review_records(user_id, language, next_review_date);
     CREATE INDEX IF NOT EXISTS idx_phrases_user ON phrases(user_id);
+    CREATE INDEX IF NOT EXISTS idx_lesson_closures_lookup ON lesson_closures(lesson_id, COALESCE(user_id, ''), closed_at DESC, id DESC);
   `);
+
+  installLessonCatalog(database);
 
   // Migration: de-duplicate phrases, then enforce uniqueness per lesson+span.
   // Runs before the index is created, otherwise existing duplicates would make
@@ -313,6 +433,15 @@ function runMigration(database: Database.Database, dbPath: string): void {
           AND (rr.user_id = w.user_id OR (rr.user_id IS NULL AND w.user_id IS NULL))
       )
   `);
+
+  // Recover any interrupted background blocker recompute jobs from an unclean shutdown.
+  if (tableExists(database, 'blocker_recompute_queue')) {
+    database.exec(`
+      UPDATE blocker_recompute_queue
+      SET status = 'pending', updated_at = datetime('now')
+      WHERE status = 'running'
+    `);
+  }
 }
 
 /**

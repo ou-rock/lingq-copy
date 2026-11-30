@@ -7,28 +7,30 @@
 import 'dotenv/config';
 import app from './server';
 import { initializeTokenizers } from './tokenizers/tokenizer-service';
-import { describeProviders } from './services/llm-client';
+import { log } from './logging';
 
 const parsedPort = Number.parseInt(process.env.PORT || '3001', 10);
 const PORT = Number.isInteger(parsedPort) && parsedPort > 0 && parsedPort <= 65535
   ? parsedPort
   : 3001;
 const BIND_HOST = process.env.BIND_HOST?.trim() || '127.0.0.1';
-const DISPLAY_HOST = BIND_HOST.includes(':') ? `[${BIND_HOST}]` : BIND_HOST;
 
 async function start() {
   // Initialize tokenizers (kuromoji needs async dictionary loading)
   await initializeTokenizers();
 
-  console.log(`[LLM] ${describeProviders()}`);
-
-  app.listen(PORT, BIND_HOST, () => {
-    console.log(`Backend server running at http://${DISPLAY_HOST}:${PORT}`);
+  const server = app.listen(PORT, BIND_HOST, () => {
+    log.info('SERVICE_STARTED', { port: PORT });
   });
+  server.once('error', () => {
+    log.fail('SERVICE_FAILED', { operation: 'listen', port: PORT });
+    process.exit(1);
+  });
+  server.once('close', () => log.info('SERVICE_STOPPED'));
 }
 
-start().catch((err) => {
-  console.error('Failed to start server:', err);
+start().catch(() => {
+  log.fail('SERVICE_FAILED', { operation: 'startup' });
   process.exit(1);
 });
 

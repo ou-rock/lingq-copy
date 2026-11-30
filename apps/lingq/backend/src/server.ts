@@ -5,6 +5,7 @@
  */
 
 import express from 'express';
+import { httpErrorResponse, log, requestLogging } from './logging';
 import authRouter from './routes/auth';
 import { attachUserContext, requireSameOrigin, requireSession } from './middleware/auth';
 
@@ -40,6 +41,13 @@ app.use((_req, res, next) => {
   res.setHeader('Referrer-Policy', 'no-referrer');
   next();
 });
+app.use(requestLogging(log, {
+  mounts: ['', '/reader'].flatMap(prefix => [
+    '/api', '/api/auth', '/api/auth/oauth', '/api/discovery', '/api/lessons', '/api/folders', '/api/review',
+    '/api/stats', '/api/settings', '/api/tts', '/api/writing',
+  ].map(mount => prefix + mount)),
+  quietRoutes: ['/health', '/reader/health'],
+}));
 app.use(express.json({ limit: '1mb' }));
 app.use(attachUserContext);
 // Covers public auth state changes as well as the resource routers below.
@@ -62,24 +70,36 @@ app.use('/api', (req, res, next) => {
     lazyReadingAidsRouter(req, res, next);
     return;
   }
+  if (/^\/lessons\/[^/]+\/(?:closure|focus-blockers|blockers|seeds)(?:\/|$)/.test(req.path)) {
+    lazyClosureRouter(req, res, next);
+    return;
+  }
+  if (/^\/seeds(?:\/|$)/.test(req.path)) {
+    lazyClosureRouter(req, res, next);
+    return;
+  }
   next();
 });
 app.use('/api/discovery', lazyRouter(() => import('./routes/discovery')));
 app.use('/api/lessons', lazyRouter(() => import('./routes/lessons')));
+app.use('/api/folders', lazyRouter(() => import('./routes/folders')));
 app.use('/api/review', lazyRouter(() => import('./routes/review')));
 app.use('/api/stats', lazyRouter(() => import('./routes/statistics')));
 app.use('/api/settings', lazyRouter(() => import('./routes/settings')));
 app.use('/api/tts', lazyRouter(() => import('./routes/tts')));
 app.use('/api/writing', lazyRouter(() => import('./routes/writing')));
 app.use('/api', (req, res, next) => {
-  if (/^\/(?:vocabulary|words|phrases|dictionary|translate)(?:\/|$)/.test(req.path)) {
+  if (/^\/(?:vocabulary|words|phrases|dictionary|translate|comprehension)(?:\/|$)/.test(req.path)) {
     lazyVocabularyRouter(req, res, next);
     return;
   }
   next();
 });
 
+app.use(httpErrorResponse);
+
 export default app;
 
 const lazyReadingAidsRouter = lazyRouter(() => import('./routes/reading-aids'));
+const lazyClosureRouter = lazyRouter(() => import('./routes/closure'));
 const lazyVocabularyRouter = lazyRouter(() => import('./routes/vocabulary'));

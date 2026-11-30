@@ -32,6 +32,7 @@ notifyParent({ type: 'progress', stage: 'environment-loaded' });
 // These requires intentionally occur after dotenv is configured: several
 // service modules read provider settings while they are first imported.
 const app = require('./server').default as express.Express;
+const { httpErrorResponse, log } = require('./logging') as typeof import('./logging');
 const { closeDatabase } = require('./db/database') as typeof import('./db/database');
 notifyParent({ type: 'progress', stage: 'modules-loaded' });
 
@@ -72,14 +73,18 @@ function configureFrontend(): void {
     res.setHeader('Content-Security-Policy', DESKTOP_CSP);
     next();
   });
+  // langRock 统一挂载：构建产物 base 为 /reader/（与 Web 网关一致），
+  // 桌面模式同时伺服 /reader/* 资产；根路径仍直接伺服 SPA 入口。
+  app.use('/reader', express.static(frontendDirectory, { index: false, fallthrough: true }));
   app.use(express.static(frontendDirectory, { index: false, fallthrough: true }));
   app.get('*', (req, res, next) => {
-    if (req.path.startsWith('/api')) {
+    if (/^\/(?:reader\/)?api(?:\/|$)/.test(req.path)) {
       next();
       return;
     }
     res.sendFile(indexPath);
   });
+  app.use(httpErrorResponse);
 }
 
 async function start(): Promise<void> {
@@ -87,7 +92,11 @@ async function start(): Promise<void> {
   notifyParent({ type: 'progress', stage: 'frontend-configured' });
 
   const host = process.env.BIND_HOST?.trim() || '127.0.0.1';
-  const server = app.listen(getPort(), host);
+  const desktopApp = express();
+  desktopApp.disable('x-powered-by');
+  desktopApp.use('/reader', app);
+  desktopApp.use(app);
+  const server = desktopApp.listen(getPort(), host);
 
   let stopped = false;
   const stop = (): void => {
@@ -95,6 +104,7 @@ async function start(): Promise<void> {
     stopped = true;
     server.close(() => {
       closeDatabase();
+      log.info('SERVICE_STOPPED', { component: 'desktop' });
       process.exit(0);
     });
     const forceExit = setTimeout(() => process.exit(0), 5_000);
@@ -106,7 +116,7 @@ async function start(): Promise<void> {
 
   server.once('error', (error: Error) => {
     const message = error.message || 'Desktop API server failed to start.';
-    console.error(message);
+    log.fail('SERVICE_FAILED', { component: 'desktop', operation: 'listen' });
     notifyParent({ type: 'error', message });
     process.exit(1);
   });
@@ -115,20 +125,20 @@ async function start(): Promise<void> {
     const address = server.address();
     if (!address || typeof address === 'string') {
       const message = 'Desktop API server did not expose a TCP port.';
-      console.error(message);
+      log.fail('SERVICE_FAILED', { component: 'desktop', operation: 'listen', reason: 'no-address' });
       notifyParent({ type: 'error', message });
       process.exit(1);
       return;
     }
 
-    console.log(`Desktop backend running at http://${host}:${address.port}`);
+    log.info('SERVICE_STARTED', { component: 'desktop', port: address.port });
     notifyParent({ type: 'ready', port: address.port });
   });
 }
 
 start().catch((error: unknown) => {
   const message = error instanceof Error ? error.message : String(error);
-  console.error('Failed to start desktop backend:', message);
+  log.fail('SERVICE_FAILED', { component: 'desktop', operation: 'startup' });
   notifyParent({ type: 'error', message });
   process.exit(1);
 });
