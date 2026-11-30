@@ -19,6 +19,7 @@ import {
 } from '../../styles/reader-theme';
 import type { ReadingAidMetadata } from '../../api/client';
 import TokenWithAids from './TokenWithAids';
+import { consolidatingBadgeText, reunionBadgeText, shouldMarkSeed, type LessonSeedItem } from './SeedCompanions';
 import { useMinimalist } from '../../hooks/useMinimalist';
 import { useDarkMode } from '../../hooks/useDarkMode';
 
@@ -32,11 +33,13 @@ export interface TokenData {
 }
 
 interface ArticleAreaProps {
+  title?: string;
   tokens: TokenData[];
   wordLevels: Map<string, number>;
-  onWordClick: (word: string) => void;
+  onWordClick: (word: string, token: TokenData) => void;
+  selectedPosition?: number;
   selectedWord: string | null;
-  onPageTurn?: (autoMarkedWords: string[]) => void;
+  onMarkPageKnown?: (words: string[]) => Promise<number>;
   onPhraseSelect?: (tokens: TokenData[]) => void;
   phrasePositions?: Map<number, string>; // position → phrase text
   language?: string;
@@ -52,6 +55,17 @@ interface ArticleAreaProps {
   suggestedNouns?: { text: string; type: string; tokenIndex: number }[];
   onIgnoreAllNouns?: () => void;
   onIgnoreNoun?: (text: string) => void;
+  /** Words whose low understanding significantly impairs whole-article comprehension. */
+  keyBlockerWords?: Map<string, { understands: number; impact: number }>;
+  /** 本篇 ripe 词友（SEED-REQ-16）：驱动「老熟人」纸面标记与悬停 tooltip。 */
+  seedCompanions?: Map<string, LessonSeedItem>;
+  /** 已在本会话收服的词友（每词一生一次）。 */
+  capturedSeeds?: Set<string>;
+  /** 悬停 ripe 词友时进入 600ms 静默确认（啊哈即时判定）。 */
+  onSeedHoverStart?: (key: string) => void;
+  onSeedHoverEnd?: (key: string) => void;
+  /** 灰度开关：关闭时不渲染种子标记、不触发秒懂。 */
+  ahaEnabled?: boolean;
 }
 
 // Height of a highlight swatch in "block" style, as a multiple of the font size.
@@ -74,12 +88,93 @@ const MINIMAL_MEASURE = '34em';
 const MINIMAL_FONT_SCALE = 1.28;
 const MINIMAL_LINE_HEIGHT = 2.05;
 
+function MarkPageWordsButton({ words, onMark }: {
+  words: string[];
+  onMark?: (words: string[]) => Promise<number>;
+}) {
+  const inFlight = useRef(false);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(0);
+  const [saved, setSaved] = useState(false);
+
+  async function markWords() {
+    if (!onMark || inFlight.current || !words.length) return;
+    inFlight.current = true;
+    setSaving(true);
+    setFailed(0);
+    try {
+      const remaining = await onMark(words);
+      setFailed(remaining);
+      setSaved(remaining === 0);
+    } catch {
+      setFailed(words.length);
+    } finally {
+      inFlight.current = false;
+      setSaving(false);
+    }
+  }
+
+  if (!onMark) return null;
+  return (
+    <span className="reader-mark-words">
+      {words.length > 0 && <button type="button" onClick={markWords} disabled={saving}>
+        {saving ? '正在保存…' : `将本页 ${words.length} 个新词标为已知`}
+      </button>}
+      {failed > 0 && <span role="alert">{failed} 个词未获确认，请重试。</span>}
+      {saved && words.length === 0 && <span role="status">本页新词已标为已知</span>}
+    </span>
+  );
+}
+
+function SentenceActions({ language, text, requests, onSpeak, chrome }: {
+  language?: string;
+  text: string;
+  requests: Map<string, Promise<{ translation: string }>>;
+  onSpeak: () => void;
+  chrome: { border: string; btnBg: string; text: string; textMuted: string };
+}) {
+  const [translation, setTranslation] = useState('');
+  const [loading, setLoading] = useState(false);
+  const buttonStyle = { ...styles.sentenceSpeakBtn, borderColor: chrome.border, backgroundColor: chrome.btnBg, color: chrome.text };
+
+  async function translate() {
+    if (!language || !text.trim()) return;
+    const key = JSON.stringify([language, text]);
+    let request = requests.get(key);
+    if (!request) {
+      request = translateSentence(text, language).catch(error => {
+        requests.delete(key);
+        throw error;
+      });
+      requests.set(key, request);
+    }
+    setLoading(true);
+    try {
+      setTranslation((await request).translation);
+    } catch {
+      setTranslation('(翻译失败)');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return <>
+    <div style={styles.sentenceActions}>
+      <button onClick={onSpeak} style={buttonStyle}>🔊 朗读</button>
+      <button onClick={translate} disabled={loading} style={buttonStyle}>{loading ? '翻译中...' : '🌐 翻译'}</button>
+    </div>
+    {translation && <div style={{ ...styles.sentenceTranslation, color: chrome.textMuted }}>{translation}</div>}
+  </>;
+}
+
 export default function ArticleArea({
+  title,
   tokens,
   wordLevels,
   onWordClick,
   selectedWord,
-  onPageTurn,
+  selectedPosition,
+  onMarkPageKnown,
   onPhraseSelect,
   phrasePositions,
   language,
@@ -94,18 +189,24 @@ export default function ArticleArea({
   suggestedNouns,
   onIgnoreAllNouns,
   onIgnoreNoun,
+  keyBlockerWords,
+  seedCompanions,
+  capturedSeeds,
+  onSeedHoverStart,
+  onSeedHoverEnd,
+  ahaEnabled = true,
 }: ArticleAreaProps) {
   const [currentPage, setCurrentPage] = useState(0);
-  const [completedPages, setCompletedPages] = useState<Set<number>>(new Set());
   const [fadeClass, setFadeClass] = useState<'in' | 'out' | ''>('in');
+  const turnTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const minimalist = useMinimalist();
   const dark = useDarkMode();
   // Toolbar/chrome surface colors — independent of the reader paper theme,
   // since the toolbar sits outside the paper area and should match the app shell.
   const chrome = dark
-    ? { bg: '#1E1E22', border: '#35353A', text: '#C8C8CE', textMuted: '#8E8E96', btnBg: '#26262B' }
-    : { bg: '#fff', border: '#eee', text: '#555', textMuted: '#666', btnBg: '#fff' };
+    ? { bg: '#2a2232', border: '#5d4e61', text: '#fff2e9', textMuted: '#bcabbd', btnBg: '#393040' }
+    : { bg: '#fffaf4', border: '#cbbdb5', text: '#281c33', textMuted: '#685c6d', btnBg: '#fff' };
 
   // View mode: 'page' | 'sentence' | 'zen' (沉浸式)
   // 极简模式 offers only 'page' and 'zen' — see the effect below.
@@ -122,10 +223,6 @@ export default function ArticleArea({
   useEffect(() => {
     onZenModeChange?.(viewMode === 'zen');
   }, [viewMode]);
-
-  useEffect(() => {
-    setMobileTurnArmed(false);
-  }, [currentPage, viewMode]);
 
   // Zen mode settings
   const [zenFontSize, setZenFontSize] = useState(20);
@@ -150,9 +247,6 @@ export default function ArticleArea({
   // Touch devices cannot rely on Shift or precise drag gestures. Mobile exposes
   // an explicit two-tap phrase mode: choose the first word, then the last word.
   const [mobilePhraseMode, setMobilePhraseMode] = useState(false);
-  // Advancing a page can promote untouched blue words to known. On mobile the
-  // bottom navigation therefore uses an intentional two-tap confirmation.
-  const [mobileTurnArmed, setMobileTurnArmed] = useState(false);
 
   // Drag-to-select state. `dragAnchor` is the token where the drag began;
   // `isDragging` only becomes true once the pointer actually moves onto another
@@ -168,9 +262,8 @@ export default function ArticleArea({
   const [isReadingAlong, setIsReadingAlong] = useState(false);
   const [stopReadAlong, setStopReadAlong] = useState<(() => void) | null>(null);
 
-  // Sentence translation state
-  const [sentenceTranslation, setSentenceTranslation] = useState('');
-  const [translating, setTranslating] = useState(false);
+  // The active lesson owns the requests; an individual sentence owns its displayed result.
+  const translations = useRef(new Map<string, Promise<{ translation: string }>>());
 
   // Group tokens by sentence
   const sentenceGroups = useMemo(() => {
@@ -215,10 +308,13 @@ export default function ArticleArea({
   // Toggling the mode changes how many sentences fit, so the current page index
   // can fall outside the new range. Clamp it instead of rendering a blank page.
   useEffect(() => {
-    if (currentPage > totalPages - 1) {
-      setCurrentPage(Math.max(0, totalPages - 1));
-    }
-  }, [totalPages, currentPage]);
+    setCurrentPage(page => Math.max(0, Math.min(page, totalPages - 1)));
+    setFadeClass('in');
+    return () => {
+      if (turnTimer.current !== null) clearTimeout(turnTimer.current);
+      turnTimer.current = null;
+    };
+  }, [totalPages, viewMode]);
 
   // Sentences on the current page, kept grouped so each renders on its own line
   const visiblePageSentences = useMemo(() => {
@@ -277,14 +373,10 @@ export default function ArticleArea({
     return map;
   }, [readingAidsMeta]);
 
-  // Clear translation when sentence changes
-  useEffect(() => {
-    setSentenceTranslation('');
-  }, [currentSentence]);
-
   // Keyboard navigation
   useEffect(() => {
     function handleKey(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
       if (viewMode === 'page' || viewMode === 'zen') {
         if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
@@ -308,86 +400,42 @@ export default function ArticleArea({
     return () => window.removeEventListener('keydown', handleKey);
   }, [viewMode, currentPage, totalPages, currentSentence, totalSentences]);
 
-  async function handleTranslateSentence() {
-    if (!language) return;
-    const sentence = sentenceGroups[currentSentence] || [];
-    const text = sentence.map(t => t.text).join(joinSep);
-    if (!text.trim()) return;
-    setTranslating(true);
-    try {
-      const result = await translateSentence(text, language);
-      setSentenceTranslation(result.translation);
-    } catch {
-      setSentenceTranslation('(翻译失败)');
-    } finally {
-      setTranslating(false);
-    }
-  }
-
   // Page progress
-  const pageBlueWords = visibleTokens.filter(
-    (t) => !isNonWordToken(t.text) && (wordLevels.get(t.text) ?? 1) === 1
-  );
+  const pageBlueWords = [...new Set(visibleTokens
+    .filter(token => !isNonWordToken(token.text) && getWordLevel(token.text) === 1)
+    .map(token => token.text.trim()))];
 
   function getWordLevel(word: string): number {
     return wordLevels.get(word.trim()) ?? 1;
   }
 
   function animatePageTurn(callback: () => void) {
+    if (turnTimer.current !== null) clearTimeout(turnTimer.current);
     setFadeClass('out');
-    setTimeout(() => {
+    turnTimer.current = setTimeout(() => {
+      turnTimer.current = null;
       callback();
       setFadeClass('in');
     }, 150);
   }
 
-  function autoMarkCurrentPage() {
-    const autoMarked: string[] = [];
-    for (const token of visibleTokens) {
-      if (isNonWordToken(token.text)) continue;
-      if (getWordLevel(token.text) === 1) {
-        autoMarked.push(token.text);
-      }
-    }
-    if (onPageTurn && autoMarked.length > 0) {
-      onPageTurn(autoMarked);
-    }
-    setCompletedPages((prev) => new Set([...prev, currentPage]));
+  function turnToPage(index: number) {
+    const destination = Math.max(0, Math.min(index, totalPages - 1));
+    if (destination === currentPage && turnTimer.current === null) return;
+    clearSelection();
+    animatePageTurn(() => setCurrentPage(destination));
   }
 
   function handleNextPage() {
-    if (currentPage >= totalPages - 1) return;
-    autoMarkCurrentPage();
-    clearSelection();
-    animatePageTurn(() => setCurrentPage((p) => p + 1));
-  }
-
-  function handleMobileNextPage() {
-    if (pageBlueWords.length === 0) {
-      handleNextPage();
-      return;
-    }
-    if (!mobileTurnArmed) {
-      setMobileTurnArmed(true);
-      return;
-    }
-    setMobileTurnArmed(false);
-    handleNextPage();
+    turnToPage(currentPage + 1);
   }
 
   function handlePrevPage() {
-    if (currentPage <= 0) return;
-    setMobileTurnArmed(false);
-    clearSelection();
-    animatePageTurn(() => setCurrentPage((p) => p - 1));
+    turnToPage(currentPage - 1);
   }
 
   function handleSliderChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const newPage = parseInt(e.target.value, 10) - 1;
-    if (newPage === currentPage) return;
-    if (newPage > currentPage) autoMarkCurrentPage();
-    clearSelection();
-    animatePageTurn(() => setCurrentPage(newPage));
+    turnToPage(Number(e.target.value) - 1);
   }
 
   function clearSelection() {
@@ -590,7 +638,7 @@ export default function ArticleArea({
       // This ensures keyboard shortcuts (1/2/3/4/-) always modify THIS word's
       // own level entry, not the phrase's. To edit the phrase itself, use the
       // "编辑词组" hint shown in CardArea when a phrase-member word is selected.
-      onWordClick(token.text);
+      onWordClick(token.text, token);
     }
   }
 
@@ -645,7 +693,7 @@ export default function ArticleArea({
       return (
         <span
           key={key}
-          onClick={(e) => { e.stopPropagation(); if (precedingWord) onWordClick(precedingWord.text); }}
+          onClick={(e) => { e.stopPropagation(); if (precedingWord) onWordClick(precedingWord.text, precedingWord); }}
           style={{
             display: 'inline',
             padding: 0,
@@ -661,14 +709,23 @@ export default function ArticleArea({
     }
 
     // For word tokens: normal highlight logic
-    const isSelected = selectedWord === token.text;
+    const isSelected = (selectedPosition !== undefined ? selectedPosition === token.position : selectedWord === token.text);
     const isInSelection = isTokenInSelection(globalIndex);
     const level = getWordLevel(token.text);
     const isKnown = level === 4; // fully known — no visual trace
     const isIgnored = level === 5; // ignored — faint gray marker, distinguishable from known
+    const trimmedToken = token.text.trim();
+    const keyBlocker = !isKnown && !isIgnored
+      ? keyBlockerWords?.get(trimmedToken)
+      : undefined;
     const isPartOfPhrase = phrasePositions?.has(token.position) ?? false;
     const phraseText = phrasePositions?.get(token.position) || '';
     const isReadAlongTarget = isReadingAlong && readAlongIndex !== null && localIndex !== undefined && localIndex === readAlongIndex;
+    // 「老熟人」纸面标记（PRD §5.4 / SEED-REQ-16）：仅 ripe 词友，且未收服/未流畅
+    const seed = ahaEnabled && !capturedSeeds?.has(trimmedToken)
+      ? seedCompanions?.get(trimmedToken)
+      : undefined;
+    const isSeed = shouldMarkSeed(seed, { fluency: level === 4 ? 'active' : level === 3 ? 'fluent' : level === 2 ? 'recognizable' : 'blind', level });
 
     // Resolve the level visual from the palette that matches the current paper.
     // Light papers get pastel fills + dark text; dark papers get translucent
@@ -684,12 +741,29 @@ export default function ArticleArea({
     if (isReadAlongTarget) {
       bg = palette.readAlong.bg;
       fg = palette.readAlong.text;
+    } else if (isSeed) {
+      // 种子词保留纸面淡底 + 虚线，但绝不被 level 色盖掉（重逢要能被看见）
+      bg = paper.isDark ? 'rgba(232,179,60,0.14)' : 'rgba(232,179,60,0.12)';
+      fg = paper.isDark ? '#f5d98a' : '#7a5a12';
+      underline = '1.5px dashed #d9a83c';
     } else if (isIgnored) {
       bg = palette.ignored.bg;
       fg = palette.ignored.text;
     } else if (isKnown || !levelVisual || highlightStyle === 'off') {
       // Known words and "highlight off" render as plain paper text
       bg = 'transparent';
+    } else if (keyBlocker) {
+      if (highlightStyle === 'underline') {
+        underline = '2.5px solid #f97316';
+      } else if (paper.isDark) {
+        bg = 'rgba(249, 115, 22, 0.32)';
+        fg = '#ffedd5';
+        underline = '2px solid #fb923c';
+      } else {
+        bg = '#ffedd5';
+        fg = '#9a3412';
+        underline = '2px solid #ea580c';
+      }
     } else if (highlightStyle === 'underline') {
       underline = `2px solid ${levelVisual.line}`;
     } else {
@@ -778,10 +852,32 @@ export default function ArticleArea({
       <Fragment key={key}>
       {spacer}
       <span
-        className={`reader-token${mobilePhraseMode ? ' is-phrase-picking' : ''}`}
+        className={`reader-token${mobilePhraseMode ? ' is-phrase-picking' : ''}${keyBlocker ? ' is-key-blocker' : ''}${isSeed ? ' is-seed-companion' : ''}`}
+        data-key-blocker={keyBlocker ? 'true' : undefined}
+        data-seed={isSeed ? '1' : undefined}
+        role="button"
+        tabIndex={0}
+        aria-pressed={isSelected}
+        onKeyDown={(e) => {
+          if ((e.key === 'Enter' || e.key === ' ') && !e.nativeEvent.isComposing && !e.altKey && !e.ctrlKey && !e.metaKey) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!e.repeat) activateToken(token, globalIndex, e.shiftKey);
+          }
+        }}
         onClick={(e) => handleTokenClickByGlobal(token, globalIndex, e)}
         onMouseDown={(e) => handleTokenMouseDown(globalIndex, e)}
-        title={isPartOfPhrase ? `词组: ${phraseText}` : undefined}
+        title={
+          isSeed && seed
+            ? seed.seedState === 'consolidating'
+              ? `🌱 ${consolidatingBadgeText(seed)}`
+              : `🌱 ${reunionBadgeText(seed)}`
+            : keyBlocker
+              ? `重点学习：不理解可能影响全文理解（理解概率 ${Math.round(keyBlocker.understands * 100)}% · 全文影响 ${Math.round(keyBlocker.impact * 100)}%）`
+              : isPartOfPhrase
+                ? `词组: ${phraseText}`
+                : undefined
+        }
         style={{
           ...tokenStyle,
           backgroundColor: bg,
@@ -794,12 +890,17 @@ export default function ArticleArea({
         }}
         onMouseEnter={(e) => {
           handleTokenMouseEnter(globalIndex);
+          if (isSeed && seed) {
+            // 视线掠过：进入 600ms 静默确认窗口（驻留计时由上层负责）
+            onSeedHoverStart?.(trimmedToken);
+          }
           if (isPartOfPhrase) {
             e.currentTarget.style.transform = 'scale(1.08)';
             e.currentTarget.style.boxShadow = `0 2px 8px ${palette.phrase}55`;
           }
         }}
         onMouseLeave={(e) => {
+          if (isSeed) onSeedHoverEnd?.(trimmedToken);
           if (isPartOfPhrase) {
             e.currentTarget.style.transform = '';
             e.currentTarget.style.boxShadow = '';
@@ -813,6 +914,7 @@ export default function ArticleArea({
   }
 
   const currentSentenceTokens = sentenceGroups[currentSentence] || [];
+  const currentSentenceText = currentSentenceTokens.map(token => token.text).join(joinSep);
 
   // ─── Zen Mode Render ───
   if (viewMode === 'zen') {
@@ -910,7 +1012,7 @@ export default function ArticleArea({
                         <TokenWithAids
                           text={token.text}
                           aidMeta={meta}
-                          selected={selectedWord === token.text || isTokenInSelection(globalIndex)}
+                          selected={(selectedPosition !== undefined ? selectedPosition === token.position : selectedWord === token.text) || isTokenInSelection(globalIndex)}
                           onClick={() => {
                             // Immersive reading stays interactive: the mobile word
                             // sheet and two-tap phrase selection work here as well.
@@ -931,21 +1033,18 @@ export default function ArticleArea({
         {/* Zen bottom nav */}
         <div className="reader-bottom-nav reader-zen-bottom-nav" style={styles.zenBottomNav}>
           <button onClick={handlePrevPage} disabled={currentPage <= 0} style={styles.zenBottomBtn}>← 上一页</button>
-          <span style={styles.zenBottomInfo}>{currentPage + 1} / {totalPages}</span>
+          <span style={styles.zenBottomInfo}>{currentPage + 1} / {totalPages}
+            <MarkPageWordsButton key={currentPage} words={pageBlueWords} onMark={onMarkPageKnown} />
+          </span>
           <button className="reader-desktop-next" onClick={handleNextPage} disabled={currentPage >= totalPages - 1} style={styles.zenBottomBtn}>下一页 →</button>
           <button
-            className={`reader-mobile-next${mobileTurnArmed ? ' is-armed' : ''}`}
-            onClick={handleMobileNextPage}
+            className="reader-mobile-next"
+            onClick={handleNextPage}
             disabled={currentPage >= totalPages - 1}
             style={styles.zenBottomBtn}
           >
-            {mobileTurnArmed ? '确认翻页' : '下一页 →'}
+            下一页 →
           </button>
-          {mobileTurnArmed && pageBlueWords.length > 0 && (
-            <span className="reader-mobile-turn-warning" role="status">
-              翻页会将本页 {pageBlueWords.length} 个蓝词标为已知
-            </span>
-          )}
         </div>
       </div>
     );
@@ -982,11 +1081,11 @@ export default function ArticleArea({
         )}
         <div className="reader-toolbar-right" style={styles.toolbarRight}>
           <div className="reader-view-toggle" style={{ ...styles.viewToggle, borderColor: chrome.border }}>
-            <button onClick={() => setViewMode('page')} style={{ ...styles.viewToggleBtn, backgroundColor: viewMode === 'page' ? '#5B5BD6' : chrome.btnBg, color: viewMode === 'page' ? '#fff' : chrome.text }}>文章</button>
+            <button aria-pressed={viewMode === 'page'} onClick={() => setViewMode('page')} style={{ ...styles.viewToggleBtn, backgroundColor: viewMode === 'page' ? 'var(--lr-ink)' : chrome.btnBg, color: viewMode === 'page' ? 'var(--lr-inverse)' : chrome.text }}>文章</button>
             {/* 句子 mode is dropped in 极简模式: three ways to read the same text
                 is a choice the reader shouldn't have to make. */}
             {!minimalist && (
-              <button onClick={() => setViewMode('sentence')} style={{ ...styles.viewToggleBtn, backgroundColor: viewMode === 'sentence' ? '#5B5BD6' : chrome.btnBg, color: viewMode === 'sentence' ? '#fff' : chrome.text }}>句子</button>
+              <button aria-pressed={viewMode === 'sentence'} onClick={() => setViewMode('sentence')} style={{ ...styles.viewToggleBtn, backgroundColor: viewMode === 'sentence' ? 'var(--lr-ink)' : chrome.btnBg, color: viewMode === 'sentence' ? 'var(--lr-inverse)' : chrome.text }}>句子</button>
             )}
             <button onClick={() => setViewMode('zen')} style={{ ...styles.viewToggleBtn, backgroundColor: chrome.btnBg, color: chrome.text }}>沉浸</button>
           </div>
@@ -1059,7 +1158,7 @@ export default function ArticleArea({
       {viewMode === 'page' && !minimalist && (
         <div style={{ ...styles.pageProgressContainer, backgroundColor: chrome.bg, borderBottomColor: chrome.border }}>
           <div style={{ ...styles.pageProgressBar, backgroundColor: dark ? '#35353A' : '#eee' }}>
-            <div style={{ ...styles.pageProgressFill, width: `${completedPages.has(currentPage) ? 100 : 0}%` }} />
+            <div style={{ ...styles.pageProgressFill, width: `${pageBlueWords.length === 0 ? 100 : 0}%` }} />
           </div>
           <span style={{ ...styles.pageProgressText, color: chrome.textMuted }}>
             {pageBlueWords.length > 0 ? `${pageBlueWords.length} 个新词` : '本页已完成'}
@@ -1137,6 +1236,7 @@ export default function ArticleArea({
           }}
         >
           <div style={minimalist ? styles.textColumnMinimal : styles.textColumn}>
+            {title && !minimalist && currentPage === 0 && <h1 className="reader-lesson-heading">{title}</h1>}
             {minimalist
               ? /* Prose flow: sentences run together into paragraphs, no
                    per-sentence rows and no leading dashes. */
@@ -1220,13 +1320,11 @@ export default function ArticleArea({
                 return renderToken(token, globalIndex, `sent-${token.position}`, i, leadingSpace);
               })}
             </div>
-            <div style={styles.sentenceActions}>
-              <button onClick={handleSpeakSentence} style={{ ...styles.sentenceSpeakBtn, borderColor: chrome.border, backgroundColor: chrome.btnBg, color: chrome.text }}>🔊 朗读</button>
-              <button onClick={handleTranslateSentence} disabled={translating} style={{ ...styles.sentenceSpeakBtn, borderColor: chrome.border, backgroundColor: chrome.btnBg, color: chrome.text }}>
-                {translating ? '翻译中...' : '🌐 翻译'}
-              </button>
-            </div>
-            {sentenceTranslation && <div style={{ ...styles.sentenceTranslation, color: chrome.textMuted }}>{sentenceTranslation}</div>}
+            <SentenceActions
+              key={JSON.stringify([language, currentSentence, currentSentenceText])}
+              language={language} text={currentSentenceText} requests={translations.current}
+              onSpeak={handleSpeakSentence} chrome={chrome}
+            />
           </div>
           <button onClick={handleNextSentence} disabled={currentSentence >= totalSentences - 1} style={{ ...styles.sentenceNavBtn, borderColor: chrome.border, backgroundColor: chrome.btnBg, color: chrome.text, opacity: currentSentence >= totalSentences - 1 ? 0.3 : 1 }} aria-label="下一句">›</button>
         </div>
@@ -1236,21 +1334,18 @@ export default function ArticleArea({
       {viewMode === 'page' && (
         <div className="reader-bottom-nav" style={{ ...styles.bottomNav, ...(minimalist ? styles.bottomNavMinimal : {}), backgroundColor: chrome.bg, borderTopColor: chrome.border }}>
           <button onClick={handlePrevPage} disabled={currentPage <= 0} style={{ ...styles.bottomNavBtn, borderColor: chrome.border, backgroundColor: chrome.btnBg, color: chrome.text }}>← 上一页</button>
-          <span style={{ ...styles.bottomPageInfo, color: chrome.textMuted }}>第 {currentPage + 1} 页 / 共 {totalPages} 页</span>
+          <span style={{ ...styles.bottomPageInfo, color: chrome.textMuted }}>第 {currentPage + 1} 页 / 共 {totalPages} 页
+            <MarkPageWordsButton key={currentPage} words={pageBlueWords} onMark={onMarkPageKnown} />
+          </span>
           <button className="reader-desktop-next" onClick={handleNextPage} disabled={currentPage >= totalPages - 1} style={{ ...styles.bottomNavBtn, borderColor: chrome.border, backgroundColor: chrome.btnBg, color: chrome.text }}>下一页 →</button>
           <button
-            className={`reader-mobile-next${mobileTurnArmed ? ' is-armed' : ''}`}
-            onClick={handleMobileNextPage}
+            className="reader-mobile-next"
+            onClick={handleNextPage}
             disabled={currentPage >= totalPages - 1}
             style={{ ...styles.bottomNavBtn, borderColor: chrome.border, backgroundColor: chrome.btnBg, color: chrome.text }}
           >
-            {mobileTurnArmed ? '确认翻页' : '下一页 →'}
+            下一页 →
           </button>
-          {mobileTurnArmed && pageBlueWords.length > 0 && (
-            <span className="reader-mobile-turn-warning" role="status">
-              翻页会将本页 {pageBlueWords.length} 个蓝词标为已知
-            </span>
-          )}
         </div>
       )}
     </div>

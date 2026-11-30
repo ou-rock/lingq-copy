@@ -20,10 +20,7 @@ export default function MobileTopBar() {
         color: c.textPrimary,
       }}
     >
-      <span className="mobile-topbar__brand" aria-label="LingQ">
-        <span aria-hidden="true">◉</span>
-        LingQ
-      </span>
+      <Link className="mobile-topbar__brand" to="/lessons" aria-label="langRock 阅读沉浸">langRock<span aria-hidden="true">.</span></Link>
       <span className="mobile-topbar__divider" aria-hidden="true" />
       <span className="mobile-topbar__page">{active?.label || '学习'}</span>
       <Link className="mobile-topbar__account" to="/account" aria-label={`账号：${user?.username || ''}`}>

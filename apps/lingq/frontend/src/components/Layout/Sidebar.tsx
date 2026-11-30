@@ -4,15 +4,20 @@ import { useDarkMode } from '../../hooks/useDarkMode';
 import { useOptionalAuth } from '../../auth/AuthContext';
 
 export const NAV_ITEMS = [
-  { path: '/lessons', label: '课程', icon: '📚' },
-  { path: '/discovery', label: '发现', icon: '🔍' },
-  { path: '/vocabulary', label: '词汇', icon: '📝' },
-  { path: '/writing', label: '写作', icon: '✍️' },
-  { path: '/stats', label: '统计', icon: '📊' },
-  { path: '/guide', label: '使用指南', icon: '🧭' },
-  { path: '/settings', label: '设置', icon: '⚙️' },
-  { path: '/account', label: '账号', icon: '👤' },
+  { path: '/lessons', label: '课程', icon: 'M3 4q5-2 9 1q4-3 9-1v14q-5-2-9 1q-4-3-9-1z M12 5v14' },
+  { path: '/discovery', label: '发现', icon: 'M10 3a7 7 0 1 0 0 14a7 7 0 0 0 0-14 M15 15l6 6' },
+  { path: '/vocabulary', label: '词汇', icon: 'M5 3h15v18H5z M8 3v18 M11 8h6m-6 4h5' },
+  { path: '/writing', label: '写作', icon: 'M3 21l5-1L21 7l-4-4L4 16z M14 6l4 4' },
+  { path: '/stats', label: '统计', icon: 'M3 3v18h18 M7 16v-5m5 5V6m5 10V9' },
+  { path: '/guide', label: '使用指南', icon: 'M12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20 M16 8l-3 5-5 3 3-5z' },
+  { path: '/settings', label: '设置', icon: 'M3 6h8m4 0h6M3 12h2m4 0h12M3 18h10m4 0h4 M11 3v6M7 9v6m8 0v6' },
+  { path: '/account', label: '账号', icon: 'M12 3a4 4 0 1 0 0 8a4 4 0 0 0 0-8 M3 21a9 8 0 0 1 18 0' },
 ];
+
+export function NavIcon({ path }: { path: string }) {
+  return <svg aria-hidden="true" focusable="false" width="18" height="18" viewBox="0 0 24 24"
+    fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={path} /></svg>;
+}
 
 export default function Sidebar() {
   const location = useLocation();
@@ -25,10 +30,10 @@ export default function Sidebar() {
 
     <aside className="app-sidebar" style={{ ...baseStyles.sidebar, backgroundColor: c.bgSidebar, borderRightColor: c.border }}>
       {/* Brand */}
-      <div className="app-sidebar__brand" style={{ ...baseStyles.brand, borderBottomColor: c.border }}>
-        <span className="app-sidebar__brand-icon" style={baseStyles.brandIcon}>🌐</span>
-        <span className="app-sidebar__brand-text" style={{ ...baseStyles.brandText, color: c.textPrimary }}>LingQ</span>
-      </div>
+      <NavLink to="/lessons" className="app-sidebar__brand" aria-label="langRock 阅读沉浸" style={{ ...baseStyles.brand, borderBottomColor: c.border }}>
+        <span className="app-sidebar__brand-icon" aria-hidden="true">R<span>.</span></span>
+        <span className="app-sidebar__brand-text">langRock<span>.</span></span>
+      </NavLink>
 
       {/* Navigation */}
       <nav className="app-sidebar__nav" style={baseStyles.nav} aria-label="主导航">
@@ -39,14 +44,16 @@ export default function Sidebar() {
               key={item.path}
               to={item.path}
               className="app-sidebar__link"
+              aria-label={item.label}
+              title={item.label}
               style={{
                 ...baseStyles.navItem,
-                color: isActive ? c.primary : c.textSecondary,
-                backgroundColor: isActive ? c.primaryLight : 'transparent',
+                color: isActive ? 'var(--lr-inverse)' : c.textSecondary,
+                backgroundColor: isActive ? 'var(--lr-ink)' : undefined,
                 fontWeight: isActive ? typography.semibold : typography.medium,
               }}
             >
-              <span className="app-sidebar__icon" style={baseStyles.navIcon} aria-hidden="true">{item.icon}</span>
+              <span className="app-sidebar__icon" style={baseStyles.navIcon} aria-hidden="true"><NavIcon path={item.icon} /></span>
               <span className="app-sidebar__label">{item.label}</span>
             </NavLink>
           );

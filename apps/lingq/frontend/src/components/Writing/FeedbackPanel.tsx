@@ -10,7 +10,7 @@ export default function FeedbackPanel({ draft, items, language, onSave }: { draf
   if (items.length === 0) return <p>这次表达已经很清楚，没有需要优先修改的地方。</p>;
   return <section aria-label="写作反馈">
     <h2>教练反馈</h2>
-    {items.map((item, index) => <article key={`${item.dimension}-${index}`} style={{ borderLeft: '3px solid #6c63ff', padding: '10px 14px', margin: '10px 0', background: '#f7f7ff' }}>
+    {items.map((item, index) => <article key={`${item.dimension}-${index}`} className="writing-feedback-item">
       <strong>{LABELS[item.dimension]}</strong>
       <p><mark>{item.sourceFragment}</mark> → {item.suggestion}</p>
       {item.sourceStart !== null && item.sourceEnd !== null && <p aria-label="原文定位">原文定位：{draft.slice(item.sourceStart, item.sourceEnd)}</p>}

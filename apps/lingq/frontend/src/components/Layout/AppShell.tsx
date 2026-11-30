@@ -24,7 +24,7 @@ export default function AppShell() {
     <div className="app-shell" style={styles.shell}>
       <Sidebar />
       <MobileTopBar />
-      <main className="app-main" style={{ ...styles.main, backgroundColor: c.bgPrimary }}>
+      <main className="app-main" style={{ ...styles.main, backgroundColor: c.bgSecondary }}>
         <Outlet />
       </main>
       <MobileBottomNav />

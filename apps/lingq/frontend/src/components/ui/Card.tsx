@@ -31,10 +31,11 @@ export default function Card({
   return (
     <div
       className={className}
+      data-ui-card=""
       onClick={onClick}
       style={{
         backgroundColor: c.bgPrimary,
-        border: `1px solid ${c.border}`,
+        border: `2px solid ${c.border}`,
         borderRadius: radius.lg,
         padding: paddingMap[padding],
         transition: `all ${transitions.normal}`,

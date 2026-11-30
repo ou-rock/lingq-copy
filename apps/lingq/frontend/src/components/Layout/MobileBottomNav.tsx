@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom';
 import { useDarkMode } from '../../hooks/useDarkMode';
 import { colors, darkColors } from '../../styles/tokens';
-import { NAV_ITEMS } from './Sidebar';
+import { NAV_ITEMS, NavIcon } from './Sidebar';
 
 export default function MobileBottomNav() {
   const dark = useDarkMode();
@@ -26,10 +26,10 @@ export default function MobileBottomNav() {
           to={item.path}
           className={({ isActive }) => `mobile-bottom-nav__item${isActive ? ' is-active' : ''}`}
           style={({ isActive }) => ({
-            color: isActive ? c.primary : c.textMuted,
+            color: isActive ? 'var(--lr-inverse)' : c.textMuted,
           })}
         >
-          <span className="mobile-bottom-nav__icon" aria-hidden="true">{item.icon}</span>
+          <span className="mobile-bottom-nav__icon" aria-hidden="true"><NavIcon path={item.icon} /></span>
           <span>{item.label === '使用指南' ? '指南' : item.label}</span>
         </NavLink>
       ))}

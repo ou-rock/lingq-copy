@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { notifyDesktopAppearance } from '../../utils/desktop-appearance';
 import { colors, spacing, radius, shadows, fontSizes, fontWeights, transitions } from '../../styles/tokens';
 
 export interface TypographySettings {
@@ -48,7 +49,10 @@ export function loadTypography(): TypographySettings {
 }
 
 export function saveTypography(settings: TypographySettings): void {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(settings)); } catch { /* storage unavailable */ }
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    notifyDesktopAppearance();
+  } catch { /* storage unavailable */ }
 }
 
 function clamp(v: number, min: number, max: number): number {

@@ -1,4 +1,4 @@
-import { colors, darkColors, spacing, radius, typography } from '../../styles/tokens';
+import { colors, darkColors, spacing, typography } from '../../styles/tokens';
 import { useDarkMode } from '../../hooks/useDarkMode';
 
 interface BadgeProps {
@@ -38,8 +38,9 @@ export default function Badge({
         display: 'inline-flex',
         alignItems: 'center',
         gap: '4px',
-        borderRadius: radius.sm,
-        fontWeight: typography.medium,
+        borderRadius: '999px',
+        border: '1px solid currentColor',
+        fontWeight: typography.semibold,
         whiteSpace: 'nowrap',
         ...variantStyles[variant],
         ...sizeStyles[size],

@@ -188,7 +188,7 @@ describe('极简模式 reading layout', () => {
 });
 
 describe('ArticleArea token rendering', () => {
-  it('ships explicit mobile phrase selection and guarded page-turn controls', () => {
+  it('ships mobile phrase selection and page navigation controls', () => {
     const html = render(['eins', 'zwei'], { eins: 1, zwei: 1 }, 'german');
     expect(html).toContain('reader-mobile-phrase-toggle');
     expect(html).toContain('reader-mobile-next');

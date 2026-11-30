@@ -1,14 +1,26 @@
 import { useEffect, useState, useRef, DragEvent } from 'react';
-import { importLesson, importFromUrl } from '../api/client';
+import {
+  generateMaterial, importFromUrl, importLesson, importMaterialText, MATERIAL_LEVELS,
+  type LessonSummary, type MaterialLevel,
+} from '../api/client';
 import { useDarkMode } from '../hooks/useDarkMode';
 import { colors, darkColors } from '../styles/tokens';
 
 interface ImportModalProps {
   onClose: () => void;
-  onSuccess: () => void;
+  onSuccess: (material: LessonSummary) => void;
 }
 
 const SUPPORTED_FORMATS = ['.srt', '.ass', '.epub', '.txt'];
+const HTML_FORMATS = ['.html', '.htm'];
+const MODES = [
+  { id: 'file', label: '文件' },
+  { id: 'text', label: '手动输入' },
+  { id: 'url', label: '网页' },
+  { id: 'html', label: 'HTML' },
+  { id: 'ai', label: 'AI 生成' },
+] as const;
+type ImportMode = (typeof MODES)[number]['id'];
 const MAX_UPLOAD_SIZE = 10 * 1024 * 1024;
 const LANGUAGES = [
   { value: 'cantonese', label: '粤语' },
@@ -21,17 +33,25 @@ const LANGUAGES = [
 export default function ImportModal({ onClose, onSuccess }: ImportModalProps) {
   const dark = useDarkMode();
   const c = dark ? darkColors : colors;
-  const [mode, setMode] = useState<'file' | 'text' | 'url'>('file');
+  const [mode, setMode] = useState<ImportMode>('file');
   const [file, setFile] = useState<File | null>(null);
   const [text, setText] = useState('');
   const [url, setUrl] = useState('');
+  const [html, setHtml] = useState('');
+  const [prompt, setPrompt] = useState('');
   const [title, setTitle] = useState('');
   const [language, setLanguage] = useState('cantonese');
+  const [level, setLevel] = useState<MaterialLevel>('unknown');
+  const formats = mode === 'html' ? HTML_FORMATS : SUPPORTED_FORMATS;
   const [dragging, setDragging] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
+  const submissionKey = useRef('');
+  useEffect(() => {
+    submissionKey.current = '';
+  }, [mode, file, text, url, html, prompt, title, language, level]);
 
   useEffect(() => {
     const previousFocus = document.activeElement as HTMLElement | null;
@@ -105,8 +125,8 @@ export default function ImportModal({ onClose, onSuccess }: ImportModalProps) {
 
   function validateAndSetFile(f: File) {
     const ext = '.' + f.name.split('.').pop()?.toLowerCase();
-    if (!SUPPORTED_FORMATS.includes(ext)) {
-      setError(`不支持的文件格式。支持的格式：${SUPPORTED_FORMATS.join(', ')}`);
+    if (!formats.includes(ext)) {
+      setError(`不支持的文件格式。支持的格式：${formats.join(', ')}`);
       setFile(null);
       return;
     }
@@ -119,68 +139,53 @@ export default function ImportModal({ onClose, onSuccess }: ImportModalProps) {
     setFile(f);
   }
 
+  function changeMode(next: ImportMode) {
+    if (next === mode) return;
+    setMode(next);
+    setFile(null);
+    setError(null);
+  }
+
   async function handleSubmit() {
     setError(null);
+    const chosenTitle = title.trim() || undefined;
     setLoading(true);
-
     try {
+      if (!submissionKey.current) {
+        submissionKey.current = Array.from(crypto.getRandomValues(new Uint8Array(16)),
+          byte => byte.toString(16).padStart(2, '0')).join('');
+      }
+      const key = submissionKey.current;
+      let created: LessonSummary;
       if (mode === 'url') {
-        if (!url.trim()) {
-          setError('请输入网页地址');
-          setLoading(false);
-          return;
-        }
-        if (!url.startsWith('http://') && !url.startsWith('https://')) {
-          setError('请输入有效的网页地址（以 http:// 或 https:// 开头）');
-          setLoading(false);
-          return;
-        }
-        await importFromUrl(url, language, title.trim() || undefined);
-        onSuccess();
-        return;
-      }
-
-      const formData = new FormData();
-      formData.append('language', language);
-      if (title.trim()) {
-        formData.append('title', title.trim());
-      }
-
-      if (mode === 'file') {
-        if (!file) {
-          setError('请选择一个文件');
-          setLoading(false);
-          return;
-        }
-        // The backend needs the format explicitly; derive it from the extension
-        // (already validated against SUPPORTED_FORMATS when the file was picked).
-        const ext = file.name.split('.').pop()?.toLowerCase();
-        if (!ext) {
-          setError('无法识别文件格式');
-          setLoading(false);
-          return;
-        }
-        formData.append('format', ext);
-        formData.append('file', file);
+        const address = url.trim();
+        if (!/^https?:\/\//i.test(address)) throw new Error('请输入以 http:// 或 https:// 开头的网页地址');
+        created = await importFromUrl(address, language, chosenTitle, level, key);
+      } else if (mode === 'ai') {
+        const topic = prompt.trim();
+        if (!topic) throw new Error('请输入 AI 素材主题');
+        created = await generateMaterial(topic, language, chosenTitle, level, key);
+      } else if (mode === 'text' || (mode === 'html' && !file)) {
+        const body = (mode === 'html' ? html : text).trim();
+        if (!body) throw new Error(mode === 'html' ? '请上传 HTML 文件或粘贴源码' : '请输入学习文本');
+        created = await importMaterialText(mode === 'html' ? 'html' : 'txt', body, language, chosenTitle, level, key);
       } else {
-        if (!text.trim()) {
-          setError('请输入文本内容');
-          setLoading(false);
-          return;
-        }
-        formData.append('text', text.trim());
-        formData.append('format', 'txt');
+        if (!file) throw new Error('请选择一个文件');
+        const extension = file.name.split('.').pop()?.toLowerCase();
+        if (!extension) throw new Error('无法识别文件格式');
+        const formData = new FormData();
+        formData.append('language', language);
+        formData.append('level', level);
+        if (chosenTitle) formData.append('title', chosenTitle);
+        formData.append('format', mode === 'html' ? 'html' : extension);
+        formData.append('file', file);
+        created = await importLesson(formData, key);
       }
 
-      const created = await importLesson(formData);
-      // Long texts are split so each part can be AI-simplified in full.
-      if (created?.partCount && created.partCount > 1) {
-        alert(`文本较长，已拆分为 ${created.partCount} 篇课程。`);
-      }
-      onSuccess();
-    } catch (e: unknown) {
-      const err = e as { message?: string };
-      setError(err.message || '导入失败，请重试');
+      onSuccess(created);
+    } catch (error: unknown) {
+      clientFailed('import', 'import_lesson', error);
+      setError((error as { message?: string }).message || '添加失败，请重试');
     } finally {
       setLoading(false);
     }
@@ -198,49 +203,31 @@ export default function ImportModal({ onClose, onSuccess }: ImportModalProps) {
         onClick={(e) => e.stopPropagation()}
       >
         <div className="import-modal__header" style={{ ...styles.header, backgroundColor: c.bgPrimary }}>
-          <h2 id="import-modal-title" style={{ ...styles.title, color: c.textPrimary }}>导入新课程</h2>
+          <h2 id="import-modal-title" style={{ ...styles.title, color: c.textPrimary }}>导入课程</h2>
           <button className="import-modal__close" onClick={onClose} style={{ ...styles.closeBtn, color: c.textMuted }} aria-label="关闭导入窗口">✕</button>
         </div>
 
         {/* Mode toggle */}
         <div className="import-modal__modes" style={{ ...styles.modeToggle, borderColor: c.border }}>
-          <button
-            onClick={() => setMode('file')}
-            aria-pressed={mode === 'file'}
-            style={{
-              ...styles.modeBtn,
-              backgroundColor: mode === 'file' ? c.primary : c.bgTertiary,
-              color: mode === 'file' ? '#fff' : c.textSecondary,
-            }}
-          >
-            文件上传
-          </button>
-          <button
-            onClick={() => setMode('text')}
-            aria-pressed={mode === 'text'}
-            style={{
-              ...styles.modeBtn,
-              backgroundColor: mode === 'text' ? c.primary : c.bgTertiary,
-              color: mode === 'text' ? '#fff' : c.textSecondary,
-            }}
-          >
-            粘贴文本
-          </button>
-          <button
-            onClick={() => setMode('url')}
-            aria-pressed={mode === 'url'}
-            style={{
-              ...styles.modeBtn,
-              backgroundColor: mode === 'url' ? c.primary : c.bgTertiary,
-              color: mode === 'url' ? '#fff' : c.textSecondary,
-            }}
-          >
-            网页导入
-          </button>
+          {MODES.map(({ id, label }) => (
+            <button
+              key={id}
+              onClick={() => changeMode(id)}
+              aria-pressed={mode === id}
+              disabled={loading}
+              style={{
+                ...styles.modeBtn,
+                backgroundColor: mode === id ? c.primary : c.bgTertiary,
+                color: mode === id ? '#fff' : c.textSecondary,
+              }}
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
         {/* File upload */}
-        {mode === 'file' && (
+        {(mode === 'file' || mode === 'html') && (
           <div
             className="import-modal__dropzone"
             style={{
@@ -260,12 +247,12 @@ export default function ImportModal({ onClose, onSuccess }: ImportModalProps) {
             }}
             role="button"
             tabIndex={0}
-            aria-label={file ? `已选择 ${file.name}` : '从设备选择课程文件'}
+            aria-label={file ? `已选择 ${file.name}` : mode === 'html' ? '从设备选择 HTML 文件' : '从设备选择课程文件'}
           >
             <input
               ref={fileInputRef}
               type="file"
-              accept={SUPPORTED_FORMATS.join(',')}
+              accept={formats.join(',')}
               onChange={handleFileSelect}
               style={{ display: 'none' }}
             />
@@ -274,10 +261,10 @@ export default function ImportModal({ onClose, onSuccess }: ImportModalProps) {
             ) : (
               <>
                 <p style={{ ...styles.dropText, color: c.textSecondary }}>
-                  <span className="import-modal__desktop-copy">拖拽文件到此处，或点击选择文件</span>
-                  <span className="import-modal__mobile-copy">从手机选择文件</span>
+                  <span className="import-modal__desktop-copy">拖入或选择文件</span>
+                  <span className="import-modal__mobile-copy">选择文件</span>
                 </p>
-                <p style={{ ...styles.dropHint, color: c.textMuted }}>支持格式：{SUPPORTED_FORMATS.join(', ')}</p>
+                <p style={{ ...styles.dropHint, color: c.textMuted }}>支持格式：{formats.join(', ')}</p>
               </>
             )}
           </div>
@@ -287,9 +274,10 @@ export default function ImportModal({ onClose, onSuccess }: ImportModalProps) {
         {mode === 'text' && (
           <textarea
             className="import-modal__textarea"
+            aria-label="学习文本"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="在此粘贴学习文本..."
+            placeholder="粘贴正文"
             style={{ ...styles.textarea, borderColor: c.border, backgroundColor: c.bgPrimary, color: c.textPrimary }}
             rows={8}
           />
@@ -298,9 +286,10 @@ export default function ImportModal({ onClose, onSuccess }: ImportModalProps) {
         {/* URL import */}
         {mode === 'url' && (
           <div className="import-modal__field" style={styles.field}>
-            <label style={{ ...styles.label, color: c.textSecondary }}>网页地址</label>
+            <label htmlFor="import-url" style={{ ...styles.label, color: c.textSecondary }}>网页地址</label>
             <input
               type="url"
+              id="import-url"
               inputMode="url"
               value={url}
               onChange={(e) => setUrl(e.target.value)}
@@ -311,10 +300,36 @@ export default function ImportModal({ onClose, onSuccess }: ImportModalProps) {
           </div>
         )}
 
+        {mode === 'html' && !file && (
+          <textarea
+            className="import-modal__textarea"
+            aria-label="HTML 源码"
+            value={html}
+            onChange={event => setHtml(event.target.value)}
+            placeholder="或粘贴 HTML 源码"
+            style={{ ...styles.textarea, borderColor: c.border, backgroundColor: c.bgPrimary, color: c.textPrimary }}
+            rows={5}
+          />
+        )}
+
+        {mode === 'ai' && (
+          <textarea
+            className="import-modal__textarea"
+            aria-label="AI 素材主题"
+            value={prompt}
+            onChange={event => setPrompt(event.target.value)}
+            placeholder="例如：在图书馆借一本书"
+            maxLength={1000}
+            style={{ ...styles.textarea, borderColor: c.border, backgroundColor: c.bgPrimary, color: c.textPrimary }}
+            rows={5}
+          />
+        )}
+
         {/* Language selector */}
         <div className="import-modal__field" style={styles.field}>
-          <label style={{ ...styles.label, color: c.textSecondary }}>目标语言</label>
+          <label htmlFor="import-language" style={{ ...styles.label, color: c.textSecondary }}>目标语言</label>
           <select
+            id="import-language"
             value={language}
             onChange={(e) => setLanguage(e.target.value)}
             className="import-modal__input"
@@ -326,21 +341,36 @@ export default function ImportModal({ onClose, onSuccess }: ImportModalProps) {
           </select>
         </div>
 
+        <div className="import-modal__field" style={styles.field}>
+          <label htmlFor="import-level" style={{ ...styles.label, color: c.textSecondary }}>级别</label>
+          <select
+            id="import-level"
+            value={level}
+            onChange={event => setLevel(event.target.value as MaterialLevel)}
+            className="import-modal__input"
+            style={{ ...styles.select, borderColor: c.border, backgroundColor: c.bgPrimary, color: c.textPrimary }}
+          >
+            {MATERIAL_LEVELS.map(value => <option key={value} value={value}>{value === 'unknown' ? '未分级' : value}</option>)}
+          </select>
+        </div>
+
         {/* Title */}
         <div className="import-modal__field" style={styles.field}>
-          <label style={{ ...styles.label, color: c.textSecondary }}>标题（可选）</label>
+          <label htmlFor="import-title" style={{ ...styles.label, color: c.textSecondary }}>标题（可选）</label>
           <input
+            id="import-title"
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder={mode === 'url' ? '留空将自动从网页提取标题' : '留空将使用文件名或文本前20字'}
+            maxLength={100}
+            placeholder="留空自动填写"
             className="import-modal__input"
             style={{ ...styles.input, borderColor: c.border, backgroundColor: c.bgPrimary, color: c.textPrimary }}
           />
         </div>
 
         {/* Error */}
-        {error && <p style={{ ...styles.error, color: c.danger }}>{error}</p>}
+        {error && <p role="alert" style={{ ...styles.error, color: c.danger }}>{error}</p>}
 
         {/* Submit */}
         <button
@@ -349,7 +379,7 @@ export default function ImportModal({ onClose, onSuccess }: ImportModalProps) {
           disabled={loading}
           style={{ ...styles.submitBtn, backgroundColor: c.primary, opacity: loading ? 0.6 : 1 }}
         >
-          {loading ? (mode === 'url' ? '正在抓取网页...' : '导入中...') : '开始导入'}
+          {loading ? (mode === 'ai' ? '生成中…' : '导入中…') : (mode === 'ai' ? '生成并添加' : '导入')}
         </button>
       </div>
     </div>
@@ -396,6 +426,7 @@ const styles: Record<string, React.CSSProperties> = {
   },
   modeToggle: {
     display: 'flex',
+    flexWrap: 'wrap',
     gap: '0',
     marginBottom: '16px',
     border: '1px solid #ccc',
@@ -403,7 +434,7 @@ const styles: Record<string, React.CSSProperties> = {
     overflow: 'hidden',
   },
   modeBtn: {
-    flex: 1,
+    flex: '1 1 auto',
     padding: '10px',
     border: 'none',
     background: '#f5f5f5',
@@ -492,3 +523,4 @@ const styles: Record<string, React.CSSProperties> = {
     cursor: 'pointer',
   },
 };
+import { clientFailed } from '../utils/client-log';

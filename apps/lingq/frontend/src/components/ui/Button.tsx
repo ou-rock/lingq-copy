@@ -31,10 +31,10 @@ export default function Button({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
-    border: 'none',
+    border: '2px solid transparent',
     borderRadius: radius.md,
     cursor: disabled ? 'not-allowed' : 'pointer',
-    fontWeight: typography.medium,
+    fontWeight: typography.bold,
     transition: `all ${transitions.fast}`,
     opacity: disabled ? 0.5 : 1,
     whiteSpace: 'nowrap',
@@ -48,14 +48,14 @@ export default function Button({
 
   const variantStyles: Record<string, React.CSSProperties> = {
     primary: {
-      backgroundColor: c.primary,
-      color: c.primaryText,
+      backgroundColor: 'var(--lr-ink)',
+      color: 'var(--lr-inverse)',
       boxShadow: s.sm,
     },
     secondary: {
-      backgroundColor: c.bgTertiary,
+      backgroundColor: c.bgPrimary,
       color: c.textPrimary,
-      border: `1px solid ${c.border}`,
+      border: `2px solid ${c.textPrimary}`,
     },
     ghost: {
       backgroundColor: 'transparent',
@@ -70,6 +70,7 @@ export default function Button({
   return (
     <button
       className={className}
+      data-ui-button={variant}
       type={type}
       onClick={onClick}
       disabled={disabled}

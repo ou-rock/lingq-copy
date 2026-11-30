@@ -28,9 +28,24 @@
 .reader-aids-mobile-head,
 .reader-mobile-phrase-toggle,
 .reader-mobile-selection-hint,
-.reader-mobile-next,
-.reader-mobile-turn-warning {
+.reader-mobile-next {
   display: none;
+}
+
+.reader-mark-words {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+
+.reader-mark-words button {
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  padding: 4px 6px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: transparent;
 }
 
 @media (max-width: 767px) {
@@ -260,7 +275,7 @@
     border-radius: 13px !important;
   }
 
-  .reader-bottom-nav > span:not(.reader-mobile-turn-warning) {
+  .reader-bottom-nav > span {
     font-size: 11px !important;
     text-align: center;
   }
@@ -273,30 +288,6 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-  }
-
-  .reader-mobile-next.is-armed {
-    border-color: #d97706 !important;
-    background: #d97706 !important;
-    color: #fff !important;
-    font-weight: 750 !important;
-  }
-
-  .reader-mobile-turn-warning {
-    display: block;
-    position: absolute;
-    right: 12px;
-    bottom: calc(60px + env(safe-area-inset-bottom, 0px));
-    max-width: min(86vw, 320px);
-    padding: 8px 11px;
-    border: 1px solid #f2c173;
-    border-radius: 10px;
-    background: #fff9eb;
-    color: #8b5305;
-    box-shadow: 0 8px 28px rgb(99 57 0 / 16%);
-    font-size: 11px;
-    line-height: 1.4;
-    text-align: right;
   }
 
   /* Immersive mode has the same task rail and safe page-turn contract. */
@@ -638,12 +629,6 @@
     border-color: #dc8b22;
     background: #b96b0c;
     color: #fff;
-  }
-
-  html[data-theme="dark"] .reader-mobile-turn-warning {
-    border-color: #765326;
-    background: #2f261a;
-    color: #f1c27e;
   }
 
   @keyframes reader-sheet-up {
