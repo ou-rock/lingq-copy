@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>langRock · 声音自习室</title>
+  <style>
+    :root{--ink:#10191b;--surface:#172326;--line:#3b494a;--light:#f0f4e9;--mute:#b1bcb6;--mint:#c5efb4;--coral:#ffb19b;--display:"Arial","Microsoft YaHei",sans-serif;--sans:"Segoe UI","Microsoft YaHei",sans-serif;--mono:Consolas,"Courier New",monospace}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--ink);color:var(--light);font:16px/1.6 var(--sans)}
+    button,a{color:inherit;font:inherit}
+    button{cursor:pointer}
+    a{text-decoration:none}
+    button:focus-visible,a:focus-visible{outline:3px solid var(--coral);outline-offset:4px}
+    [hidden]{display:none!important}
+    header,.page,footer{width:min(1256px,calc(100% - 96px));margin:auto}
+    header{display:flex;align-items:center;gap:48px;min-height:81px;border-bottom:1px solid var(--line)}
+    .brand{display:inline-flex;align-items:center;min-height:44px;font:700 27px/1 var(--display);letter-spacing:-1.8px}
+    .brand:before{content:"";display:block;margin-right:11px;width:19px;height:22px;background:repeating-linear-gradient(90deg,var(--mint) 0 3px,transparent 3px 5px);clip-path:polygon(0 30%,20% 15%,40% 23%,58% 0,80% 23%,100% 38%,100% 77%,80% 87%,58% 100%,40% 78%,20% 79%,0 62%)}
+    nav{display:flex;align-items:center;gap:27px}
+    nav a{display:flex;align-items:center;min-height:48px;color:var(--mute);font-size:15px}
+    nav a[aria-current]{color:var(--mint);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:9px}
+    .language{margin-left:auto;white-space:nowrap;color:var(--mute);font-size:14px}
+    .language span{border:1px solid var(--line);padding:3px 5px;margin-right:7px;color:var(--mint);font:12px var(--mono)}
+    .page{padding:46px 0 36px}
+    .section-head{display:flex;align-items:baseline;justify-content:space-between;gap:18px;margin:0 0 18px}
+    h1,h2,h3,p{margin:0}
+    .section-head h1,.section-head h2{font:650 23px/1.35 var(--sans);letter-spacing:-.7px}
+    .section-head span,.meta,.fine{color:var(--mute);font-size:14px}
+    .stage{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(305px,.79fr) 1.21fr;min-height:390px;background:var(--surface);border:1px solid #41504e;border-radius:8px}
+    .stage-copy{position:relative;z-index:1;padding:39px 0 34px 38px;display:flex;align-items:flex-start;flex-direction:column}
+    .metadata{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:14px}
+    .metadata i{height:1px;width:25px;background:var(--mint)}
+    .greeting{margin:19px 0 13px;font:500 clamp(66px,6.9vw,104px)/.87 var(--display);letter-spacing:-.075em}
+    .meaning{color:var(--mute)}
+    .action{display:inline-flex;align-items:center;justify-content:center;gap:11px;min-height:46px;padding:0 21px;border:0;border-radius:3px;background:var(--mint);color:#18241b;font:650 15px var(--sans)}
+    .action:hover{background:#def7ca}
+    .stage-copy .action{margin-top:25px}
+    .icon{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+    .art{min-width:0;margin:0;position:relative;display:flex;flex-direction:column;justify-content:center;padding:18px 28px 23px 0}
+    .art canvas{display:block;width:100%;height:auto;aspect-ratio:1.85}
+    .art figcaption{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);margin:0 4% 0 4%;padding-top:9px;font:14px/1.5 var(--mono);color:var(--mute)}
+    .paths{margin-top:37px}
+    .path{display:grid;grid-template-columns:60px minmax(200px,.9fr) minmax(190px,1fr) auto;gap:24px;align-items:center;padding:18px 10px 18px 0;border-top:1px solid var(--line)}
+    .path:last-child{border-bottom:1px solid var(--line)}
+    .path:hover{background:#192422}
+    .pathmark{width:52px;height:52px;display:grid;place-items:center;border-radius:50%;color:var(--mint);background:#21312c}
+    .pathmark .icon{width:25px;height:25px}
+    .path:nth-of-type(2) .pathmark{color:var(--coral);background:#382c29}
+    .pathtitle{font:650 22px/1.3 var(--sans)}
+    .pathtitle small{display:block;font:13px/1.6 var(--mono);color:var(--mute);margin-top:3px}
+    .path p{font-size:16px;color:var(--mute)}
+    .forward{font-size:14px;font-weight:600;display:inline-flex;align-items:center;gap:9px}
+    .forward .icon{width:15px}
+    footer{padding:17px 0 25px;font-size:13px;color:var(--mute)}
+    .study{padding-top:38px}
+    .back{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--mint);font-size:15px}
+    .back .icon{width:16px;transform:rotate(180deg)}
+    .study-header{border-bottom:1px solid var(--line);padding:22px 0 27px;margin-bottom:25px}
+    .study-header h1{font:500 clamp(37px,5vw,66px)/1.13 var(--display);letter-spacing:-.055em;margin:7px 0 10px;overflow-wrap:anywhere}
+    .reader-grid{display:grid;grid-template-columns:1.65fr 1fr;gap:35px}
+    .reader-text{padding:8px 0}
+    .reader-text p{margin:4px 0 12px}
+    .word{font:400 clamp(23px,2vw,28px)/1.25 var(--display);border:0;background:none;min-height:45px;min-width:44px;padding:2px 3px;color:var(--light);border-radius:3px}
+    .word:hover{background:#29362f}
+    .word[aria-pressed=true]{background:var(--mint);color:var(--ink)}
+    .panel{align-self:start;background:var(--surface);border:1px solid var(--line);border-radius:5px;padding:25px}
+    .panel h2{font:550 39px/1.2 var(--display);letter-spacing:-1.4px;margin:12px 0}
+    .panel .word-meaning{margin-top:7px;font-size:19px}
+    .panel .action{margin-top:24px}
+    .course-grid{display:grid;grid-template-columns:1fr 1.1fr;gap:38px}
+    .prompt{padding:40px 32px;background:var(--surface);border:1px solid var(--line);border-radius:5px;align-self:start}
+    .prompt h2{font:500 clamp(58px,6vw,93px)/1.15 var(--display);letter-spacing:-.06em;margin:15px 0 7px}
+    .choices{display:grid;gap:10px}
+    .choice{min-height:59px;border:1px solid var(--line);border-radius:3px;background:transparent;color:var(--light);text-align:left;padding:10px 19px;font-size:19px}
+    .choice:hover{background:var(--surface)}
+    .choice[data-result=wrong]{border-color:var(--coral)}
+    .choice[data-result=right]{background:#263b2d;border-color:var(--mint);color:var(--mint)}
+    #feedback{min-height:29px;margin:12px 0;color:var(--mint)}
+    #feedback.wrong{color:var(--coral)}
+    @media(max-width:820px){header,.page,footer{width:calc(100% - 44px)}header{gap:22px}nav{gap:18px}.stage{grid-template-columns:.95fr 1fr;min-height:350px}.stage-copy{padding:30px 0 27px 25px}.art{padding-right:12px}.path{grid-template-columns:49px 1fr auto;gap:16px}.path p{grid-column:2;grid-row:auto}.forward{grid-column:3;grid-row:1/3}.pathmark{grid-row:1/3}.path{position:relative;display:flex;flex-wrap:wrap}.path p{display:none}.forward{margin-left:auto}.reader-grid,.course-grid{gap:20px}}
+    @media(max-width:600px){header,.page,footer{width:calc(100% - 32px)}header{position:relative;flex-wrap:wrap;gap:0;min-height:99px;padding-top:6px}.brand{font-size:25px}.language{font-size:14px}nav{order:3;width:100%;gap:24px}nav a{font-size:16px;min-height:44px}.page{padding:26px 0 20px}.section-head{margin-bottom:13px}.section-head h1,.section-head h2{font-size:21px}.section-head span,.meta,.fine,.metadata{font-size:16px}.stage{display:flex;flex-direction:column;min-height:0}.stage-copy{padding:23px 21px 0}.greeting{margin:18px 0 10px;font-size:70px}.greeting br{display:none}.greeting br:after{content:" "}.greeting .second{display:block}.stage-copy .action{margin-top:17px}.action{font-size:16px}.art{padding:0 11px 15px}.art canvas{aspect-ratio:2.35}.art figcaption{font-size:12px;padding-top:5px}.paths{margin-top:26px}.path{padding:15px 0;gap:12px}.pathtitle{font-size:19px}.pathmark{width:43px;height:43px}.pathmark .icon{width:21px}.forward{font-size:16px}.forward .icon{display:none}.study-header{padding:12px 0 20px;margin-bottom:17px}.reader-grid,.course-grid{grid-template-columns:1fr;gap:17px}.reader-text{padding:0}.word{font-size:23px}.panel,.prompt{padding:20px}.prompt h2{font-size:64px}.study .back{font-size:16px}footer{font-size:13px}}
+  </style>
+  <style>
+    @media(min-width:821px){.art canvas{aspect-ratio:2.16}.art{padding:17px 28px 21px 0}}
+    @media(min-width:1000px){
+      body{display:grid;grid-template-columns:188px minmax(0,1fr);min-height:100vh}
+      header{position:sticky;top:0;width:100%;height:100vh;align-items:flex-start;flex-direction:column;gap:56px;border-bottom:0;border-right:1px solid var(--line);padding:24px 21px}
+      nav{width:100%;align-items:stretch;flex-direction:column;gap:8px}
+      nav a{padding:0 14px;border-radius:3px}
+      nav a[aria-current]{background:#25332e;text-decoration:none;box-shadow:inset 2px 0 var(--mint)}
+      .language{margin:auto 0 4px 12px}
+      main{min-width:0}.page{width:calc(100% - 88px);max-width:1192px;padding-top:42px}
+      .section-head h1{font-size:27px}.stage{min-height:408px}
+    }
+    @media(max-width:600px){.path{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:10px}.pathtitle small{font-family:var(--sans);font-size:13px;overflow-wrap:anywhere}.pathmark,.forward{grid-row:1}.pathmark{grid-column:1}.forward{grid-column:3;margin:0}.art{margin-top:8px}.art figcaption{font-size:13px}}
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="book" viewBox="0 0 24 24"><path d="M3 4.5c3.5-.5 5.7.3 9 2.2 3.3-1.9 5.5-2.7 9-2.2v14c-3.6-.4-6.3.3-9 2.1-2.7-1.8-5.4-2.5-9-2.1zM12 7v13"/></symbol>
+    <symbol id="sound" viewBox="0 0 24 24"><path d="M3 10v4m4-8v12m5-15v18m5-15v12m4-8v4"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="m8 4 8 8-8 8"/></symbol>
+  </svg>
+  <header>
+    <a href="#home" class="brand" aria-label="langRock 学习总览">langRock</a>
+    <nav aria-label="主导航"><a href="#home">学习总览</a><a href="#reader">阅读沉浸</a><a href="#course">互动课程</a></nav>
+    <div class="language"><span lang="de">DE</span>德语</div>
+  </header>
+  <main>
+    <section id="view-home" class="page">
+      <div class="section-head"><h1>学习总览</h1></div>
+      <div class="stage">
+        <div class="stage-copy">
+          <p class="metadata"><i aria-hidden="true"></i>德语日常对话</p>
+          <h2 class="greeting" lang="de">Guten<br> <span class="second">Morgen!</span></h2>
+          <p class="meaning">早上好！</p>
+          <a class="action" href="#reader"><svg class="icon" aria-hidden="true"><use href="#book"/></svg>阅读这篇对话</a>
+        </div>
+        <figure class="art">
+          <canvas width="820" height="405" aria-label="Guten Morgen 四个音节的节奏示意"></canvas>
+          <figcaption><span>音节重音示意</span><span lang="de">ˈɡuː.tən&nbsp; ˈmɔʁ.ɡən</span></figcaption>
+        </figure>
+      </div>
+      <section class="paths" aria-label="学习入口">
+        <div class="section-head"><h2>学习入口</h2></div>
+        <a class="path" href="#reader"><span class="pathmark"><svg class="icon" aria-hidden="true"><use href="#book"/></svg></span><div class="pathtitle">阅读沉浸<small lang="de">Deutsche Alltagsgespräche</small></div><p>阅读日常对话，点词查看释义。</p><span class="forward">进入阅读<svg class="icon" aria-hidden="true"><use href="#next"/></svg></span></a>
+        <a class="path" href="#course"><span class="pathmark"><svg class="icon" aria-hidden="true"><use href="#sound"/></svg></span><div class="pathtitle">互动课程<small lang="de">Hallo</small></div><p>第一单元「第一句话」，练习问候。</p><span class="forward">开始练习<svg class="icon" aria-hidden="true"><use href="#next"/></svg></span></a>
+      </section>
+    </section>
+    <section id="view-reader" class="page study" hidden>
+      <a class="back" href="#home"><svg class="icon" aria-hidden="true"><use href="#next"/></svg>学习总览</a>
+      <div class="study-header"><p class="meta">阅读沉浸　/　德语日常对话</p><h1 lang="de">Deutsche Alltagsgespräche</h1><p>点选原文中的词，查看释义。</p></div>
+      <div class="reader-grid">
+        <article id="article" class="reader-text" lang="de" aria-label="德语日常对话节选"></article>
+        <aside class="panel" aria-label="词义"><p class="meta">词义</p><h2 id="term" lang="de"></h2><p id="type" class="fine"></p><p id="definition" class="word-meaning"></p><button id="save" class="action" type="button">加入词汇</button></aside>
+      </div>
+    </section>
+    <section id="view-course" class="page study" hidden>
+      <a class="back" href="#home"><svg class="icon" aria-hidden="true"><use href="#next"/></svg>学习总览</a>
+      <div class="study-header"><p class="meta">互动课程　/　第一单元　第一句话</p><h1>问候</h1><p>对方在向你问好，选出合适的回应。</p></div>
+      <div class="course-grid">
+        <div class="prompt"><p class="meta">对方说</p><h2 lang="de">Hallo</h2><p lang="de" class="fine">ˈha.lo</p></div>
+        <div><div class="choices" aria-label="选择回应"><button class="choice" lang="de">Hallo</button><button class="choice" lang="de">Auf Wiedersehen</button><button class="choice" lang="de">Gute Nacht</button></div><p id="feedback" role="status"></p><button class="action" id="restart" hidden>重新练习</button></div>
+      </div>
+    </section>
+  </main>
+  <script>
+    const views = ["home","reader","course"];
+    const currentView = () => views.includes(location.hash.slice(1)) ? location.hash.slice(1) : "home";
+    function route() {
+      const view = currentView();
+      for (const section of views) document.getElementById("view-"+section).hidden = section !== view;
+      for (const link of document.querySelectorAll("nav a")) {
+        if (link.hash === "#" + view) link.setAttribute("aria-current","page");
+        else link.removeAttribute("aria-current");
+      }
+      document.title = document.querySelector("#view-" + view + " h1").textContent + " · langRock";
+      window.scrollTo(0,0);
+      if (view==="home") drawRhythm();
+    }
+    const lines = ["Guten Morgen!", "Wie geht es Ihnen heute?", "Ich möchte einen Kaffee bestellen, bitte."];
+    const dictionary = {
+      Guten:["形容词　gut 的变格","好的。在 Guten Morgen 中和 Morgen 一起表示「早上好」。"],
+      Morgen:["名词　der Morgen","早晨，上午。"],Wie:["疑问副词","怎样，如何。"],
+      geht:["动词　gehen","进行。在 Wie geht es Ihnen? 中用于询问近况。"],es:["代词","它。此处是固定问候语的一部分。"],
+      Ihnen:["代词　敬称与格","您，向您。"],heute:["副词","今天。"],Ich:["人称代词","我。"],möchte:["动词　mögen","想要。"],einen:["不定冠词　阳性宾格","一个。"],
+      Kaffee:["名词　der Kaffee","咖啡。"],bestellen:["动词","点餐，订购。"],bitte:["礼貌用语","请。"]
+    };
+    const saved = new Set();
+    try {for(const word of JSON.parse(localStorage.getItem("langrock-design-c-words") || "[]")) saved.add(word);} catch {}
+    let activeWord;
+    function selectWord(word) {
+      activeWord=word;
+      const [type,meaning]=dictionary[word];
+      document.querySelector("#term").textContent=word;
+      document.querySelector("#type").textContent=type;
+      document.querySelector("#definition").textContent=meaning;
+      for(const token of document.querySelectorAll(".word")) token.setAttribute("aria-pressed",String(token.dataset.word===word));
+      document.querySelector("#save").textContent=saved.has(word)?"移出词汇":"加入词汇";
+    }
+    for(const sentence of lines) {
+      const p=document.createElement("p");
+      for(const token of sentence.match(/[\p{L}]+|[^\p{L}]+/gu)) {
+        if(!dictionary[token]) {p.append(token);continue;}
+        const button=document.createElement("button");button.className="word";button.dataset.word=token;button.textContent=token;
+        button.addEventListener("click",()=>selectWord(token));p.append(button);
+      }
+      document.querySelector("#article").append(p);
+    }
+    document.querySelector("#save").addEventListener("click",()=>{
+      if(saved.has(activeWord)) saved.delete(activeWord);else saved.add(activeWord);
+      try {localStorage.setItem("langrock-design-c-words",JSON.stringify([...saved]));} catch {}
+      selectWord(activeWord);
+    });
+    const feedback=document.querySelector("#feedback");
+    const choices=[...document.querySelectorAll(".choice")];
+    const restart=document.querySelector("#restart");
+    function resetLesson(){for(const item of choices){item.removeAttribute("data-result");item.disabled=false;}feedback.textContent="";restart.hidden=true;}
+    for(const button of choices) button.addEventListener("click",()=>{
+      const correct=button.textContent==="Hallo";
+      button.dataset.result=correct?"right":"wrong";feedback.classList.toggle("wrong",!correct);
+      feedback.textContent=correct?"答对了！对方说 Hallo，你也可以说 Hallo。":"再试一次。请选择见面时的问候语。";
+      if(correct){for(const item of choices)item.disabled=true;restart.hidden=false;}
+    });
+    restart.addEventListener("click",resetLesson);
+    // Four stress envelopes illustrate syllable grouping. These are static marks, independent of audio playback.
+    function drawRhythm(){
+      const canvas=document.querySelector("canvas"),box=canvas.getBoundingClientRect();
+      if(!box.width)return;
+      const dpr=Math.min(devicePixelRatio||1,2),w=box.width,h=box.height;
+      canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+      const ctx=canvas.getContext("2d");ctx.scale(dpr,dpr);
+      const syllables=[{x:.21,strength:.64,width:.089,label:"Gu"},{x:.36,strength:.28,width:.078,label:"ten"},{x:.64,strength:1,width:.108,label:"Mor"},{x:.82,strength:.35,width:.08,label:"gen"}];
+      const left=w*.055,right=w*.95,span=right-left,floor=h*.79;
+      ctx.font='13px Consolas, monospace';ctx.textAlign="center";
+      for(const item of syllables){const x=left+span*item.x;ctx.strokeStyle="#364544";ctx.setLineDash([2,5]);ctx.beginPath();ctx.moveTo(x,h*.13);ctx.lineTo(x,floor+9);ctx.stroke();ctx.fillStyle="#b0bfb7";ctx.fillText(item.label,x,floor+25);}
+      ctx.setLineDash([]);
+      for(let z=0;z<45;z++){
+        const ratio=z/44;
+        ctx.beginPath();
+        for(let i=0;i<=280;i++){
+          const x=i/280,depth=1-ratio;
+          let form=0;
+          for(const peak of syllables){
+            const ux=(x-peak.x-depth*.10)/peak.width;
+            const ridge=Math.exp(-ux*ux*1.75);
+            form+=peak.strength*ridge*(.57+.43*Math.sin(Math.PI*(ratio*.87+.09)))*(.90+.10*Math.cos(ux*3+ratio*3));
+          }
+          const sy=floor-depth*h*.24-form*h*.6;
+          const sx=left+span*x-depth*w*.045;
+          if(i===0)ctx.moveTo(sx,sy);else ctx.lineTo(sx,sy);
+        }
+        ctx.lineTo(right-depthOffset(ratio,w),floor-(1-ratio)*h*.24+1);
+        ctx.lineTo(left-depthOffset(ratio,w),floor-(1-ratio)*h*.24+1);
+        ctx.closePath();ctx.fillStyle="#172326";ctx.fill();
+        const gradient=ctx.createLinearGradient(left,0,right,0);gradient.addColorStop(0,"#506d6a");gradient.addColorStop(.23,"#a3c9b2");gradient.addColorStop(.45,"#8bafa1");gradient.addColorStop(.64,"#e8bba7");gradient.addColorStop(.80,"#c7ad92");gradient.addColorStop(1,"#688881");
+        ctx.strokeStyle=gradient;ctx.lineWidth=ratio>.95?1.4:.78;ctx.stroke();
+      }
+      function depthOffset(ratio,width){return (1-ratio)*width*.045;}
+    }
+    new ResizeObserver(drawRhythm).observe(document.querySelector(".art"));
+    selectWord("Morgen");route();window.addEventListener("hashchange",route);
+  </script>
+</body>
+</html>
