@@ -1,17 +1,27 @@
+import { clientDegraded, clientFailed } from '../utils/client-log';
+
 import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import ArticleArea, { TokenData } from '../components/Reader/ArticleArea';
 import CardArea from '../components/Reader/CardArea';
 import ReadingAidPanel from '../components/Reader/ReadingAidPanel';
 import ReaderTopBar from '../components/Reader/ReaderTopBar';
-import WordListPanel, { WordListEntry } from '../components/Reader/WordListPanel';
-import { isNonWordToken } from '../utils/token-classify';
+import WordListPanel, { WordListEntry, type KeyBlockerInfo, type BlockerSnapshotMeta } from '../components/Reader/WordListPanel';
+import { isNonWordToken, joinExampleSentence } from '../utils/token-classify';
 import { wordKey } from '../utils/word-key';
-import { getLesson, getWords, getReviewCount, createPhrase, markWordKnown, updateWordStatus, WordInfo, getReadingAids, ReadingAidMetadata, getPhrasesForLesson, deletePhraseById, scanArticlePhrases, ScannedPhrase, ScannedProperNoun, simplifyLesson } from '../api/client';
+import { getLesson, getReaderWords, getReviewCount, createPhrase, markWordKnown, updateWordStatus, WordInfo, getReadingAids, ReadingAidMetadata, getPhrasesForLesson, deletePhraseById, scanArticlePhrases, ScannedPhrase, ScannedProperNoun, simplifyLesson, getLessonBlockers, recomputeLessonBlockers, type LessonBlockersResponse, type WordComprehension, getLessonSeeds, captureSeed, getSeedCompanions, type LessonSeedItem, type CompanionItem } from '../api/client';
 import { useMinimalist } from '../hooks/useMinimalist';
 import { useAutoSpeak } from '../hooks/useAutoSpeak';
 import { speak } from '../utils/tts';
 import { getImmersionSettings } from '../api/client';
+import {
+  ahaToastText,
+  decideAhaChannel,
+  evaluateAha,
+  shouldMarkSeed,
+  trackSeedEvent,
+  AHA_CONFIRM_DELAY_MS,
+} from '../components/Reader/SeedCompanions';
 import type { ReadingAidType } from '../utils/reading-aids-storage';
 import '../components/Reader/reader-mobile.css';
 
@@ -19,6 +29,7 @@ interface LessonData {
   id: string;
   title: string;
   language: string;
+  content?: string;
   tokens: TokenData[];
   sourceUrl?: string;
   audioUrl?: string;
@@ -28,13 +39,19 @@ interface LessonData {
 
 export default function ReaderPage() {
   const { id } = useParams<{ id: string }>();
+  return id ? <LessonReader key={id} id={id} /> : null;
+}
+
+function LessonReader({ id }: { id: string }) {
   const navigate = useNavigate();
   const minimalist = useMinimalist();
   const autoSpeak = useAutoSpeak();
   const [lesson, setLesson] = useState<LessonData | null>(null);
   const [wordLevels, setWordLevels] = useState<Map<string, number>>(new Map());
   const [wordDefs, setWordDefs] = useState<Map<string, string[]>>(new Map());
-  const [selectedWord, setSelectedWord] = useState<string | null>(null);
+  const [selection, setSelection] = useState<{ word: string; token?: TokenData } | null>(null);
+  const selectedWord = selection?.word ?? null;
+  const selectedTokenData = selection?.token;
   const [selectedPhrase, setSelectedPhrase] = useState<TokenData[] | null>(null);
   // Saved phrase texts for this lesson. Positions are derived, not stored, so the
   // same phrase gets marked at every occurrence in the article.
@@ -49,9 +66,23 @@ export default function ReaderPage() {
       && window.matchMedia('(max-width: 767px)').matches
   );
   const [wordPanelOpen, setWordPanelOpen] = useState(() => !mobileLayout);
+  const [keyBlockerWords, setKeyBlockerWords] = useState<Map<string, KeyBlockerInfo>>(() => new Map());
+  const [blockerMeta, setBlockerMeta] = useState<BlockerSnapshotMeta | null>(null);
+  const [blockerNotice, setBlockerNotice] = useState<string | null>(null);
+  const blockerNoticeTimerRef = useRef<number | null>(null);
   const [simplifying, setSimplifying] = useState(false);
   // Immersion mode is configured per language in Settings.
-  const [immersionOn, setImmersionOn] = useState(false);
+  const [immersionOn, setImmersionOn] = useState<boolean | null>(null);
+  // 词友陪伴与啊哈时刻（SEED-REQ-16）：本篇 ripe 词友 + 已收服词友记
+  // 灰度开关：VITE_SEED_AHA_ENABLED='0' 可整端关掉（与服务端 SEED_AHA_ENABLED 同名不同源）
+  const ahaEnabled = import.meta.env.VITE_SEED_AHA_ENABLED !== '0';
+  const [lessonSeeds, setLessonSeeds] = useState<Map<string, LessonSeedItem>>(() => new Map());
+  const [companions, setCompanions] = useState<Map<string, CompanionItem>>(() => new Map());
+  const [capturedSeeds, setCapturedSeeds] = useState<Set<string>>(() => new Set());
+  const ahaTimers = useRef<Map<string, number>>(new Map());
+  const ahaToastsOnPage = useRef(0);
+  const ahaLastAt = useRef(0);
+  const ahaDwellStartedAt = useRef<Map<string, number>>(new Map());
 
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return;
@@ -93,7 +124,7 @@ export default function ReaderPage() {
     getReadingAids(lesson.id, enabledAids).then((meta) => {
       if (!cancelled) setReadingAidsMeta(meta);
     }).catch((e) => {
-      console.error('Failed to fetch reading aids:', e);
+      clientDegraded('reader', 'load_reading_aids', 'aids_unavailable', e);
       if (!cancelled) setReadingAidsMeta([]);
     });
     return () => { cancelled = true; };
@@ -114,7 +145,9 @@ export default function ReaderPage() {
 
   useEffect(() => {
     if (!id) return;
-    loadData(id);
+    const controller = new AbortController();
+    void loadData(id, controller.signal);
+    return () => controller.abort();
   }, [id]);
 
   // Immersion is a per-language setting, so it can only be resolved once the
@@ -128,31 +161,17 @@ export default function ReaderPage() {
     return () => { cancelled = true; };
   }, [lesson?.language]);
 
-  async function loadData(lessonId: string) {
+  async function loadData(lessonId: string, signal: AbortSignal) {
     setLoading(true);
     setError(null);
     try {
-      const lessonData = await getLesson(lessonId);
-      setLesson({
-        id: lessonData.id,
-        title: lessonData.title,
-        language: lessonData.language,
-        tokens: (lessonData.tokens || []).map(t => ({
-          text: t.text,
-          position: t.position,
-          sentenceIndex: t.sentenceIndex,
-          reading: t.reading,
-          partOfSpeech: t.partOfSpeech,
-          baseForm: t.baseForm,
-        })),
-      });
+      const lessonData = await getLesson(lessonId, signal);
 
-      const words = await getWords(lessonData.language);
+      const words = await getReaderWords(lessonData.language, lessonId, signal);
+      if (signal.aborted) return;
       const levels = new Map<string, number>();
       const defs = new Map<string, string[]>();
-      // Store under the canonical (lowercased) key only — see utils/word-key.ts.
-      // Keeping a second entry under the original casing caused levels to drift
-      // when only one of the two copies was updated.
+      // Preserve exact spelling and case, including distinct vocabulary entries.
       words.forEach((w: WordInfo) => {
         levels.set(wordKey(w.text), w.level);
         if (w.definitions && w.definitions.length > 0) {
@@ -161,44 +180,142 @@ export default function ReaderPage() {
       });
       setWordLevels(levels);
       setWordDefs(defs);
-
-      try {
-        const rc = await getReviewCount(lessonData.language);
-        setReviewCount(rc.count);
-      } catch {
-        // Review count is non-critical
-      }
-
-      // Load existing phrases for this lesson.
-      // We only keep the phrase TEXTS — the highlighted positions are derived by
-      // matching every occurrence in the article, so a phrase saved once shows up
-      // everywhere it appears (mirroring how word levels behave).
-      try {
-        const phrases = await getPhrasesForLesson(lessonId);
-        setPhraseTexts(phrases.map((p) => p.text));
-      } catch {
-        // Phrases non-critical
-      }
+      setLesson(lessonData);
+      setLoading(false);
+      void getReviewCount(lessonData.language, signal).then(rc => setReviewCount(rc.count))
+        .catch(e => { if (!signal.aborted) clientDegraded('reader', 'load_review_count', 'count_unavailable', e); });
+      void getPhrasesForLesson(lessonId, signal).then(phrases => {
+        setPhraseTexts(current => [...new Set([...current, ...phrases.map(p => p.text)])]);
+      }).catch(e => { if (!signal.aborted) clientDegraded('reader', 'load_phrases', 'phrases_unavailable', e); });
+      // 卡点词快照（统一走后端快照缓存，冷启动/过期时后台静默重算）
+      void getLessonBlockers(lessonId, { signal }).then(res => {
+        if (!signal.aborted && res) applyBlockerSnapshot(res, false);
+      }).catch(() => {});
+      // 词友下发失败时静默为空：老熟人 tooltip 与「它的轨迹」降级不显示
+      void getLessonSeeds(lessonId, signal).then(res => {
+        const next = new Map<string, LessonSeedItem>();
+        for (const seed of res?.seeds || []) next.set(wordKey(seed.word), seed);
+        setLessonSeeds(next);
+      }).catch(() => { if (!signal.aborted) setLessonSeeds(new Map()); });
+      void getSeedCompanions({ state: 'captured' }, signal).then(res => {
+        const next = new Map<string, CompanionItem>();
+        for (const item of res?.items || []) next.set(wordKey(item.word), item);
+        setCompanions(next);
+      }).catch(() => { if (!signal.aborted) setCompanions(new Map()); });
     } catch (e) {
+      if (signal.aborted) return;
       setError('加载课程失败');
-      console.error(e);
-    } finally {
+      clientFailed('reader', 'load_lesson', e);
       setLoading(false);
     }
   }
 
-  function handleWordClick(word: string) {
-    setSelectedWord(word);
+  function handleWordClick(word: string, token?: TokenData) {
+    setSelection({ word, token });
     setSelectedPhrase(null);
     // Auto-speak: pronounce the word immediately so the learner hears it
     // without hunting for the speaker icon. Controlled by a global toggle.
     if (autoSpeak && lesson) {
-      speak(word, lesson.language);
+      speak(lesson.language === 'japanese' && token?.reading ? token.reading : word, lesson.language);
+    }
+    // 点词即反向操作：取消该词待确认的啊哈（600ms 静默确认窗口）
+    cancelAhaConfirm(wordKey(word));
+  }
+
+  // ─── 啊哈时刻：视线掠过 + 600ms 静默确认（PRD §3.3 / SEED-REQ-16） ────────
+
+  const seedFluencyFor = useCallback((key: string) => {
+    const level = wordLevels.get(key) ?? 1;
+    const fluency = level === 4 ? 'active' : level === 3 ? 'fluent' : level === 2 ? 'recognizable' : 'blind';
+    return { level, fluency };
+  }, [wordLevels]);
+
+  function cancelAhaConfirm(key: string) {
+    const timer = ahaTimers.current.get(key);
+    if (timer !== undefined) {
+      window.clearTimeout(timer);
+      ahaTimers.current.delete(key);
+    }
+  }
+
+  function handleSeedHoverEnd(key: string) {
+    cancelAhaConfirmWithDwell(key);
+  }
+
+  /**
+   * 视线掠过 ripe 词友：鼠标悬停/停留即进入 600ms 静默确认窗口，
+   * 期间点词/查词/译句等反向操作取消（由调用方负责 cancel）。
+   */
+  function scheduleAhaConfirm(key: string) {
+    if (!lesson || !ahaEnabled) return;
+    if (capturedSeeds.has(key) || ahaTimers.current.has(key)) return;
+    const seed = lessonSeeds.get(key);
+    if (!seed || seed.seedState === 'consolidating') return;
+    if (!shouldMarkSeed(seed, seedFluencyFor(key))) return;
+    if (!ahaDwellStartedAt.current.has(key)) ahaDwellStartedAt.current.set(key, Date.now());
+    const timer = window.setTimeout(() => {
+      ahaTimers.current.delete(key);
+      void fireAha(key, seed);
+    }, AHA_CONFIRM_DELAY_MS);
+    ahaTimers.current.set(key, timer);
+  }
+
+  function cancelAhaConfirmWithDwell(key: string) {
+    cancelAhaConfirm(key);
+    ahaDwellStartedAt.current.delete(key);
+  }
+
+  async function fireAha(key: string, seed: LessonSeedItem) {
+    if (!lesson || capturedSeeds.has(key)) return;
+    const verdict = evaluateAha({
+      seedState: seed.seedState,
+      ripe: true, // 只有服务端判定 ripe 的词才会进入 lessonSeeds
+      sentenceTranslated: false,
+      preloadedTranslation: false,
+      lookedUp: false,
+      cardExpanded: false,
+      pageDwellMs: ahaDwellStartedAt.current.get(key) ? Date.now() - ahaDwellStartedAt.current.get(key)! : 0,
+      pageHadInteraction: true, // Web 端悬停本身就是真实交互（防翻页机由 600ms + 服务端 ripe 双重把关）
+      alreadyCaptured: capturedSeeds.has(key),
+    });
+    if (!verdict.ok) return;
+
+    const now = Date.now();
+    const channel = decideAhaChannel({
+      toastsOnPage: ahaToastsOnPage.current,
+      lastAhaAt: ahaLastAt.current,
+      now,
+    });
+    if (channel === 'toast') ahaToastsOnPage.current += 1;
+    ahaLastAt.current = now;
+
+    const metCount = Number(seed.seedMetCount || 0);
+    try {
+      const res = await captureSeed({
+        word: seed.word,
+        lessonId: lesson.id,
+        pageIndex: 0,
+        metCount,
+        channel,
+      });
+      if (res?.captured) {
+        setCapturedSeeds(prev => new Set(prev).add(key));
+        setLessonSeeds(prev => {
+          const next = new Map(prev);
+          next.delete(key);
+          return next;
+        });
+        if (channel === 'toast') window.alert(ahaToastText(seed.word, metCount));
+        trackSeedEvent({ name: 'seed.aha_fired', word: seed.word, lessonId: lesson.id, channel, reunionCount: metCount, timestamp: now });
+      }
+    } catch {
+      // Web v1.0 无离线队列（避免与 iPad 双端竞争）；失败静默，不影响阅读
+      trackSeedEvent({ name: 'seed.aha_fired', word: seed.word, lessonId: lesson.id, channel, reunionCount: metCount, timestamp: now, captured: false });
     }
   }
 
   function handleWordListSelect(word: string) {
-    handleWordClick(word);
+    handleWordClick(word, lesson?.tokens.find(token => token.text === word));
     if (mobileLayout) setWordPanelOpen(false);
   }
 
@@ -224,17 +341,37 @@ export default function ReaderPage() {
       getReadingAids(lesson.id, enabledAidsRef.current).then((meta) => {
         setReadingAidsMeta(meta);
       }).catch((e) => {
-        console.error('Failed to re-fetch reading aids after level change:', e);
+        clientDegraded('reader', 'refresh_reading_aids', 'aids_unavailable', e);
       });
     }
   }
 
-  // Keyboard shortcuts: 1/2/3/4 to set selected word's level, - to dismiss/ignore
+  // 键盘跳转：滚动到本页下一个/上一个聚焦词（key-blocker）并选中
+  const jumpToFocusWord = (dir: number) => {
+    const tokens = Array.from(document.querySelectorAll<HTMLElement>('.reader-token[data-key-blocker="true"]'));
+    if (!tokens.length) return;
+    const selected = document.querySelector('.reader-token[aria-pressed="true"]');
+    let idx: number;
+    if (selected) { const i = tokens.indexOf(selected as HTMLElement); idx = (i + dir + tokens.length) % tokens.length; }
+    else idx = dir > 0 ? 0 : tokens.length - 1;
+    const el = tokens[idx];
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    setTimeout(() => el.click(), 250);
+  };
+
+  // Keyboard shortcuts: 1/2/3/4 level, 5/- ignore, K 秒懂, N/Shift+N jump focus word
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      if (!selectedWord || !lesson) return;
       const key = e.key;
+      if (key === 'n' || key === 'N') {
+        if (!lesson) return;
+        e.preventDefault();
+        jumpToFocusWord(key === 'n' ? 1 : -1);
+        return;
+      }
+      if (!selectedWord || !lesson) return;
       if (key === '1' || key === '2' || key === '3' || key === '4') {
         const newLevel = parseInt(key, 10);
         const currentLevel = wordLevels.get(wordKey(selectedWord)) ?? 1;
@@ -242,48 +379,79 @@ export default function ReaderPage() {
         // Update locally
         handleStatusChange(selectedWord, newLevel);
         // Update on backend
-        updateWordStatus(selectedWord, newLevel, lesson.language).catch((err) =>
-          console.error('Failed to update word level via keyboard:', err)
+        updateWordStatus(selectedWord, newLevel, lesson.language,
+          selectedTokenData ? { lessonId: lesson.id, position: selectedTokenData.position } : undefined).catch((err) =>
+          clientFailed('reader', 'keyboard_update_level', err)
         );
-      } else if (key === '-') {
+      } else if (key === 'k' || key === 'K') {
+        // 秒懂（= 等级4 / markWordKnown）；乐观更新，避免连按 N 时命中尚未收服的旧状态
+        e.preventDefault();
+        const w = wordKey(selectedWord);
+        const prevLevel = wordLevels.get(w) ?? 1;
+        if (prevLevel >= 4) return;
+        setWordLevels(prev => new Map(prev).set(w, 4));
+        markWordKnown(selectedWord, lesson.language, lesson.id).catch((err) => {
+          setWordLevels(prev => new Map(prev).set(w, prevLevel));
+          clientFailed('reader', 'keyboard_mark_known', err);
+        });
+      } else if (key === '-' || key === '5') {
         // Ignore: mark as permanently ignored (level 5) — never shows highlight, never reviewed
         e.preventDefault();
         const currentLevel = wordLevels.get(wordKey(selectedWord)) ?? 1;
         if (currentLevel === 5) return;
         handleStatusChange(selectedWord, 5);
         updateWordStatus(selectedWord, 5, lesson.language).catch((err) =>
-          console.error('Failed to ignore word via keyboard:', err)
+          clientFailed('reader', 'keyboard_ignore_word', err)
         );
       }
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedWord, lesson, wordLevels, zenMode]);
+  }, [selectedWord, selectedTokenData, lesson, wordLevels, zenMode]);
 
-  // Handle page turn: auto-mark remaining blue words as known
-  function handlePageTurn(autoMarkedWords: string[]) {
+  async function markPageWordsKnown(words: string[]): Promise<number> {
+    if (!lesson) return words.length;
+    const results = await Promise.allSettled(words.map(word => markWordKnown(word, lesson.language, lesson.id)));
+    const saved = words.filter((_, index) => {
+      const result = results[index];
+      if (result.status === 'fulfilled') return true;
+      clientFailed('reader', 'mark_page_word_known', result.reason);
+      return false;
+    });
     setWordLevels((prev) => {
       const next = new Map(prev);
-      for (const word of autoMarkedWords) {
+      for (const word of saved) {
         next.set(wordKey(word), 4);
       }
       return next;
     });
 
-    // Batch mark known on backend
-    if (lesson) {
-      for (const word of autoMarkedWords) {
-        markWordKnown(word, lesson.language).catch((e) =>
-          console.error('Failed to auto-mark word:', e)
-        );
-      }
-    }
+    return words.length - saved.length;
   }
 
   // Handle multi-select phrase
   function handlePhraseSelect(tokens: TokenData[]) {
     setSelectedPhrase(tokens);
-    setSelectedWord(null);
+    setSelection(null);
+  }
+
+  async function registerSavedPhrase(text: string) {
+    if (!lesson) return;
+    const key = wordKey(text);
+    // A newly saved span can already have a vocabulary entry from another lesson.
+    // Its stored definitions and level become visible when this span enters the scope.
+    if (!wordLevels.has(key)) {
+      try {
+        const matches = (await getReaderWords(lesson.language, lesson.id)).filter(w => wordKey(w.text) === key);
+        const latest = matches[matches.length - 1];
+        if (latest) {
+          setWordLevels(previous => previous.has(key) ? previous : new Map(previous).set(key, latest.level));
+          const definitions = matches.filter(w => w.definitions.length).pop()?.definitions;
+          if (definitions) setWordDefs(previous => previous.has(key) ? previous : new Map(previous).set(key, definitions));
+        }
+      } catch (e) { clientDegraded('reader', 'load_phrase_word', 'definitions_unavailable', e); }
+    }
+    setPhraseTexts(prev => (prev.includes(text) ? prev : [...prev, text]));
   }
 
   async function handleCreatePhrase() {
@@ -293,7 +461,7 @@ export default function ReaderPage() {
     const endPosition = selectedPhrase[selectedPhrase.length - 1].position;
 
     try {
-      await createPhrase({
+      const saved = await createPhrase({
         lessonId: lesson.id,
         text,
         language: lesson.language,
@@ -301,18 +469,16 @@ export default function ReaderPage() {
         endPosition,
       });
 
-      // Register the phrase text; all its occurrences get marked automatically
-      setPhraseTexts(prev => (prev.includes(text) ? prev : [...prev, text]));
-
-      setSelectedWord(text);
+      await registerSavedPhrase(saved.text);
+      setSelection({ word: saved.text });
       setSelectedPhrase(null);
     } catch (e) {
-      console.error('Failed to create phrase:', e);
+      clientFailed('reader', 'create_phrase', e);
     }
   }
 
   function handleCloseCard() {
-    setSelectedWord(null);
+    setSelection(null);
     setSelectedPhrase(null);
   }
 
@@ -333,7 +499,7 @@ export default function ReaderPage() {
         alert('未检测到值得学习的词组或专有名词。');
       }
     } catch (e: any) {
-      console.error('Phrase scan failed:', e);
+      clientFailed('reader', 'scan_phrases', e);
       alert('词组扫描失败：' + (e?.message || '请检查网络或稍后重试'));
     } finally {
       setScanning(false);
@@ -346,23 +512,22 @@ export default function ReaderPage() {
     const startPos = lesson.tokens[suggestion.startToken]?.position;
     const endPos = lesson.tokens[suggestion.endToken]?.position;
     if (startPos === undefined || endPos === undefined) {
-      console.error('Cannot map suggestion tokens to positions');
+      clientFailed('reader', 'map_suggestion_tokens');
       return;
     }
     try {
-      await createPhrase({
+      const saved = await createPhrase({
         lessonId: lesson.id,
         text: suggestion.text,
         language: lesson.language,
         startPosition: startPos,
         endPosition: endPos,
       });
-      // Register the phrase text; all its occurrences get marked automatically
-      setPhraseTexts(prev => (prev.includes(suggestion.text) ? prev : [...prev, suggestion.text]));
+      await registerSavedPhrase(saved.text);
       // Remove from suggestions
       setSuggestedPhrases(prev => prev.filter(s => s.text !== suggestion.text));
     } catch (e) {
-      console.error('Failed to accept phrase suggestion:', e);
+      clientFailed('reader', 'accept_phrase', e);
     }
   }
 
@@ -379,7 +544,7 @@ export default function ReaderPage() {
       // original casing so we don't create a duplicate word row.
       handleStatusChange(noun.text, 5);
       updateWordStatus(noun.text, 5, lesson.language).catch(e =>
-        console.error('Failed to ignore noun:', e)
+        clientFailed('reader', 'ignore_noun', e)
       );
     }
     setSuggestedNouns([]);
@@ -390,7 +555,7 @@ export default function ReaderPage() {
     if (!lesson) return;
     handleStatusChange(text, 5);
     updateWordStatus(text, 5, lesson.language).catch(e =>
-      console.error('Failed to ignore noun:', e)
+      clientFailed('reader', 'ignore_noun', e)
     );
     setSuggestedNouns(prev => prev.filter(n => n.text !== text));
   }
@@ -415,7 +580,7 @@ export default function ReaderPage() {
       }
       navigate(`/lessons/${created.id}`);
     } catch (e: any) {
-      console.error('Simplify failed:', e);
+      clientFailed('reader', 'simplify_lesson', e);
       alert('认知极简失败：' + (e?.message || '请稍后重试'));
     } finally {
       setSimplifying(false);
@@ -483,30 +648,133 @@ export default function ReaderPage() {
   // Unique words of this lesson, for the right-hand word list panel
   const wordListEntries = useMemo<WordListEntry[]>(() => {
     if (!lesson) return [];
-    const seen = new Set<string>();
+    const byKey = new Map<string, WordListEntry>();
     const entries: WordListEntry[] = [];
     for (const token of lesson.tokens) {
       const text = token.text.trim();
       // Skip punctuation, symbols and pure numbers — they aren't learnable words
       if (isNonWordToken(text)) continue;
       const key = wordKey(text);
-      if (seen.has(key)) continue;
-      seen.add(key);
-      entries.push({
+      const existing = byKey.get(key);
+      if (existing) {
+        existing.count = (existing.count ?? 1) + 1;
+        continue;
+      }
+      const entry: WordListEntry = {
         text,
         level: wordLevels.get(key) ?? 1,
         definitions: wordDefs.get(key) ?? [],
-      });
+        baseForm: token.baseForm,
+        partOfSpeech: token.partOfSpeech,
+        count: 1,
+      };
+      byKey.set(key, entry);
+      entries.push(entry);
     }
     return entries;
   }, [lesson, wordLevels, wordDefs]);
 
+  const showBlockerUpdatedNotice = useCallback(() => {
+    setBlockerNotice('卡点已按当前词库更新');
+    if (blockerNoticeTimerRef.current !== null) {
+      window.clearTimeout(blockerNoticeTimerRef.current);
+    }
+    blockerNoticeTimerRef.current = window.setTimeout(() => {
+      blockerNoticeTimerRef.current = null;
+      setBlockerNotice(null);
+    }, 3000);
+  }, []);
+
+  const applyBlockerSnapshot = useCallback((res: LessonBlockersResponse, notifyOnSwap: boolean) => {
+    const nextBlockers = new Map<string, KeyBlockerInfo>();
+    for (const item of res.blockers || []) {
+      const k = wordKey(item.word);
+      nextBlockers.set(k, {
+        understands: item.calibratedUnderstands ?? item.understands,
+        impact: item.impact,
+        ...(typeof item.seriesCount === 'number' ? { seriesCount: item.seriesCount } : {}),
+        ...(typeof item.partsAppeared === 'number' ? { partsAppeared: item.partsAppeared } : {}),
+      });
+    }
+    setKeyBlockerWords(nextBlockers);
+    setBlockerMeta({
+      status: res.status,
+      source: res.source,
+      recomputing: Boolean(res.recomputing),
+      computedAt: res.computedAt ?? null,
+      seriesTotalParts: res.seriesInfo?.totalParts ?? 1,
+    });
+    if (notifyOnSwap) {
+      showBlockerUpdatedNotice();
+    }
+  }, [showBlockerUpdatedNotice]);
+
+  // 后台重算进行中时静默轮询，算好后立刻静默替换并弹出弱提示
+  useEffect(() => {
+    if (!lesson?.id || !blockerMeta?.recomputing) return;
+    let cancelled = false;
+    let attempts = 0;
+    const prevComputedAt = blockerMeta.computedAt;
+    const prevStatus = blockerMeta.status;
+
+    const timer = window.setInterval(async () => {
+      if (cancelled) return;
+      attempts += 1;
+      try {
+        const res = await getLessonBlockers(lesson.id);
+        if (cancelled) return;
+        const swapped =
+          (Boolean(res.computedAt) && res.computedAt !== prevComputedAt) ||
+          (prevStatus === 'heuristic_fallback' && res.status === 'ready');
+        if (swapped || !res.recomputing) {
+          applyBlockerSnapshot(res, swapped);
+        }
+        if (!res.recomputing || attempts >= 24) {
+          window.clearInterval(timer);
+        }
+      } catch {
+        if (attempts >= 24) window.clearInterval(timer);
+      }
+    }, 2500);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [lesson?.id, blockerMeta?.recomputing, blockerMeta?.computedAt, blockerMeta?.status, applyBlockerSnapshot]);
+
+  const handleRefreshBlockers = useCallback(() => {
+    if (!lesson?.id) return;
+    setBlockerMeta((prev) => prev
+      ? { ...prev, recomputing: true }
+      : { status: 'heuristic_fallback', source: 'heuristic', recomputing: true, computedAt: null, seriesTotalParts: 1 });
+    void recomputeLessonBlockers(lesson.id).catch(() => {});
+  }, [lesson?.id]);
+
+  // 单词卡 Jev 概率仅作展示信息，绝不反改本篇冻结的卡点集合
+  const handleCardComprehensionLoaded = useCallback((_word: string, _res: WordComprehension) => {
+    // Intentionally a no-op for keyBlockerWords: blockers remain frozen within the snapshot.
+  }, []);
+
+  // NOTE: 不在此处重置 lessonSeeds / capturedSeeds / keyBlockerWords —— LessonReader 以 id 为 key
+  // 重挂载，且接口可能在 effect 之前迅速返回；在这里清空会把刚拿到的数据擦掉。
+  useEffect(() => {
+    ahaToastsOnPage.current = 0;
+    ahaLastAt.current = 0;
+    for (const timer of ahaTimers.current.values()) window.clearTimeout(timer);
+    ahaTimers.current.clear();
+  }, [lesson?.id]);
+
+  useEffect(() => () => {
+    if (blockerNoticeTimerRef.current !== null) {
+      window.clearTimeout(blockerNoticeTimerRef.current);
+      blockerNoticeTimerRef.current = null;
+    }
+  }, []);
+
   // Calculate progress
-  const totalUniqueWords = new Set(lesson?.tokens.map((t) => t.text.trim()).filter(Boolean) || []);
-  const knownCount = Array.from(totalUniqueWords).filter(
-    (w) => (wordLevels.get(wordKey(w)) ?? 0) >= 4
-  ).length;
-  const progress = totalUniqueWords.size > 0 ? Math.round((knownCount / totalUniqueWords.size) * 100) : 0;
+  const knownCount = wordListEntries.filter(entry => entry.level === 4).length;
+  const progress = wordListEntries.length ? Math.round(knownCount / wordListEntries.length * 100) : 0;
 
   // Get context sentence for selected word
   // Helper: join token texts with appropriate separator based on language
@@ -517,19 +785,12 @@ export default function ReaderPage() {
     return tokens.map(t => t.text).join(sep);
   }
 
-  function getContextSentence(): string {
-    if (!selectedWord || !lesson) return '';
-    const token = lesson.tokens.find((t) => t.text === selectedWord);
-    if (!token) return '';
-    const sentenceTokens = lesson.tokens.filter((t) => t.sentenceIndex === token.sentenceIndex);
-    return joinTokenTexts(sentenceTokens);
-  }
+  const contextSentence = useMemo(() => {
+    if (!lesson || !selectedTokenData) return '';
+    const sentence = lesson.tokens.filter(token => token.sentenceIndex === selectedTokenData.sentenceIndex);
+    return joinExampleSentence(sentence, lesson.language);
+  }, [lesson, selectedTokenData]);
 
-  // Get token data for selected word (for reading/POS)
-  function getSelectedTokenData(): TokenData | undefined {
-    if (!selectedWord || !lesson) return undefined;
-    return lesson.tokens.find((t) => t.text === selectedWord);
-  }
 
   if (loading) {
     return <div style={{ padding: '40px', textAlign: 'center' }}>加载中...</div>;
@@ -545,7 +806,7 @@ export default function ReaderPage() {
   }
 
   const phraseText = selectedPhrase ? joinTokenTexts(selectedPhrase) : null;
-  const selectedTokenData = getSelectedTokenData();
+
 
   // Determine if the selected word is actually a saved phrase
   const isSelectedPhrase = selectedWord !== null && phraseTexts.includes(selectedWord);
@@ -560,7 +821,7 @@ export default function ReaderPage() {
 
   // Switch selection from a phrase-member word to the phrase itself
   function handleEditPhrase(phraseText: string) {
-    setSelectedWord(phraseText);
+    setSelection({ word: phraseText });
     setSelectedPhrase(null);
   }
 
@@ -574,15 +835,15 @@ export default function ReaderPage() {
       if (matching.length > 0) {
         await Promise.all(matching.map(p => deletePhraseById(p.id)));
         setPhraseTexts(prev => prev.filter(t => t !== selectedWord));
-        setSelectedWord(null);
+        setSelection(null);
       }
     } catch (e) {
-      console.error('Failed to delete phrase:', e);
+      clientFailed('reader', 'delete_phrase', e);
     }
   }
 
   return (
-    <div className={`reader-page${zenMode ? ' is-zen' : ''}`} style={styles.page}>
+    <div className={`reader-page${zenMode ? ' is-zen' : ''}`} data-material-surface="reader" style={styles.page}>
       {/* Top bar - hidden in zen mode */}
       {!zenMode && (
         <>
@@ -609,7 +870,7 @@ export default function ReaderPage() {
               fontSize: '13px',
               color: '#1d4ed8',
             }}>
-              <span>📡 外部全网推荐课程素材（抓取自：{lesson.sourceUrl.replace(/^https?:\/\//, '').split('/')[0]}）</span>
+              <span>来源：{lesson.sourceUrl.replace(/^https?:\/\//, '').split('/')[0]}</span>
               <a href={lesson.sourceUrl} target="_blank" rel="noreferrer" style={{ color: '#1d4ed8', fontWeight: 600, textDecoration: 'none' }}>
                 查看网页原文 ↗
               </a>
@@ -624,7 +885,7 @@ export default function ReaderPage() {
               alignItems: 'center',
               justifyContent: 'space-between',
             }}>
-              <span style={{ fontSize: '13px', color: '#15803d', fontWeight: 600 }}>🎵 包含抓取网页原声语音</span>
+              <span style={{ fontSize: '13px', color: '#15803d', fontWeight: 600 }}>原文音频</span>
               <audio controls src={lesson.audioUrl} style={{ height: '32px' }} />
             </div>
           )}
@@ -637,11 +898,13 @@ export default function ReaderPage() {
       {/* Main content */}
       <div className="reader-layout" style={styles.content}>
         <ArticleArea
+          title={lesson.title}
           tokens={lesson.tokens}
           wordLevels={wordLevels}
           onWordClick={handleWordClick}
+          selectedPosition={selectedTokenData?.position}
           selectedWord={selectedWord}
-          onPageTurn={handlePageTurn}
+          onMarkPageKnown={markPageWordsKnown}
           onPhraseSelect={handlePhraseSelect}
           phrasePositions={phrasePositions}
           language={lesson.language}
@@ -655,6 +918,12 @@ export default function ReaderPage() {
           suggestedNouns={suggestedNouns}
           onIgnoreAllNouns={handleIgnoreAllNouns}
           onIgnoreNoun={handleIgnoreNoun}
+          keyBlockerWords={keyBlockerWords}
+          seedCompanions={lessonSeeds}
+          capturedSeeds={capturedSeeds}
+          onSeedHoverStart={scheduleAhaConfirm}
+          onSeedHoverEnd={handleSeedHoverEnd}
+          ahaEnabled={ahaEnabled}
         />
         <div
           className={[
@@ -671,16 +940,19 @@ export default function ReaderPage() {
           />
           <div
             className="reader-sheet-surface"
-            role={selectedWord || phraseText ? 'dialog' : undefined}
-            aria-modal={selectedWord || phraseText ? 'true' : undefined}
+            role={selectedWord || phraseText ? (mobileLayout ? 'dialog' : 'complementary') : undefined}
+            aria-modal={mobileLayout && (selectedWord || phraseText) ? 'true' : undefined}
             aria-label={phraseText ? '创建词组' : selectedWord ? `${selectedWord} 的词卡` : undefined}
           >
             <div className="reader-sheet-handle" aria-hidden="true" />
             <CardArea
+              key={JSON.stringify([lesson.id, selectedWord, selectedTokenData?.position, phraseText])}
+              origin={selectedTokenData ? { lessonId: lesson.id, position: selectedTokenData.position } : undefined}
               word={selectedWord}
               level={selectedWord ? wordLevels.get(wordKey(selectedWord)) ?? 1 : 1}
               definitions={selectedWord ? wordDefs.get(wordKey(selectedWord)) ?? [] : []}
-              contextSentence={getContextSentence()}
+              companion={selectedWord ? companions.get(wordKey(selectedWord)) ?? null : null}
+              contextSentence={contextSentence}
               language={lesson.language}
               onStatusChange={handleStatusChange}
               onClose={handleCloseCard}
@@ -694,6 +966,12 @@ export default function ReaderPage() {
               partOfSpeech={selectedTokenData?.partOfSpeech}
               baseForm={selectedTokenData?.baseForm}
               immersion={immersionOn}
+              articleImpact={(() => {
+                if (!selectedWord) return null;
+                const blocker = keyBlockerWords.get(wordKey(selectedWord));
+                return blocker ? { impact: blocker.impact, isKeyBlocker: true } : null;
+              })()}
+              onComprehensionLoaded={handleCardComprehensionLoaded}
             />
           </div>
         </div>
@@ -705,10 +983,37 @@ export default function ReaderPage() {
             entries={wordListEntries}
             selectedWord={selectedWord}
             onSelectWord={handleWordListSelect}
+            keyBlockerWords={keyBlockerWords}
+            blockerMeta={blockerMeta}
+            onRefreshBlockers={handleRefreshBlockers}
             onClose={() => setWordPanelOpen(false)}
           />
         )}
       </div>
+      {blockerNotice && (
+        <div
+          role="status"
+          aria-live="polite"
+          data-testid="blocker-updated-notice"
+          style={{
+            position: 'fixed',
+            bottom: '20px',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            padding: '8px 14px',
+            borderRadius: '999px',
+            backgroundColor: 'rgba(17, 24, 39, 0.88)',
+            color: '#fff',
+            fontSize: '12px',
+            fontWeight: 600,
+            zIndex: 60,
+            pointerEvents: 'none',
+            boxShadow: '0 4px 12px rgba(0,0,0,0.18)',
+          }}
+        >
+          {blockerNotice}
+        </div>
+      )}
 
       {/* Reading Aid Panel - visible only in zen mode (task 6.2) */}
       {zenMode && lesson && (

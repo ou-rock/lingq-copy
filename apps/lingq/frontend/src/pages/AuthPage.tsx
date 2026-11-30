@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { useDarkMode } from '../hooks/useDarkMode';
 import { colors, darkColors } from '../styles/tokens';
 import OAuthLoginPanel from '../auth/OAuthLoginPanel';
+import LocalScanLoginPanel, { isLocalScanHost } from '../auth/LocalScanLoginPanel';
+import { getAuthState } from '../auth/auth-api';
 import './auth-pages.css';
 
 interface RouteState {
@@ -22,22 +24,37 @@ export default function AuthPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [passwordSignIn, setPasswordSignIn] = useState(false);
+  const creatingAdmin = setupRequired && !passwordSignIn;
+  const from = (location.state as RouteState | null)?.from;
+  const showLocalScan = typeof window !== 'undefined' && isLocalScanHost(window.location.hostname);
+  const autoScan = new URLSearchParams(location.search).get('scan') === 'local';
+  const handleLocalScanComplete = useCallback(async () => {
+    if (!from && window.location.pathname.startsWith('/reader/')) {
+      if (!(await getAuthState()).user) throw new Error('未能确认登录状态，请重新扫码。');
+      window.location.replace('/course/');
+      return;
+    }
+    await refresh();
+    navigate(from || '/lessons', { replace: true });
+  }, [from, navigate, refresh]);
+
   if (!loading && user) {
-    return <Navigate to="/lessons" replace />;
+    return <Navigate to={from || '/lessons'} replace />;
   }
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
 
-    if (setupRequired && password !== confirmPassword) {
+    if (creatingAdmin && password !== confirmPassword) {
       setError('两次输入的密码不一致');
       return;
     }
 
     setSubmitting(true);
     try {
-      if (setupRequired) {
+      if (creatingAdmin) {
         await setup(username, password);
       } else {
         await login(username, password);
@@ -45,6 +62,7 @@ export default function AuthPage() {
       const state = location.state as RouteState | null;
       navigate(state?.from || '/lessons', { replace: true });
     } catch (requestError) {
+      clientFailed('auth', creatingAdmin ? 'setup_admin' : 'sign_in', requestError);
       setError(requestError instanceof Error ? requestError.message : '操作失败，请重试');
     } finally {
       setSubmitting(false);
@@ -74,8 +92,7 @@ export default function AuthPage() {
         aria-labelledby="auth-title"
       >
         <div className="auth-brand">
-          <span className="auth-brand__mark" aria-hidden="true">◉</span>
-          <span>LingQ</span>
+          <span className="reader-wordmark">langRock<span>.</span></span>
         </div>
 
         {loading ? (
@@ -86,13 +103,8 @@ export default function AuthPage() {
         ) : (
           <>
             <div className="auth-heading">
-              <span className="auth-kicker">{setupRequired ? '首次使用' : '欢迎回来'}</span>
-              <h1 id="auth-title">{setupRequired ? '创建首位管理员' : '登录 LingQ'}</h1>
-              <p style={{ color: c.textSecondary }}>
-                {setupRequired
-                  ? '管理员创建成功后，现有课程和学习记录会安全归入该账号。'
-                  : '登录后继续你的课程、词汇和复习进度。'}
-              </p>
+              <h1 id="auth-title">{creatingAdmin ? '创建首位管理员' : '登录阅读沉浸'}</h1>
+              {creatingAdmin && <p style={{ color: c.textSecondary }}>现有课程和学习记录将归入此账号。</p>}
             </div>
 
             <form className="auth-form" onSubmit={handleSubmit}>
@@ -115,12 +127,12 @@ export default function AuthPage() {
                   type="password"
                   value={password}
                   onChange={(event) => setPassword(event.target.value)}
-                  autoComplete={setupRequired ? 'new-password' : 'current-password'}
+                  autoComplete={creatingAdmin ? 'new-password' : 'current-password'}
                   minLength={6}
                   required
                 />
               </label>
-              {setupRequired && (
+              {creatingAdmin && (
                 <label>
                   <span>确认密码</span>
                   <input
@@ -144,22 +156,29 @@ export default function AuthPage() {
               <button className="auth-submit" type="submit" disabled={submitting}>
                 {submitting
                   ? '正在处理…'
-                  : setupRequired
-                    ? '创建管理员并进入'
+                  : creatingAdmin
+                    ? '创建账号'
                     : '登录'}
               </button>
             </form>
 
+            {setupRequired && (
+              <button type="button" className="auth-mode-toggle" disabled={submitting} onClick={() => {
+                setPasswordSignIn(!passwordSignIn);
+                setPassword('');
+                setConfirmPassword('');
+                setError(null);
+              }}>
+                {creatingAdmin ? '已有账号，使用密码登录' : '返回创建首位管理员'}
+              </button>
+            )}
+            {showLocalScan && <LocalScanLoginPanel onComplete={handleLocalScanComplete} autoStart={autoScan} />}
             {!setupRequired && <OAuthLoginPanel onComplete={handleOAuthComplete} />}
 
-            {setupRequired && (
-              <p className="auth-note" style={{ color: c.textMuted }}>
-                创建前系统会保留数据库备份；密码只保存为带盐慢哈希。
-              </p>
-            )}
           </>
         )}
       </section>
     </main>
   );
 }
+import { clientFailed } from '../utils/client-log';

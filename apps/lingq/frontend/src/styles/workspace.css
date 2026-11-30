@@ -1,0 +1,206 @@
+:root {
+  --lr-paper: #fffaf4;
+  --lr-surface: #fff;
+  --lr-ink: #281c33;
+  --lr-inverse: #fffaf4;
+  --lr-line: #cbbdb5;
+  --lr-muted: #685c6d;
+  --lr-accent: #524484;
+  --lr-gloss: #f6d9ed;
+  --lr-peach: #ffb59d;
+  --lr-mint: #d8f0ce;
+  --lr-focus: #216d92;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --lr-paper: #201a26;
+  --lr-surface: #2a2232;
+  --lr-ink: #fff2e9;
+  --lr-inverse: #281c33;
+  --lr-line: #715e75;
+  --lr-muted: #bcabbd;
+  --lr-accent: #cfbcff;
+  --lr-gloss: #402d43;
+  --lr-peach: #613a39;
+  --lr-mint: #294837;
+  --lr-focus: #8dd6ff;
+}
+html[data-minimalist="true"] {
+  --lr-gloss: var(--lr-surface);
+  --lr-peach: var(--lr-paper);
+}
+html body { background: var(--lr-paper); color: var(--lr-ink); }
+body :is(button, a, input, textarea, select, [tabindex]):focus-visible {
+  outline: 3px solid var(--lr-focus) !important;
+  outline-offset: 2px;
+}
+body button:disabled { cursor: not-allowed; }
+[data-ui-button] { min-height: 40px; }
+button[data-ui-button]:not(:disabled):hover, .reader-save-definition:not(:disabled):hover { filter: brightness(1.18); }
+button[data-ui-button]:not(:disabled):active, .reader-save-definition:not(:disabled):active { transform: translateY(1px); }
+.app-main { min-width: 0; }
+/* Reuse one local variable face for Chinese list chrome and its Latin text.
+   Platforms without it keep their native application font stack. */
+@font-face {
+  font-family: "Reader list UI";
+  src: local("Noto Sans SC");
+  font-weight: 100 900;
+}
+.app-shell:has(.lesson-list-page) {
+  font-family: "Reader list UI", -apple-system, BlinkMacSystemFont, "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+/* A quick first page can paint chrome and cards together, avoiding layout of
+   an intermediate empty grid. Navigation is shown after 120 ms on slow links. */
+.app-shell:has(.lesson-list-page[data-opening]) > :is(.app-sidebar,.mobile-topbar,.mobile-bottom-nav),
+.lesson-list-page[data-opening] > :is(.lesson-page-header,.lesson-filters,.lesson-material-filters) { display: none !important; }
+.app-main > .mobile-page { margin-inline: auto; }
+@media (min-width: 768px) {
+  .lesson-grid > .lesson-card { content-visibility: auto; contain-intrinsic-block-size: auto 140px; }
+}
+.app-sidebar__brand, .reader-wordmark, .mobile-topbar .mobile-topbar__brand {
+  font: 900 31px/.98 Arial, sans-serif; letter-spacing: -.085em; color: var(--lr-ink);
+}
+.mobile-topbar .mobile-topbar__brand { display: inline-block; font-size: 25px; }
+.app-sidebar__brand span span, .reader-wordmark span, .mobile-topbar .mobile-topbar__brand span {
+  color: #c7492e; font: inherit;
+}
+.app-sidebar__brand-icon { display: none; }
+.app-sidebar__icon svg, .mobile-bottom-nav__icon svg, .lesson-card__delete-desktop { vertical-align: middle; }
+.app-sidebar__link:hover, .app-sidebar__account:hover, .app-sidebar__logout:hover { background: var(--lr-gloss); }
+.app-sidebar__link { min-height: 45px; }
+.app-sidebar__nav { overflow-y: auto; min-height: 0; }
+.app-sidebar__brand, .app-sidebar__footer { flex-shrink: 0; }
+.reader-wordmark { font-size: 25px; }
+.mobile-bottom-nav .mobile-bottom-nav__item.is-active { background: var(--lr-ink); }
+.mobile-bottom-nav .mobile-bottom-nav__item.is-active::before { display: none; }
+.mobile-bottom-nav .mobile-bottom-nav__item { font-size: 12px; }
+.mobile-topbar .mobile-topbar__account > span:first-child { background: var(--lr-gloss); }
+@media (min-width:768px) and (max-width:1023px) { .app-sidebar__brand-icon { display: inline; } }
+.app-main .mobile-page__header h1, .writing-page h1, .discovery-page h1 {
+  font-size: clamp(32px, 4.2vw, 55px) !important; letter-spacing: -.06em !important; line-height: 1.16 !important;
+}
+.lesson-filters { align-items: center; gap: 12px; }
+.lesson-language-tabs { gap: 2px; }
+.lesson-language-tabs .lesson-language-tab, .mobile-chip-row .mobile-chip {
+  border-radius: 999px; border: 1px solid transparent !important; min-height: 42px;
+}
+.lesson-language-tabs .lesson-language-tab[aria-pressed=true], .mobile-chip-row .mobile-chip[aria-pressed=true] {
+  background: var(--lr-ink) !important; color: var(--lr-inverse) !important;
+}
+.lesson-language-tab:hover, .mobile-chip:hover { background: var(--lr-gloss); }
+.lesson-card {
+  position: relative; padding: 24px; border: 2px solid var(--card-border); border-radius: 19px;
+  background: var(--card-bg); box-shadow: 0 1px 2px #0001;
+  transition: transform .2s, border-color .2s, box-shadow .2s;
+}
+.lesson-card:hover { transform: translateY(-2px); border-color: var(--card-hover-border); box-shadow: 0 4px 12px #5b5bd61f; }
+.lesson-card__content { display: flex; align-items: center; gap: 16px; }
+.lesson-card__body { display: grid; flex: 1; min-width: 0; gap: 8px; }
+.lesson-card__metadata, .lesson-card__badge, .lesson-card__bottom { display: flex; align-items: center; }
+.lesson-card__metadata { flex-wrap: wrap; gap: 8px; }
+.lesson-card__badge {
+  gap: 4px; padding: 2px 8px; border: 1px solid currentColor; border-radius: 999px;
+  background: var(--badge-bg); color: var(--card-secondary); font-size: 12px; font-weight: 600; white-space: nowrap;
+}
+.lesson-card__badge i { width: 6px; height: 6px; border-radius: 50%; }
+.lesson-card__metadata time, .lesson-card__bottom { font-size: 12px; color: var(--lr-muted); }
+.lesson-card__bottom { justify-content: space-between; }
+.lesson-card__ring {
+  width: 44px; height: 44px; flex: none; display: grid; place-items: center; border-radius: 50%;
+  background: conic-gradient(var(--ring-color) var(--progress), var(--badge-bg) 0);
+}
+.lesson-card__ring span {
+  display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--card-bg); color: var(--card-secondary); font-size: 11px; font-weight: 600;
+}
+.lesson-card__title::after { position: absolute; inset: 0; border-radius: 17px; content: ""; }
+.lesson-card__title:focus-visible::after { outline: 3px solid var(--lr-focus); }
+.lesson-card__menu {
+  z-index: 1; position: relative; min-width: 40px; min-height: 40px;
+  border: 0; border-radius: 9px; padding: 4px; background: none; color: inherit; opacity: .65; cursor: pointer;
+}
+.lesson-card__menu:hover { background: var(--lr-peach); opacity: 1 !important; }
+.lesson-card h3 { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.2; white-space: normal; overflow-wrap: anywhere; }
+.lesson-cover {
+  width: clamp(54px, 5vw, 76px); height: clamp(76px, 7.5vw, 104px);
+  flex: 0 0 auto; display: grid; place-items: center; position: relative;
+  border: 2px solid #281c33; border-radius: 3px 9px 9px 3px;
+  background: #f6a6d9; color: #281c33; box-shadow: 2px 3px 0 #fffaf4, 3px 4px 0 #281c33;
+}
+.lesson-cover::before { content: ""; position: absolute; inset: 0 auto 0 6px; border-left: 1px solid #281c3366; }
+.lesson-cover span { font: italic 900 clamp(28px, 3.6vw, 46px)/1 Arial,sans-serif; }
+.lesson-cover[data-language="german"] { background: #f3ed84; }
+.lesson-cover[data-language="italian"] { background: #cce9c6; }
+.lesson-cover[data-language="japanese"] { background: #ffb59d; }
+.lesson-cover[data-language="korean"] { background: #c7baed; }
+.review-card, .import-modal { border: 2px solid var(--lr-ink) !important; }
+.review-card { background: var(--lr-gloss) !important; }
+.review-mode-selector button { border-radius: 999px !important; }
+.review-actions { --review-actions-bg: var(--lr-paper); }
+.app-main .guide-page { --guide-serif: Arial, "Microsoft YaHei", sans-serif; --guide-bg: var(--lr-paper); --guide-paper: var(--lr-paper); --guide-ink: var(--lr-ink); --guide-ink-soft: var(--lr-muted); --guide-blue: var(--lr-accent); }
+.reader-topbar { border-bottom-width: 2px !important; }
+.reader-card-area { border-inline-start: 2px solid var(--lr-line); }
+.reader-card-area h2 { letter-spacing: -.045em; }
+.reader-lesson-heading {
+  margin: 0 0 clamp(16px, 2vw, 27px); padding: .45em .55em;
+  background: var(--lr-peach); color: var(--lr-ink);
+  border: 2px solid currentColor; border-radius: 14px;
+  font: 800 clamp(24px, 3vw, 44px)/1.13 Arial, "Microsoft YaHei", sans-serif;
+  letter-spacing: -.045em; overflow-wrap: anywhere;
+}
+.definition-status { font-size: 13px; font-weight: 650; color: var(--lr-muted); }
+.definition-status:not(:empty) { margin-top: 5px; }
+.reader-card-area :is(button,input):disabled { cursor: not-allowed; }
+.reader-card-area .reader-card-close { flex-shrink: 0; }
+.reader-card-area input[type="text"] { min-height: 40px; border-radius: 10px !important; }
+.reader-card-area button:disabled { opacity: .48; }
+.reader-card-area input[type="range"] { max-width: 24%; }
+.reader-token:hover { text-decoration: underline; text-underline-offset: .12em; }
+.reader-token[aria-pressed="true"] { outline-offset: 1px; }
+.reader-word-list, .reader-aids-panel, .reader-appearance-panel, .reader-typography-panel { border-color: var(--lr-line) !important; }
+.import-modal__modes { gap: 4px; }
+.import-modal__modes button { min-height: 42px; }
+.import-modal__modes button[aria-pressed=true], .import-modal__submit {
+  color: var(--lr-inverse) !important; background: var(--lr-ink) !important;
+}
+.import-modal__dropzone:hover { background: var(--lr-gloss) !important; }
+.import-modal :is(input,select,textarea) { min-height: 44px; }
+.import-modal__close:hover { background: var(--lr-gloss); }
+.auth-page .auth-card { border: 2px solid var(--lr-ink) !important; border-radius: 23px; box-shadow: 5px 6px 0 var(--lr-peach); }
+.auth-heading .auth-kicker, .oauth-qr a, .oauth-progress a { color: var(--lr-accent); }
+.auth-page .auth-brand { margin-bottom: 26px; }
+.auth-brand .reader-wordmark { font-size: 37px; }
+.auth-form .auth-submit, .account-password-form .auth-submit { background: var(--lr-ink); color: var(--lr-inverse); border-radius: 14px; }
+.auth-page :is(.oauth-divider,.oauth-config-note) { color: var(--lr-muted); }
+.writing-page > p { color: var(--lr-muted); margin: 8px 0 20px; }
+.writing-page button, .writing-page select, .writing-page textarea {
+  background: var(--lr-surface); color: var(--lr-ink); border: 1px solid var(--lr-line);
+  border-radius: 12px; padding: 9px 13px; font: inherit;
+}
+.writing-page button { min-height: 42px; font-weight: 650; cursor: pointer; }
+.writing-page button:hover:not(:disabled) { border-color: var(--lr-accent); }
+.writing-page :is(button[aria-selected=true],button[data-testid="writing-submit-button"]) { background: var(--lr-ink); color: var(--lr-inverse); }
+.writing-page button:disabled { opacity: .5; cursor: not-allowed; }
+.writing-page textarea { resize: vertical; }
+.writing-page > section { margin-block: 20px; padding: 20px; background: var(--lr-surface); border: 1px solid var(--lr-line); border-radius: 18px; }
+.writing-page > .writing-prompt, .writing-feedback-item { background: var(--lr-gloss); }
+.writing-feedback-item { padding: 14px; margin: 12px 0; border-radius: 12px; }
+.writing-feedback-item mark { color: var(--lr-ink); background: var(--lr-peach); }
+.writing-page h2 { font-size: 21px; margin-bottom: 6px; }
+.writing-page ul { padding-inline-start: 20px; }
+.writing-page [role=tablist] { flex-wrap: wrap; }
+@media (max-width:767px) {
+  .app-main .mobile-page__header h1, .writing-page h1, .discovery-page h1 { font-size: clamp(28px, 7.5vw, 40px) !important; }
+  .reader-card-area { border-inline-start: 0; }
+  .lesson-card__content { gap: 13px !important; }
+  .lesson-cover { width: 49px; height: 72px; }
+  .lesson-filters { align-items: start !important; }
+  .lesson-language-tabs { flex-wrap: wrap; overflow: visible; }
+  .lesson-language-tabs .lesson-language-tab { padding-inline: 8px !important; }
+  .import-modal { border-bottom: 0 !important; }
+  .writing-page > section { padding: 15px; }
+  [data-ui-button] { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-ui-card], [data-ui-button], .reader-token { transition: none !important; }
+}

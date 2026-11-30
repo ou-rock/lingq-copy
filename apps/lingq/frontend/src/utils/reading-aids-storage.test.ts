@@ -34,10 +34,12 @@ describe('reading-aids-storage', () => {
       });
 
       expect(() => saveToggleStates('japanese', { levelColor: true })).not.toThrow();
-      expect(warnSpy).toHaveBeenCalledWith(
-        'Failed to save reading aid toggle states:',
-        expect.any(Error),
-      );
+      expect(warnSpy).toHaveBeenCalledTimes(1);
+      const line = String(warnSpy.mock.calls[0][0]);
+      expect(JSON.parse(line)).toMatchObject({
+        service: 'lingq-web', level: 'warn', code: 'CLIENT_DEGRADED', operation: 'save_preferences',
+      });
+      expect(line).not.toContain('QuotaExceeded');
       warnSpy.mockRestore();
     });
   });

@@ -8,6 +8,8 @@
  * `prefers-color-scheme: dark` media query.
  */
 
+import { notifyDesktopAppearance } from './desktop-appearance';
+
 const STORAGE_KEY = 'dark-mode';
 
 type Listener = () => void;
@@ -41,6 +43,7 @@ export function setDarkMode(enabled: boolean): void {
   }
   applyToDOM(enabled);
   syncReaderPaper(enabled);
+  notifyDesktopAppearance();
   listeners.forEach((l) => l());
 }
 

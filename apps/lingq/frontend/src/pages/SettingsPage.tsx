@@ -1,5 +1,13 @@
 import { useEffect, useState } from 'react';
-import { getImmersionSettings, updateImmersionSettings, ImmersionSettings } from '../api/client';
+import {
+  getImmersionSettings,
+  updateImmersionSettings,
+  ImmersionSettings,
+  getAiConfig,
+  updateAiProvider,
+  testAiProvider,
+  AiConfig,
+} from '../api/client';
 import Card from '../components/ui/Card';
 import { useMinimalist } from '../hooks/useMinimalist';
 import { setMinimalist } from '../utils/minimalist-mode';
@@ -25,16 +33,145 @@ interface LanguageImmersionState {
   error: string | null;
 }
 
+/** AI 提供方面板状态。drafts 只装用户改过的字段，空串一律视为「保持原值」。 */
+interface AiProviderPanelState {
+  config: AiConfig | null;
+  loading: boolean;
+  savingId: string | null;
+  testingId: string | null;
+  error: string | null;
+  drafts: Record<string, Record<string, string>>;
+  testResults: Record<string, { ok: boolean; message: string }>;
+}
+
+const AI_FIELD_LABELS: Record<string, string> = {
+  apiKey: 'API Key',
+  baseUrl: '接口地址',
+  models: '模型',
+  ttsVoice: '音色',
+  ttsModel: 'TTS 模型',
+  asrModel: 'ASR 模型',
+};
+
+const aiFieldLabel = (field: string): string => AI_FIELD_LABELS[field] || field;
+
 export default function SettingsPage() {
   const minimalist = useMinimalist();
   const autoSpeakOn = useAutoSpeak();
   const dark = useDarkMode();
   const c = dark ? darkColors : colors;
   const [states, setStates] = useState<Record<string, LanguageImmersionState>>({});
+  const [ai, setAi] = useState<AiProviderPanelState>({
+    config: null,
+    loading: true,
+    savingId: null,
+    testingId: null,
+    error: null,
+    drafts: {},
+    testResults: {},
+  });
 
   useEffect(() => {
     LANGUAGES.forEach((l) => loadSettings(l.value));
+    loadAiConfig();
   }, []);
+
+  async function loadAiConfig() {
+    setAi((prev) => ({ ...prev, loading: true, error: null }));
+    try {
+      const config = await getAiConfig();
+      setAi((prev) => ({ ...prev, config, loading: false, error: null }));
+    } catch (e) {
+      const err = e as { message?: string };
+      setAi((prev) => ({ ...prev, loading: false, error: err.message || '读取 AI 提供方配置失败' }));
+    }
+  }
+
+  function handleAiDraftChange(id: string, field: string, value: string) {
+    setAi((prev) => ({
+      ...prev,
+      drafts: { ...prev.drafts, [id]: { ...prev.drafts[id], [field]: value } },
+    }));
+  }
+
+  /** 只提交非空草稿：空串表示保持原值（apiKey 口径），未填的字段不进 patch。 */
+  async function handleAiSave(id: string) {
+    const draft = ai.drafts[id] || {};
+    const patch: Record<string, unknown> = {};
+    for (const [field, value] of Object.entries(draft)) {
+      if (typeof value === 'string' && !value.trim()) continue;
+      patch[field] = value;
+    }
+    if (Object.keys(patch).length === 0) return;
+
+    setAi((prev) => ({ ...prev, savingId: id, error: null }));
+    try {
+      const provider = await updateAiProvider(id, patch);
+      // 保存后不刷新页面：直接用响应替换本地状态里的这一个 provider。
+      setAi((prev) => ({
+        ...prev,
+        savingId: null,
+        config: prev.config
+          ? { ...prev.config, providers: prev.config.providers.map((p) => (p.id === id ? provider : p)) }
+          : prev.config,
+        drafts: { ...prev.drafts, [id]: {} },
+      }));
+    } catch (e) {
+      const err = e as { message?: string };
+      setAi((prev) => ({ ...prev, savingId: null, error: err.message || '保存失败' }));
+    }
+  }
+
+  async function handleAiToggle(id: string, enabled: boolean) {
+    const provider = ai.config?.providers.find((p) => p.id === id);
+    if (!provider) return;
+
+    setAi((prev) => ({
+      ...prev,
+      savingId: id,
+      error: null,
+      config: prev.config
+        ? { ...prev.config, providers: prev.config.providers.map((p) => (p.id === id ? { ...p, enabled } : p)) }
+        : prev.config,
+    }));
+
+    try {
+      const updated = await updateAiProvider(id, { enabled });
+      setAi((prev) => ({
+        ...prev,
+        savingId: null,
+        config: prev.config
+          ? { ...prev.config, providers: prev.config.providers.map((p) => (p.id === id ? updated : p)) }
+          : prev.config,
+      }));
+    } catch (e) {
+      const err = e as { message?: string };
+      // 失败回滚到服务端确认过的值，避免开关停在假状态上。
+      setAi((prev) => ({
+        ...prev,
+        savingId: null,
+        error: err.message || '保存失败',
+        config: prev.config
+          ? { ...prev.config, providers: prev.config.providers.map((p) => (p.id === id ? { ...p, enabled: provider.enabled } : p)) }
+          : prev.config,
+      }));
+    }
+  }
+
+  async function handleAiTest(id: string) {
+    setAi((prev) => ({ ...prev, testingId: id, error: null }));
+    try {
+      const result = await testAiProvider(id);
+      setAi((prev) => ({ ...prev, testingId: null, testResults: { ...prev.testResults, [id]: result } }));
+    } catch (e) {
+      const err = e as { message?: string };
+      setAi((prev) => ({
+        ...prev,
+        testingId: null,
+        testResults: { ...prev.testResults, [id]: { ok: false, message: err.message || '测试失败' } },
+      }));
+    }
+  }
 
   async function loadSettings(lang: string) {
     setStates((prev) => ({
@@ -118,7 +255,6 @@ export default function SettingsPage() {
       {/* Page Header */}
       <div className="mobile-page__header" style={styles.pageHeader}>
         <h1 style={{ ...styles.pageTitle, color: c.textPrimary }}>设置</h1>
-        <p style={{ ...styles.pageSubtitle, color: c.textMuted }}>管理你的学习偏好</p>
       </div>
 
       {/* 极简模式 — global, applies everywhere */}
@@ -128,8 +264,7 @@ export default function SettingsPage() {
           <span style={{ ...styles.sectionBadge, backgroundColor: c.primaryLight, color: c.primary }}>全局</span>
         </div>
         <p style={{ ...styles.sectionDesc, color: c.textSecondary }}>
-          做减法：移除重复的颜色指示与冗余控件，词汇高亮转为柔和的莫兰迪色。
-          蓝/ 黄 / 绿的等级含义保持不变，只是不再刺眼。
+          隐藏部分工具，减淡词汇高亮。
         </p>
       </div>
 
@@ -167,14 +302,8 @@ export default function SettingsPage() {
             <span style={{ ...styles.toggleText, color: c.textMuted }}>{minimalist ? '已开启' : '未开启'}</span>
           </label>
         </div>
-        <ul style={{ ...styles.minimalList, color: c.textSecondary }}>
-          <li>课程卡片：移除语言侧边彩条与徽章色点，进度环转为中性灰</li>
-          <li>过滤栏：彩色下划线改为淡色药丸底</li>
-          <li>阅读器：视图模式收敛为「文章」与「沉浸」两种</li>
-          <li>高亮：仅使用色块风格，颜色降低饱和度</li>
-        </ul>
         <p style={{ ...styles.minimalHint, color: c.textMuted }}>
-          阅读器顶栏的 ◐ 按钮可以随时切换，设置立即生效。
+          阅读器顶栏的 ◐ 也可以切换极简模式。
         </p>
       </Card>
 
@@ -214,7 +343,7 @@ export default function SettingsPage() {
           </label>
         </div>
         <p style={{ ...styles.minimalHint, color: c.textMuted }}>
-          开启后，在阅读器中点击任意词汇即刻发音，无需额外点击喇叭图标。
+          关闭后仍可点喇叭朗读。
           关闭后需手动点击喇叭。
         </p>
       </Card>
@@ -255,7 +384,7 @@ export default function SettingsPage() {
           </label>
         </div>
         <p style={{ ...styles.minimalHint, color: c.textMuted }}>
-          切换深色界面，保护眼睛。首次使用时跟随系统设置，之后记住你的选择。
+          首次使用时跟随系统设置。
         </p>
       </Card>
 
@@ -266,7 +395,7 @@ export default function SettingsPage() {
           <span style={{ ...styles.sectionBadge, backgroundColor: c.primaryLight, color: c.primary }}>高级</span>
         </div>
         <p style={{ ...styles.sectionDesc, color: c.textSecondary }}>
-          开启后，词汇释义将仅使用目标语言显示，帮助你完全脱离母语思维。
+          用正在学的语言解释词义。
           需要达到一定词汇量门槛才能开启。
         </p>
       </div>
@@ -388,12 +517,187 @@ export default function SettingsPage() {
       <Card className="settings-info-card" padding="md" style={{ marginTop: spacing.xl, backgroundColor: c.bgSecondary }}>
         <h3 style={{ ...styles.infoTitle, color: c.textPrimary }}>关于沉浸式模式</h3>
         <ul style={{ ...styles.infoList, color: c.textSecondary }}>
-          <li>开启后，卡片区释义仅使用目标语言</li>
-          <li>系统仅用你已掌握的词汇（Level 3+）组织释义</li>
-          <li>无法生成沉浸式释义时会提示"暂无沉浸式释义"</li>
-          <li>复习卡片中提供"查看母语释义"折叠按钮作为备用</li>
+          <li>释义使用你学过的词（3 级及以上）。</li>
+          <li>需要翻译时，点「查看母语释义」。</li>
         </ul>
       </Card>
+
+      {/* AI 提供方 Section */}
+      <div className="settings-section" style={styles.section}>
+        <div style={styles.sectionHeader}>
+          <h2 style={{ ...styles.sectionTitle, color: c.textPrimary }}>AI 提供方</h2>
+        </div>
+        <p style={{ ...styles.sectionDesc, color: c.textSecondary }}>
+          密钥保存在服务器上。留空会保留原密钥。
+        </p>
+      </div>
+
+      {/* 能力状态：无可用 provider 时展示降级说明，是正常状态而非错误 */}
+      {ai.config && ai.config.capabilities.length > 0 && (
+        <Card className="settings-card" padding="md" style={{ marginBottom: spacing.xl }}>
+          <h3 style={{ ...styles.infoTitle, color: c.textPrimary }}>能力状态</h3>
+          <ul style={{ ...styles.infoList, color: c.textSecondary }}>
+            {ai.config.capabilities.map((cs) => (
+              <li key={cs.capability}>
+                <span style={styles.aiCapabilityName}>{cs.capability}</span>
+                {cs.availableProviders.length > 0
+                  ? `可用（${cs.availableProviders.join('、')}）`
+                  : cs.degradation.notice}
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+
+      {/* Provider Cards */}
+      <div className="settings-language-list" style={styles.langCards}>
+        {ai.loading && (
+          <Card className="settings-language-card" padding="md">
+            <div className="settings-card__header" style={styles.langCardHeader}>
+              <div style={styles.langDot}>
+                <span style={{ ...styles.langLabel, color: c.textPrimary }}>AI 提供方</span>
+              </div>
+              <span style={{ ...styles.loadingText, color: c.textMuted }}>加载中...</span>
+            </div>
+          </Card>
+        )}
+        {ai.error && <p style={{ ...styles.errorText, color: c.danger }}>{ai.error}</p>}
+
+        {(ai.config?.providers ?? []).map((provider) => {
+          const draft = ai.drafts[provider.id] || {};
+          const hasDraft = Object.values(draft).some((v) => typeof v === 'string' && v.trim());
+          const testResult = ai.testResults[provider.id];
+
+          return (
+            <Card className="settings-language-card" key={provider.id} padding="md">
+              <div className="settings-card__header" style={styles.langCardHeader}>
+                <div style={styles.langDot}>
+                  <span style={styles.minimalGlyph}>✨</span>
+                  <span style={{ ...styles.langLabel, color: c.textPrimary }}>{provider.label}</span>
+                </div>
+                {provider.serverManaged ? (
+                  <span style={{ ...styles.toggleText, color: c.textMuted }}>
+                    {provider.configured ? '由服务器配置' : '服务器配置不完整'}
+                  </span>
+                ) : (
+                  <label className="settings-toggle-target" style={styles.toggleLabel}>
+                    <div
+                      style={{
+                        ...styles.toggle,
+                        backgroundColor: provider.enabled ? c.success : c.bgTertiary,
+                      }}
+                      onClick={() => handleAiToggle(provider.id, !provider.enabled)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          handleAiToggle(provider.id, !provider.enabled);
+                        }
+                      }}
+                      tabIndex={0}
+                      role="switch"
+                      aria-checked={provider.enabled}
+                      aria-label={`启用 ${provider.label}`}
+                    >
+                      <div
+                        style={{
+                          ...styles.toggleDot,
+                          transform: provider.enabled ? 'translateX(16px)' : 'translateX(0)',
+                        }}
+                      />
+                    </div>
+                    <span style={{ ...styles.toggleText, color: c.textMuted }}>
+                      {provider.enabled ? '已启用' : '未启用'}
+                    </span>
+                  </label>
+                )}
+              </div>
+
+              {/* 能力徽标 */}
+              <div style={styles.aiBadges}>
+                {provider.capabilities.map((cap) => (
+                  <span
+                    key={cap}
+                    style={{ ...styles.aiBadge, backgroundColor: c.primaryLight, color: c.primary }}
+                  >
+                    {cap}
+                  </span>
+                ))}
+              </div>
+
+              {/* 可编辑字段：由 ProviderStatus.fields 驱动，apiKey 用密码框 */}
+              {provider.fields.map((field) => {
+                const isKey = field === 'apiKey';
+                return (
+                  <div key={field} style={styles.aiFieldRow}>
+                    <span style={{ ...styles.thresholdLabel, color: c.textMuted }}>
+                      {aiFieldLabel(field)}:
+                    </span>
+                    <input
+                      type={isKey ? 'password' : 'text'}
+                      value={draft[field] ?? ''}
+                      onChange={(e) => handleAiDraftChange(provider.id, field, e.target.value)}
+                      placeholder={isKey && provider.configured ? provider.maskedKey : ''}
+                      disabled={isKey && provider.fromEnv}
+                      className="settings-threshold__input"
+                      style={{
+                        ...styles.thresholdInput,
+                        width: '100%',
+                        borderColor: c.border,
+                        backgroundColor: c.bgPrimary,
+                        color: c.textPrimary,
+                      }}
+                    />
+                  </div>
+                );
+              })}
+
+              {provider.fromEnv && (
+                <p style={{ ...styles.minimalHint, color: c.warning }}>
+                  来自环境变量，此处改动不生效
+                </p>
+              )}
+
+              <div style={styles.aiActions}>
+                {provider.fields.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => handleAiSave(provider.id)}
+                    disabled={!hasDraft || ai.savingId === provider.id}
+                    style={{
+                      ...styles.aiButton,
+                      backgroundColor: hasDraft && ai.savingId !== provider.id ? c.primary : c.bgTertiary,
+                      color: hasDraft && ai.savingId !== provider.id ? c.primaryText : c.textMuted,
+                      cursor: hasDraft && ai.savingId !== provider.id ? 'pointer' : 'not-allowed',
+                    }}
+                  >
+                    {ai.savingId === provider.id ? '保存中...' : '保存'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => handleAiTest(provider.id)}
+                  disabled={ai.testingId === provider.id}
+                  style={{
+                    ...styles.aiButton,
+                    backgroundColor: c.bgSecondary,
+                    color: c.textPrimary,
+                    border: `1px solid ${c.border}`,
+                    cursor: ai.testingId === provider.id ? 'not-allowed' : 'pointer',
+                  }}
+                >
+                  {ai.testingId === provider.id ? '测试中...' : '测试连接'}
+                </button>
+              </div>
+
+              {testResult && (
+                <p style={{ ...styles.savingText, color: testResult.ok ? c.success : c.danger }}>
+                  {testResult.message}
+                </p>
+              )}
+            </Card>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -607,5 +911,40 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: typography.sm,
     color: colors.textSecondary,
     lineHeight: '1.8',
+  },
+  // AI 提供方
+  aiCapabilityName: {
+    fontWeight: typography.medium,
+    marginRight: spacing.xs,
+  },
+  aiBadges: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: spacing.xs,
+    marginBottom: spacing.md,
+  },
+  aiBadge: {
+    fontSize: typography.xs,
+    padding: `2px ${spacing.sm}`,
+    borderRadius: radius.sm,
+    fontWeight: typography.medium,
+  },
+  aiFieldRow: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
+  },
+  aiActions: {
+    display: 'flex',
+    gap: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  aiButton: {
+    padding: `${spacing.xs} ${spacing.md}`,
+    borderRadius: radius.sm,
+    fontSize: typography.sm,
+    border: 'none',
+    fontWeight: typography.medium,
   },
 };

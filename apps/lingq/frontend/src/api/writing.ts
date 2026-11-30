@@ -1,6 +1,9 @@
-export type TargetLanguage = 'cantonese' | 'japanese' | 'german' | 'italian' | 'korean';
+import type { TargetLanguage } from '@langrock/shared';
 
-const BASE_URL = '/api';
+// 域类型统一来自共享内核 @langrock/shared；再导出保持既有 import 路径不变。
+export type { TargetLanguage };
+
+const BASE_URL = '/reader/api';
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`${BASE_URL}${path}`, { headers: { 'Content-Type': 'application/json', ...options?.headers }, ...options });
   if (!response.ok) { const body = await response.json().catch(() => ({})); throw new Error(body.error || body.message || response.statusText); }

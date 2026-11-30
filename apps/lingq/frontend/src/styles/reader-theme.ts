@@ -1,3 +1,5 @@
+import { notifyDesktopAppearance } from '../utils/desktop-appearance';
+
 /**
  * Reader theme system.
  *
@@ -261,6 +263,7 @@ export function saveAppearance(a: ReaderAppearance): void {
     localStorage.setItem(THEME_KEY, a.theme);
     localStorage.setItem(HL_LIGHT_KEY, a.highlightLight);
     localStorage.setItem(HL_DARK_KEY, a.highlightDark);
+    notifyDesktopAppearance();
   } catch {
     /* storage unavailable */
   }

@@ -1,3 +1,6 @@
+import { clientDegraded } from './client-log';
+import { notifyDesktopAppearance } from './desktop-appearance';
+
 export type ReadingAidType = 'levelColor' | 'bionic' | 'morpheme' | 'furigana' | 'posHighlight' | 'jyutping' | 'romanization';
 
 const STORAGE_KEY_PREFIX = 'reading-aids-';
@@ -10,8 +13,9 @@ const STORAGE_KEY_PREFIX = 'reading-aids-';
 export function saveToggleStates(language: string, states: Record<string, boolean>): void {
   try {
     localStorage.setItem(`${STORAGE_KEY_PREFIX}${language}`, JSON.stringify(states));
+    notifyDesktopAppearance();
   } catch (e) {
-    console.warn('Failed to save reading aid toggle states:', e);
+    clientDegraded('reading_aids', 'save_preferences', 'storage_unavailable', e);
   }
 }
 
@@ -42,7 +46,7 @@ export function loadToggleStates(language: string, availableAids: ReadingAidType
     }
     return result;
   } catch (e) {
-    console.warn('Failed to load reading aid toggle states:', e);
+    clientDegraded('reading_aids', 'load_preferences', 'storage_unavailable', e);
     return defaults;
   }
 }

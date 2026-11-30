@@ -76,57 +76,35 @@ export default function GuidePage() {
 
       <header className="guide-hero" id="top">
         <div className="guide-hero__copy">
-          <div className="guide-kicker">
-            <span>WEB GUIDE</span>
-            <span className="guide-kicker__line" />
-            <span>第一次学习航线</span>
-          </div>
-          <h1>
-            从读懂一篇，
-            <em>到记住第一个词。</em>
-          </h1>
-          <p className="guide-hero__lead">
-            这不是一份需要从头背到尾的说明书。跟着五个动作完成一次真实学习，
-            再回来探索适合你的阅读方式。
-          </p>
+          <h1>阅读使用指南</h1>
           <div className="guide-hero__actions">
             <a href="#quick-start" className="guide-button guide-button--primary">
-              开始 10 分钟体验
+              查看入门步骤
               <span aria-hidden="true">↘</span>
             </a>
             <a href="#feature-map" className="guide-button guide-button--quiet">
-              浏览完整功能
+              浏览功能
             </a>
-          </div>
-          <div className="guide-hero__facts" aria-label="指南概览">
-            <span><strong>10</strong> 分钟</span>
-            <span><strong>5</strong> 个步骤</span>
-            <span><strong>1</strong> 条可重复路线</span>
           </div>
         </div>
 
         <div className="guide-loop-card" aria-label="LingQ 学习循环">
-          <div className="guide-loop-card__stamp">LEARN<br />BY<br />READING</div>
           <div className="guide-loop-card__orbit">
             <div className="guide-loop-card__center">
-              <span>你的</span>
-              <strong>真实内容</strong>
+              <strong>课文</strong>
             </div>
             <span className="guide-loop-node guide-loop-node--one">01 导入</span>
             <span className="guide-loop-node guide-loop-node--two">02 阅读</span>
             <span className="guide-loop-node guide-loop-node--three">03 建词</span>
             <span className="guide-loop-node guide-loop-node--four">04 复习</span>
           </div>
-          <p>
-            课程不是目录的终点，而是下一次遇见词汇的起点。
-          </p>
         </div>
       </header>
 
       <nav className="guide-section-nav" aria-label="指南章节">
         <a href="#quick-start">快速上手</a>
-        <a href="#first-word-lab">首词演练</a>
-        <a href="#feature-map">功能地图</a>
+        <a href="#first-word-lab">保存生词</a>
+        <a href="#feature-map">功能介绍</a>
         <a href="#whats-new">新功能</a>
         <a href="#reading-manual">阅读手册</a>
       </nav>
@@ -135,9 +113,8 @@ export default function GuidePage() {
         <section className="guide-section" id="quick-start">
           <div className="guide-section-heading guide-section-heading--split">
             <div>
-              <span className="guide-section-index">01 / QUICK START</span>
-              <h2>第一次学习，照着这条线走</h2>
-              <p>完成一个步骤就打勾。状态只保存在当前浏览器，不会改变你的课程或词汇数据。</p>
+              <h2>入门步骤</h2>
+              <p>完成后可勾选。进度保存在当前浏览器。</p>
             </div>
             <div className="guide-progress-card">
               <div className="guide-progress-card__top">
@@ -175,7 +152,6 @@ export default function GuidePage() {
                 >
                   <div className="guide-step__number">{step.number}</div>
                   <div className="guide-step__body">
-                    <div className="guide-step__eyebrow">{step.eyebrow}</div>
                     <h3>{step.title}</h3>
                     <p>{step.description}</p>
                     <ol>
@@ -205,9 +181,8 @@ export default function GuidePage() {
 
         <section className="guide-section guide-lab-section" id="first-word-lab">
           <div className="guide-section-heading">
-            <span className="guide-section-index">02 / FIRST WORD LAB</span>
-            <h2>先安全演练一次“创建词汇”</h2>
-            <p>这是交互示范，不会写入真实词汇库。点击蓝色词，体验真实阅读器中的核心动作。</p>
+            <h2>练习保存生词</h2>
+            <p>点蓝色词查看释义。这里的练习不会写入词汇表。</p>
           </div>
 
           <div className="guide-word-lab">
@@ -262,7 +237,6 @@ export default function GuidePage() {
                       <div className="guide-dictionary-result">
                         <span>推荐释义</span>
                         <strong>学习；学会；掌握</strong>
-                        <p>来源：内置查询演示</p>
                         <button type="button" onClick={() => setDemoState('saved')}>
                           使用此释义
                         </button>
@@ -288,7 +262,7 @@ export default function GuidePage() {
                         <em>学习中</em>
                       </div>
                       <div className="guide-word-card__actions">
-                        <Link to="/lessons">去真实课程试一次</Link>
+                        <Link to="/lessons">打开课程</Link>
                         <button type="button" onClick={() => setDemoState('idle')}>重置演练</button>
                       </div>
                     </>
@@ -299,35 +273,24 @@ export default function GuidePage() {
           </div>
 
           <div className="guide-lab-note">
-            <strong>真正创建词汇的判断标准</strong>
-            <span>不是“点击过这个词”，而是“已经为它保存至少一条释义”。</span>
+            <span>在阅读器中保存释义后，生词会出现在词汇表。</span>
           </div>
         </section>
 
         <section className="guide-section" id="feature-map">
           <div className="guide-section-heading guide-section-heading--split">
             <div>
-              <span className="guide-section-index">03 / FEATURE MAP</span>
-              <h2>从入口到闭环的完整功能地图</h2>
-              <p>先掌握前四项基础能力，再按需要打开复习、AI 和个性化功能。</p>
-            </div>
-            <div className="guide-section-count">
-              <strong>{FEATURE_GROUPS.length}</strong>
-              <span>组能力<br />覆盖完整学习旅程</span>
+              <h2>功能介绍</h2>
             </div>
           </div>
 
           <div className="guide-feature-grid">
-            {FEATURE_GROUPS.map((group, index) => (
+            {FEATURE_GROUPS.map((group) => (
               <article
                 className="guide-feature-card"
                 key={group.id}
                 style={{ '--feature-accent': group.accent } as React.CSSProperties}
               >
-                <div className="guide-feature-card__top">
-                  <span>{group.eyebrow}</span>
-                  <b>{String(index + 1).padStart(2, '0')}</b>
-                </div>
                 <h3>{group.title}</h3>
                 <p>{group.summary}</p>
                 <ul>
@@ -343,9 +306,7 @@ export default function GuidePage() {
 
         <section className="guide-section guide-new-section" id="whats-new">
           <div className="guide-section-heading">
-            <span className="guide-section-index">04 / WHAT&apos;S NEW</span>
-            <h2>这些新功能，什么时候最有用</h2>
-            <p>新功能不是必须全部打开。先理解它解决的问题，再放进自己的学习流程。</p>
+            <h2>新功能</h2>
           </div>
 
           <div className="guide-new-list">
@@ -395,9 +356,7 @@ export default function GuidePage() {
 
         <section className="guide-section" id="reading-manual">
           <div className="guide-section-heading">
-            <span className="guide-section-index">05 / READING MANUAL</span>
-            <h2>读得快，靠的是少打断</h2>
-            <p>只处理影响理解或值得主动掌握的词，让颜色和快捷键替你完成其余判断。</p>
+            <h2>阅读模式和快捷键</h2>
           </div>
 
           <div className="guide-reading-layout">
@@ -423,7 +382,7 @@ export default function GuidePage() {
               <article>
                 <span>快速泛读</span>
                 <h3>文章模式</h3>
-                <p>只查阻断理解的词，用方向键连续翻页。剩余蓝词在翻页时视为已知。</p>
+                <p>只查阻断理解的词，用方向键连续翻页。想集中标记认识的新词时，使用页底的“标为已知”按钮。</p>
               </article>
               <article>
                 <span>句子精读</span>
@@ -456,10 +415,9 @@ export default function GuidePage() {
           <div className="guide-warning">
             <span className="guide-warning__mark">!</span>
             <div>
-              <strong>翻页前看一眼蓝词</strong>
+              <strong>批量标记本页新词</strong>
               <p>
-                系统把“读过却没有保存”的蓝词理解为你已经认识，因此翻到下一页时会自动标为 Level 4。
-                想学习的词，请先添加释义或调整等级。
+                翻页会保留每个词的等级。想复习的词，可以保存释义或调整等级。确认认识本页剩余蓝词后，可以在页底一次将它们标为已知（4 级）。
               </p>
             </div>
           </div>
@@ -467,27 +425,15 @@ export default function GuidePage() {
 
         <section className="guide-finish">
           <div className="guide-finish__copy">
-            <span>READY FOR YOUR FIRST LESSON</span>
-            <h2>现在，不用继续读指南了。</h2>
-            <p>
-              选一小段你真心想懂的内容，完成第一门课程和第一个词。
-              遇到问题时，再回来把这里当作地图。
-            </p>
+            <h2>开始阅读</h2>
             <div className="guide-finish__actions">
               <Link to="/lessons?import=1" className="guide-button guide-button--primary">
-                导入第一门课程 <span aria-hidden="true">→</span>
+                导入课程
               </Link>
               <Link to="/settings" className="guide-button guide-button--quiet">
-                先调整阅读偏好
+                阅读设置
               </Link>
             </div>
-          </div>
-          <div className="guide-finish__checklist">
-            <strong>首次体验完成标准</strong>
-            <span>□ 导入 1 门课程</span>
-            <span>□ 读完 1 页内容</span>
-            <span>□ 为 1 个词保存释义</span>
-            <span>□ 知道到期后的复习入口</span>
           </div>
         </section>
 
@@ -496,7 +442,7 @@ export default function GuidePage() {
             <strong>使用提示</strong>
             <p>
               网页导入、在线词典和 TTS 需要网络；认知极简、句子翻译、AI 词组扫描和沉浸式释义
-              需要服务端已配置 DeepSeek 或火山方舟。
+              需要服务端已配置可用的聊天模型。
             </p>
           </div>
           <a href="#top">回到顶部 ↑</a>

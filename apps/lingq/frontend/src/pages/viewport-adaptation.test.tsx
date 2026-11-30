@@ -37,7 +37,7 @@ describe('Mobile & iPad Viewport Adaptation (6 Viewports)', () => {
     it(`renders DiscoveryPage cleanly on ${vp.name}`, () => {
       const html = renderWithRouter(<DiscoveryPage />, '/discovery');
       expect(html).toBeDefined();
-      expect(html).toContain('全网内容发现与收件箱');
+      expect(html).toContain('德语内容发现');
     });
 
     it(`renders LessonListPage cleanly on ${vp.name}`, () => {

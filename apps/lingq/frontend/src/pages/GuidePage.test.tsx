@@ -32,10 +32,10 @@ describe('GuidePage', () => {
     const html = renderGuide();
 
     expect((html.match(/<h1/g) || []).length).toBe(1);
-    expect(html).toContain('开始 10 分钟体验');
+    expect(html).toContain('查看入门步骤');
     expect(html).toContain('创建你的第一个词汇');
-    expect(html).toContain('完整功能地图');
-    expect(html).toContain('这些新功能');
+    expect(html).toContain('功能介绍');
+    expect(html).toContain('新功能');
     expect(html).toContain('词汇等级速查');
   });
 

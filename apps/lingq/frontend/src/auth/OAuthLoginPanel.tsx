@@ -121,6 +121,8 @@ export default function OAuthLoginPanel({ onComplete }: OAuthLoginPanelProps) {
     }
   }
 
+  if (loadingProviders || (!providers.google.enabled && !providers.wechat.enabled && !error)) return null;
+
   return (
     <section className="oauth-login" aria-label="第三方账号登录">
       <div className="oauth-divider"><span>或使用第三方账号</span></div>
@@ -128,17 +130,19 @@ export default function OAuthLoginPanel({ onComplete }: OAuthLoginPanelProps) {
         <button
           className="oauth-button oauth-button--wechat"
           type="button"
-          disabled={loadingProviders || !providers.wechat.enabled || starting !== null}
+          hidden={!providers.wechat.enabled}
+          disabled={starting !== null}
           title={providers.wechat.reason}
           onClick={() => begin('wechat')}
         >
           <span aria-hidden="true">微</span>
-          {starting === 'wechat' ? '正在生成二维码…' : '微信扫码登录'}
+          {starting === 'wechat' ? '正在生成二维码…' : '微信开放平台登录'}
         </button>
         <button
           className="oauth-button oauth-button--google"
           type="button"
-          disabled={loadingProviders || !providers.google.enabled || starting !== null}
+          hidden={!providers.google.enabled}
+          disabled={starting !== null}
           title={providers.google.reason}
           onClick={() => begin('google')}
         >
@@ -147,11 +151,6 @@ export default function OAuthLoginPanel({ onComplete }: OAuthLoginPanelProps) {
         </button>
       </div>
 
-      {!loadingProviders && !providers.wechat.enabled && !providers.google.enabled && (
-        <p className="oauth-config-note">
-          第三方登录需由管理员在服务端配置开放平台凭据。
-        </p>
-      )}
 
       {active?.provider === 'wechat' && active.qrDataUrl && (
         <div className="oauth-qr" role="status" aria-live="polite">

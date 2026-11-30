@@ -1,7 +1,8 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useContext, useLayoutEffect, useMemo, useState } from 'react';
 import { resetWritingState } from '../utils/writing-store';
 import {
   AuthUser,
+  type AuthStateResponse,
   getAuthState,
   login as loginRequest,
   logout as logoutRequest,
@@ -16,22 +17,31 @@ export interface AuthContextValue {
   login: (username: string, password: string) => Promise<void>;
   setup: (username: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
-  refresh: () => Promise<void>;
+  refresh: (updatedUser?: AuthUser) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [setupRequired, setSetupRequired] = useState(false);
-  const [loading, setLoading] = useState(true);
+export interface AuthBootstrap {
+  initialAuth?: AuthStateResponse;
+  authRequest?: Promise<AuthStateResponse>;
+}
+
+export function AuthProvider({ children, initialAuth, authRequest }: AuthBootstrap & { children: React.ReactNode }) {
+  const [user, setUser] = useState<AuthUser | null>(initialAuth?.user ?? null);
+  const [setupRequired, setSetupRequired] = useState(initialAuth?.setupRequired ?? false);
+  const [loading, setLoading] = useState(!initialAuth);
   const [error, setError] = useState<string | null>(null);
 
-  async function refresh() {
+  async function refresh(updatedUser?: AuthUser, request?: Promise<AuthStateResponse>) {
+    if (updatedUser) {
+      setUser(current => current?.id === updatedUser.id ? updatedUser : current);
+      return;
+    }
     setLoading(true);
     setError(null);
     try {
-      const state = await getAuthState();
+      const state = await (request ?? getAuthState());
       setUser(state.user);
       setSetupRequired(state.setupRequired);
     } catch (requestError) {
@@ -48,15 +58,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }
 
-  useEffect(() => {
-    refresh();
+  useLayoutEffect(() => {
+    if (!initialAuth) void refresh(undefined, authRequest);
   }, []);
 
   async function login(username: string, password: string) {
     const response = await loginRequest(username, password);
     resetWritingState();
     setUser(response.user);
-    setSetupRequired(false);
     setError(null);
   }
 
@@ -74,7 +83,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } finally {
       resetWritingState();
       setUser(null);
-      setSetupRequired(false);
     }
   }
 

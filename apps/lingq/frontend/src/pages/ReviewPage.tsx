@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { clientFailed } from '../utils/client-log';
 import { useParams, Link } from 'react-router-dom';
 import { getReviewCards, submitReviewResult, ReviewCard } from '../api/client';
 import { speak } from '../utils/tts';
@@ -10,6 +11,10 @@ type CardStyle = 'word-to-def' | 'def-to-word' | 'cloze';
 
 export default function ReviewPage() {
   const { language } = useParams<{ language: string }>();
+  return language ? <ReviewSession key={language} language={language} /> : null;
+}
+
+function ReviewSession({ language }: { language: string }) {
   const dark = useDarkMode();
   const c = dark ? darkColors : colors;
   const s = dark ? darkShadows : shadows;
@@ -19,15 +24,18 @@ export default function ReviewPage() {
   const [cardStyle, setCardStyle] = useState<CardStyle>('word-to-def');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<'retry' | 'stale' | null>(null);
+  const [saving, setSaving] = useState(false);
+  const requestPending = useRef(false);
 
   useEffect(() => {
-    if (!language) return;
     loadCards(language);
   }, [language]);
 
   async function loadCards(lang: string) {
     setLoading(true);
     setError(null);
+    setSaveError(null);
     try {
       const data = await getReviewCards(lang);
       setCards(data);
@@ -35,7 +43,7 @@ export default function ReviewPage() {
       setShowBack(false);
     } catch (e) {
       setError('加载复习卡片失败');
-      console.error(e);
+      clientFailed('review', 'load_cards', e);
     } finally {
       setLoading(false);
     }
@@ -43,12 +51,20 @@ export default function ReviewPage() {
 
   async function handleResult(result: 'remembered' | 'forgotten') {
     const card = cards[currentIndex];
-    if (!card) return;
+    if (!card || requestPending.current) return;
 
+    requestPending.current = true;
+    setSaving(true);
+    setSaveError(null);
     try {
-      await submitReviewResult(card.word, result, language);
-    } catch (e) {
-      console.error('Failed to submit review result:', e);
+      await submitReviewResult(card.word, result, language, card.nextReviewDate);
+    } catch (error) {
+      clientFailed('review', 'submit_result', error);
+      setSaveError((error as { status?: number } | null)?.status === 409 ? 'stale' : 'retry');
+      return;
+    } finally {
+      requestPending.current = false;
+      setSaving(false);
     }
 
     if (currentIndex + 1 < cards.length) {
@@ -88,9 +104,7 @@ export default function ReviewPage() {
     return (
       <div className="review-center" style={styles.center}>
         <div style={styles.emptyCard}>
-          <div style={styles.emptyIcon}>🎉</div>
-          <h2 style={{ ...styles.emptyTitle, color: c.textPrimary }}>太棒了!</h2>
-          <p style={{ ...styles.emptyDesc, color: c.textMuted }}>暂无待复习词汇</p>
+          <h2 style={{ ...styles.emptyTitle, color: c.textPrimary }}>暂无待复习词汇</h2>
           <Link to="/lessons" style={{ textDecoration: 'none' }}>
             <Button variant="secondary">返回课程列表</Button>
           </Link>
@@ -100,10 +114,13 @@ export default function ReviewPage() {
   }
 
   const card = cards[currentIndex];
-  const progressPct = ((currentIndex + 1) / cards.length) * 100;
+  const progressPct = (currentIndex / cards.length) * 100;
+
+  const lacksContext = cardStyle === 'cloze' && !card.contextSentence?.includes(card.word);
+  const effectiveStyle = lacksContext ? 'word-to-def' : cardStyle;
 
   function renderFront() {
-    switch (cardStyle) {
+    switch (effectiveStyle) {
       case 'word-to-def':
         return (
           <>
@@ -116,6 +133,7 @@ export default function ReviewPage() {
                 aria-label="朗读单词"
               >🔊</button>
             </h2>
+            {lacksContext && <p style={{ ...styles.hint, color: c.textMuted }}>暂无原文例句，请回忆这个词的意思。</p>}
             {card.contextSentence && (
               <p style={{ ...styles.context, color: c.textSecondary }}>{card.contextSentence}</p>
             )}
@@ -143,7 +161,7 @@ export default function ReviewPage() {
   }
 
   function renderBack() {
-    switch (cardStyle) {
+    switch (effectiveStyle) {
       case 'word-to-def':
         return (
           <>
@@ -198,7 +216,7 @@ export default function ReviewPage() {
             style={{
               ...styles.styleBtn,
               backgroundColor: cardStyle === item.value ? c.primary : c.bgPrimary,
-              color: cardStyle === item.value ? '#fff' : c.textMuted,
+              color: cardStyle === item.value ? c.primaryText : c.textMuted,
               borderColor: cardStyle === item.value ? c.primary : c.border,
             }}
           >
@@ -237,12 +255,18 @@ export default function ReviewPage() {
       </div>
 
       {/* Action buttons */}
-      {showBack && (
-        <div className="review-actions" style={styles.actions}>
-          <button onClick={() => handleResult('forgotten')} style={{ ...styles.forgotBtn, backgroundColor: c.dangerLight, color: c.danger, borderColor: c.danger }}>
+      {saveError === 'retry' && <p role="alert" style={{ color: c.danger }}>评分未获确认。请检查连接后重试。</p>}
+      {saveError === 'stale' && (
+        <div role="alert" style={{ color: c.danger }}>
+          这张卡的复习状态已更新。 <Button variant="secondary" onClick={() => loadCards(language)}>重新加载卡片</Button>
+        </div>
+      )}
+      {showBack && saveError !== 'stale' && (
+        <div className="review-actions" style={styles.actions} aria-busy={saving}>
+          <button disabled={saving} onClick={() => handleResult('forgotten')} style={{ ...styles.forgotBtn, backgroundColor: c.dangerLight, color: c.danger, borderColor: c.danger }}>
             ❌ 忘记了
           </button>
-          <button onClick={() => handleResult('remembered')} style={{ ...styles.rememberBtn, backgroundColor: c.successLight, color: c.success, borderColor: c.success }}>
+          <button disabled={saving} onClick={() => handleResult('remembered')} style={{ ...styles.rememberBtn, backgroundColor: c.successLight, color: c.success, borderColor: c.success }}>
             ✅ 记住了
           </button>
         </div>

@@ -6,6 +6,7 @@ import {
   UserRole,
   createManagedUser,
   listManagedUsers,
+  loginMethodsLabel,
   resetManagedUserPassword,
   updateManagedUserStatus,
 } from '../auth/auth-api';
@@ -166,11 +167,7 @@ export default function AdminUsersPage() {
                       {managedUser.role === 'admin' ? '管理员' : '成员'} · {managedUser.status === 'active' ? '正常' : '已停用'}
                     </span>
                     <span className="admin-auth-providers" style={{ color: c.textMuted }}>
-                      登录方式：{(managedUser.authProviders || ['password'])
-                        .map((provider) => (
-                          provider === 'google' ? 'Google' : provider === 'wechat' ? '微信' : '密码'
-                        ))
-                        .join(' · ')}
+                      登录方式：{loginMethodsLabel(managedUser.authProviders)}
                     </span>
                   </div>
                   <span className={`admin-status is-${managedUser.status}`}>

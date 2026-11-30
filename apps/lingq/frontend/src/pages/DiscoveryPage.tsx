@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 export type TargetLanguage = 'japanese' | 'cantonese' | 'german' | 'italian' | 'korean';
 
@@ -49,11 +49,14 @@ export default function DiscoveryPage() {
   // New source form state
   const [sourceName, setSourceName] = useState('');
   const [sourceType, setSourceType] = useState<'keyword' | 'rss' | 'site'>('site');
-  const [sourceUrlOrQuery, setSourceUrlOrQuery] = useState('');
+  const [sourceUrl, setSourceUrl] = useState('');
+  const [keyword, setKeyword] = useState('');
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editedUrl, setEditedUrl] = useState('');
 
   const fetchSources = async () => {
     try {
-      const res = await fetch(`/api/discovery/sources?language=${language}`);
+      const res = await fetch(`/reader/api/discovery/sources?language=${language}`);
       if (res.ok) {
         const data = await res.json();
         setSources(data);
@@ -65,7 +68,7 @@ export default function DiscoveryPage() {
 
   const fetchInbox = async () => {
     try {
-      const res = await fetch(`/api/discovery/inbox?language=${language}&status=${inboxTab}`);
+      const res = await fetch(`/reader/api/discovery/inbox?language=${language}&status=${inboxTab}`);
       if (res.ok) {
         const data = await res.json();
         setInboxItems(data);
@@ -82,13 +85,13 @@ export default function DiscoveryPage() {
 
   const handleCreateSource = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!sourceName.trim() || !sourceUrlOrQuery.trim()) return;
+    if (!sourceName.trim() || !sourceUrl.trim()) return;
 
     setMessage(null);
-    const config = sourceType === 'keyword' ? { query: sourceUrlOrQuery.trim() } : { url: sourceUrlOrQuery.trim() };
+    const config = sourceType === 'keyword' ? { query: keyword.trim(), url: sourceUrl.trim() } : { url: sourceUrl.trim() };
 
     try {
-      const res = await fetch('/api/discovery/sources', {
+      const res = await fetch('/reader/api/discovery/sources', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: sourceName, type: sourceType, config, language }),
@@ -98,7 +101,8 @@ export default function DiscoveryPage() {
         setMessage('创建发现源失败: ' + (data.error || '未知错误'));
       } else {
         setSourceName('');
-        setSourceUrlOrQuery('');
+        setSourceUrl('');
+        setKeyword('');
         setMessage('✅ 发现源创建成功');
         fetchSources();
       }
@@ -107,15 +111,35 @@ export default function DiscoveryPage() {
     }
   };
 
+  const handleSaveUrl = async (e: React.FormEvent, sourceId: string) => {
+    e.preventDefault();
+    try {
+      const res = await fetch(`/reader/api/discovery/sources/${sourceId}/url`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: editedUrl.trim() }),
+      });
+      if (!res.ok) throw new Error((await res.json()).error || '未知错误');
+      setEditingId(null);
+      setMessage('已保存发现源网址');
+      await fetchSources();
+    } catch (err: any) {
+      setMessage('保存网址失败: ' + err.message);
+    }
+  };
+
   const handleRunSource = async (sourceId: string) => {
     setLoading(true);
     setMessage(null);
     try {
-      const res = await fetch(`/api/discovery/sources/${sourceId}/run`, { method: 'POST' });
+      const res = await fetch(`/reader/api/discovery/sources/${sourceId}/run`, { method: 'POST' });
       const data = await res.json();
       if (res.ok) {
-        setMessage(`✅ 抓取任务完成，新增 ${data.itemCount || 0} 篇新内容到收件箱`);
-        fetchInbox();
+        const result = data.itemCount
+          ? `收件箱新增 ${data.itemCount} 篇内容`
+          : '收件箱没有新增内容';
+        setMessage(data.errorMessage ? `部分抓取失败，${result}。${data.errorMessage}` : result);
+        await fetchInbox();
       } else {
         setMessage('抓取失败: ' + (data.error || '未知错误'));
       }
@@ -129,7 +153,7 @@ export default function DiscoveryPage() {
   const handleDeleteSource = async (sourceId: string) => {
     if (!confirm('确定删除此发现源吗？')) return;
     try {
-      const res = await fetch(`/api/discovery/sources/${sourceId}`, { method: 'DELETE' });
+      const res = await fetch(`/reader/api/discovery/sources/${sourceId}`, { method: 'DELETE' });
       if (res.ok) {
         fetchSources();
       }
@@ -142,10 +166,10 @@ export default function DiscoveryPage() {
     setLoading(true);
     setMessage(null);
     try {
-      const res = await fetch(`/api/discovery/inbox/${inboxId}/import`, { method: 'POST' });
+      const res = await fetch(`/reader/api/discovery/inbox/${inboxId}/import`, { method: 'POST' });
       const lesson = await res.json();
       if (res.ok && lesson.id) {
-        setMessage(`✅ 已一键导入课程「${lesson.title}」`);
+        setMessage(`已导入「${lesson.title}」`);
         fetchInbox();
         setTimeout(() => {
           navigate(`/lessons/${lesson.id}`);
@@ -162,7 +186,7 @@ export default function DiscoveryPage() {
 
   const handleArchiveInbox = async (inboxId: string) => {
     try {
-      const res = await fetch(`/api/discovery/inbox/${inboxId}/status`, {
+      const res = await fetch(`/reader/api/discovery/inbox/${inboxId}/status`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ status: 'archived' }),
@@ -176,9 +200,9 @@ export default function DiscoveryPage() {
   };
 
   const handleClearUnread = async () => {
-    if (!confirm('确定归档并清空未读的外部推荐内容吗？（已导入的正式课程不受影响）')) return;
+    if (!confirm('确定归档德语收件箱中的全部未读推荐吗？（已导入的正式课程不受影响）')) return;
     try {
-      const res = await fetch('/api/discovery/inbox/clear-unread', { method: 'POST' });
+      const res = await fetch(`/reader/api/discovery/inbox/clear-unread?language=${language}`, { method: 'POST' });
       if (res.ok) {
         setMessage('🧹 已归档并清空未读推荐内容');
         fetchInbox();
@@ -190,24 +214,15 @@ export default function DiscoveryPage() {
 
 
   return (
-    <div style={{ padding: spacing.xl, maxWidth: '1000px', margin: '0 auto', color: c.textPrimary }}>
+    <div className="mobile-page discovery-page" style={{ padding: spacing.xl, maxWidth: '1000px', margin: '0 auto', color: c.textPrimary }}>
       <header style={{ marginBottom: spacing.xl, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <h1 style={{ fontSize: typography['2xl'], fontWeight: typography.bold, margin: 0 }}>🔍 全网内容发现与收件箱</h1>
-
-          <p style={{ color: c.textSecondary, marginTop: spacing.xs }}>订阅发现源，持续自动捕获公开语言学习资源，一键进入课程闭环</p>
+          <h1 style={{ fontSize: typography['2xl'], fontWeight: typography.bold, margin: 0 }}>德语内容发现</h1>
         </div>
-        <div style={{
-          padding: `${spacing.xs} ${spacing.md}`,
-          borderRadius: radius.md,
-          backgroundColor: c.primaryLight,
-          color: c.primary,
-          fontWeight: typography.bold,
-          fontSize: typography.base,
-          border: `1px solid ${c.primary}`,
-        }}>
-          🇩🇪 德语 (German) 首发上线
-        </div>
+        <nav aria-label="个人素材" style={{ display: 'flex', gap: spacing.md, flexWrap: 'wrap' }}>
+          <Link to="/lessons" style={{ color: c.primary, fontWeight: typography.semibold }}>我的素材</Link>
+          <Link to="/lessons?import=1" style={{ color: c.primary, fontWeight: typography.semibold }}>新增素材</Link>
+        </nav>
       </header>
 
       {message && (
@@ -226,17 +241,17 @@ export default function DiscoveryPage() {
       {/* Discovery Sources Section */}
       <section style={{ backgroundColor: c.bgSecondary, padding: spacing.lg, borderRadius: radius.lg, border: `1px solid ${c.border}`, marginBottom: spacing.xl }}>
         <h2 style={{ fontSize: typography.lg, fontWeight: typography.semibold, marginTop: 0, marginBottom: spacing.md }}>
-          📡 发现源设置 (德语)
+          订阅源
         </h2>
 
         <div style={{ display: 'flex', gap: spacing.sm, flexWrap: 'wrap', marginBottom: spacing.md }}>
-          <span style={{ fontSize: typography.xs, color: c.textMuted, alignSelf: 'center' }}>推荐优质原声预设:</span>
+          <span style={{ fontSize: typography.xs, color: c.textMuted, alignSelf: 'center' }}>示例</span>
           <button
             type="button"
             onClick={() => {
               setSourceName('DW 慢速德语新闻 (原声)');
               setSourceType('rss');
-              setSourceUrlOrQuery('https://rss.dw.com/xml/DKpodcast_lgn_de');
+              setSourceUrl('https://rss.dw.com/xml/DKpodcast_lgn_de');
             }}
             style={{
               padding: `${spacing.xs} ${spacing.sm}`,
@@ -255,7 +270,7 @@ export default function DiscoveryPage() {
             onClick={() => {
               setSourceName('Slow German 文化播客 (原声)');
               setSourceType('rss');
-              setSourceUrlOrQuery('https://slowgerman.com/feed/podcast/');
+              setSourceUrl('https://slowgerman.com/feed/podcast/');
             }}
             style={{
               padding: `${spacing.xs} ${spacing.sm}`,
@@ -275,6 +290,7 @@ export default function DiscoveryPage() {
 
           <input
             type="text"
+            required
             placeholder="发现源名称 (如: 德国之声)"
             value={sourceName}
             onChange={(e) => setSourceName(e.target.value)}
@@ -286,14 +302,21 @@ export default function DiscoveryPage() {
             style={{ padding: spacing.sm, borderRadius: radius.md, border: `1px solid ${c.border}` }}
           >
             <option value="site">网页地址 (Site)</option>
-            <option value="rss">RSS 订阅源 (RSS)</option>
-            <option value="keyword">关键词搜索 (Keyword)</option>
+            <option value="rss">RSS / Atom 订阅源</option>
+            <option value="keyword">带关键词标签的文章网址</option>
           </select>
+          {sourceType === 'keyword' && (
+            <input type="text" required aria-label="关键词标签" placeholder="关键词标签" value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              style={{ flex: 1, minWidth: '120px', padding: spacing.sm, borderRadius: radius.md, border: `1px solid ${c.border}` }} />
+          )}
           <input
-            type="text"
-            placeholder={sourceType === 'keyword' ? '搜索关键词' : 'https://example.com/news'}
-            value={sourceUrlOrQuery}
-            onChange={(e) => setSourceUrlOrQuery(e.target.value)}
+            type="url"
+            required
+            aria-label="来源网址"
+            placeholder="https://example.com/news"
+            value={sourceUrl}
+            onChange={(e) => setSourceUrl(e.target.value)}
             style={{ flex: 2, minWidth: '220px', padding: spacing.sm, borderRadius: radius.md, border: `1px solid ${c.border}` }}
           />
           <button
@@ -313,7 +336,7 @@ export default function DiscoveryPage() {
         </form>
 
         {sources.length === 0 ? (
-          <p style={{ color: c.textMuted, fontSize: typography.sm, margin: 0 }}>暂无发现源，请在上方添加你的第一个语言内容发现源。</p>
+          <p style={{ color: c.textMuted, fontSize: typography.sm, margin: 0 }}>还没有订阅源。</p>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: spacing.sm }}>
             {sources.map((src) => (
@@ -321,13 +344,25 @@ export default function DiscoveryPage() {
                 <div>
                   <strong>{src.name}</strong> <span style={{ color: c.textMuted, fontSize: typography.xs }}>({src.type})</span>
                   <div style={{ fontSize: typography.xs, color: c.textSecondary }}>
-                    {src.config.url || src.config.query}
+                    {src.type === 'keyword' && src.config.query && <span>关键词：{src.config.query} · </span>}
+                    {src.config.url || '请补充公开文章网址后抓取'}
                   </div>
+                  {editingId === src.id && (
+                    <form onSubmit={(e) => handleSaveUrl(e, src.id)}>
+                      <input type="url" aria-label="编辑来源网址" placeholder="https://example.com/article" required
+                        autoFocus value={editedUrl} onChange={(e) => setEditedUrl(e.target.value)} />
+                      <button type="submit">保存网址</button>
+                      <button type="button" onClick={() => setEditingId(null)}>取消</button>
+                    </form>
+                  )}
                 </div>
                 <div style={{ display: 'flex', gap: spacing.sm }}>
+                  <button onClick={() => { setEditingId(src.id); setEditedUrl(src.config.url || ''); }}>
+                    {src.config.url ? '编辑网址' : '补充网址'}
+                  </button>
                   <button
                     onClick={() => handleRunSource(src.id)}
-                    disabled={loading}
+                    disabled={loading || !src.config.url}
                     style={{ padding: `${spacing.xs} ${spacing.sm}`, backgroundColor: c.primaryLight, color: c.primary, border: `1px solid ${c.primary}`, borderRadius: radius.sm, cursor: 'pointer' }}
                   >
                     {loading ? '抓取中...' : '立即抓取'}
@@ -350,11 +385,8 @@ export default function DiscoveryPage() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md }}>
           <div>
             <h2 style={{ fontSize: typography.lg, fontWeight: typography.semibold, margin: 0 }}>
-              📥 发现收件箱 (动态推荐)
+              收件箱
             </h2>
-            <p style={{ fontSize: typography.xs, color: c.textMuted, margin: `${spacing.xs} 0 0 0` }}>
-              外部推荐内容将定期更新，可一键导入为正式课程或一键归档清空
-            </p>
           </div>
           <div style={{ display: 'flex', gap: spacing.sm, alignItems: 'center' }}>
             {inboxTab === 'unread' && inboxItems.length > 0 && (
@@ -370,7 +402,7 @@ export default function DiscoveryPage() {
                   fontSize: typography.xs,
                 }}
               >
-                🧹 一键清空未读
+                归档全部未读
               </button>
             )}
             <div style={{ display: 'flex', gap: spacing.xs }}>
@@ -383,7 +415,7 @@ export default function DiscoveryPage() {
                     borderRadius: radius.md,
                     border: `1px solid ${inboxTab === tab ? c.primary : c.border}`,
                     backgroundColor: inboxTab === tab ? c.primary : 'transparent',
-                    color: inboxTab === tab ? '#fff' : c.textSecondary,
+                    color: inboxTab === tab ? c.primaryText : c.textSecondary,
                     cursor: 'pointer',
                     fontWeight: typography.medium,
                   }}
@@ -397,7 +429,7 @@ export default function DiscoveryPage() {
 
         {inboxItems.length === 0 ? (
           <div style={{ textAlign: 'center', padding: spacing.xl, color: c.textMuted }}>
-            收件箱暂无内容。触发发现源抓取后，新文章将自动展示在此处。
+            收件箱为空。更新订阅源后可查看新文章。
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: spacing.md }}>
@@ -470,7 +502,7 @@ export default function DiscoveryPage() {
                           cursor: 'pointer',
                         }}
                       >
-                        ⚡ 一键导入学习闭环
+                        导入课程
                       </button>
                     ) : (
                       <button

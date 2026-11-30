@@ -37,10 +37,15 @@ describe('mobile performance safeguards', () => {
       scripts: Record<string, string>;
     };
     const viteConfig = read('../vite.config.ts');
+    const shellServer = read('../../../../shell/server.mjs');
 
     expect(pkg.scripts['start:lan']).toContain('npm run build');
     expect(pkg.scripts['start:lan']).toContain('vite preview');
     expect(viteConfig).toContain('preview:');
-    expect(viteConfig).toContain("target: 'http://127.0.0.1:3001'");
+    // langRock：reader 构建产物挂载于网关 /reader/（vite base），
+    // 「代理到 reader-api(:3001)」的职责从 Vite 上移到统一网关 shell。
+    expect(viteConfig).toContain("base: '/reader/'");
+    expect(shellServer).toContain('READER_DIST');
+    expect(shellServer).toContain('http://127.0.0.1:3001');
   });
 });

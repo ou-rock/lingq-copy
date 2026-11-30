@@ -1,11 +1,11 @@
 import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
-import { AuthProvider, useAuth } from './auth/AuthContext';
-import AuthPage from './pages/AuthPage';
+import { AuthProvider, useAuth, type AuthBootstrap } from './auth/AuthContext';
+import AppShell from './components/Layout/AppShell';
+import LessonListPage from './pages/LessonListPage';
 import './pages/mobile-pages.css';
 
-const AppShell = lazy(() => import('./components/Layout/AppShell'));
-const LessonListPage = lazy(() => import('./pages/LessonListPage'));
+const AuthPage = lazy(() => import('./pages/AuthPage'));
 const ReaderPage = lazy(() => import('./pages/ReaderPage'));
 const ReviewPage = lazy(() => import('./pages/ReviewPage'));
 const StatsPage = lazy(() => import('./pages/StatsPage'));
@@ -16,6 +16,14 @@ const GuidePage = lazy(() => import('./pages/GuidePage'));
 const AccountPage = lazy(() => import('./pages/AccountPage'));
 const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'));
 const WritingPage = lazy(() => import('./pages/WritingPage'));
+
+// langRock 统一挂载：reader 模块在网关下位于 /reader（Web）；
+// Electron 桌面模式下前端伺服在根路径。按当前 location 动态解析 basename，
+// 同一份构建产物两种部署方式都成立。
+function readerBasename(): string {
+  if (typeof window === 'undefined') return '/';
+  return window.location.pathname.startsWith('/reader') ? '/reader' : '/';
+}
 
 function RouteLoading() {
   return (
@@ -44,10 +52,10 @@ function RequireAuth() {
   return <Outlet />;
 }
 
-function App() {
+function App(bootstrap: AuthBootstrap) {
   return (
-    <AuthProvider>
-      <BrowserRouter>
+    <AuthProvider {...bootstrap}>
+      <BrowserRouter basename={readerBasename()}>
         <Suspense fallback={<RouteLoading />}>
           <Routes>
             <Route path="/login" element={<AuthPage />} />

@@ -118,6 +118,67 @@
   margin-top: 24px;
 }
 
+.local-scan-login {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.local-scan-login p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.local-scan-code {
+  margin-top: 0;
+}
+
+.local-scan-code img {
+  display: block;
+  width: min(100%, 256px);
+  height: auto;
+}
+
+.local-scan-code label {
+  display: grid;
+  gap: 4px;
+  max-width: 100%;
+  font-size: 13px;
+}
+
+.local-scan-code button,
+.local-scan-code select {
+  min-height: 40px;
+  border: 1px solid #cdced6;
+  border-radius: 8px;
+  background: transparent;
+  padding: 4px 12px;
+  color: inherit;
+  font: inherit;
+}
+
+.local-scan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.local-scan-button {
+  width: 100%;
+  border-color: currentColor;
+}
+
+.auth-mode-toggle {
+  margin-top: 12px;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
 .oauth-divider {
   display: flex;
   align-items: center;

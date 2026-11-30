@@ -1,6 +1,8 @@
+import { clientFailed } from '../utils/client-log';
+
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getLanguageStats, getLessons, LanguageStats, LessonSummary } from '../api/client';
+import { getLanguageStats, getLessonCounts, getLessonPage, LanguageStats, LessonSummary } from '../api/client';
 import Card from '../components/ui/Card';
 import { useDarkMode } from '../hooks/useDarkMode';
 import { colors, darkColors, spacing, typography, transitions } from '../styles/tokens';
@@ -13,33 +15,63 @@ const LANGUAGES = [
   { value: 'korean', label: '韩语', color: colors.langKorean },
 ];
 
+/** 所有语种都没有数据时回退到的语种（历史默认值）。 */
+const DEFAULT_LANGUAGE = LANGUAGES[0].value;
+
+function hasStatsData(stats: LanguageStats | null): boolean {
+  if (!stats) return false;
+  return stats.knownWordsCount > 0 || (stats.distribution?.total ?? 0) > 0;
+}
+
 export default function StatsPage() {
   const dark = useDarkMode();
   const c = dark ? darkColors : colors;
-  const [language, setLanguage] = useState('cantonese');
+  // null = 首屏还没决定默认语种，等按用户实际数据挑出第一个有数据的语种，
+  // 避免默认停在一个空数据的语种上（看起来像统计功能失效）。
+  const [language, setLanguage] = useState<string | null>(null);
   const [stats, setStats] = useState<LanguageStats | null>(null);
   const [lessons, setLessons] = useState<LessonSummary[]>([]);
+  const [lessonCount, setLessonCount] = useState(0);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    loadStats();
-  }, [language]);
-
-  async function loadStats() {
+    let active = true;
     setLoading(true);
-    try {
-      const [statsData, lessonsData] = await Promise.all([
-        getLanguageStats(language),
-        getLessons(language),
-      ]);
-      setStats(statsData);
-      setLessons(lessonsData);
-    } catch (e) {
-      console.error('Failed to load stats:', e);
-      setStats(null);
-    } finally {
+    setFailed(false);
+    const load = language === null
+      ? resolveDefaultLanguage().then(value => { if (active) setLanguage(value); })
+      : Promise.all([getLanguageStats(language), getLessonCounts(), getLessonPage(language)]).then(([data, counts, page]) => {
+          if (active) {
+            setStats(data); setLessonCount(counts[language] ?? 0); setLessons(page.items);
+            setNextCursor(page.nextCursor); setLoading(false);
+          }
+        });
+    load.catch(error => {
+      if (!active) return;
+      clientFailed('stats', 'load_stats', error);
+      setFailed(true);
       setLoading(false);
+    });
+    return () => { active = false; };
+  }, [language, attempt]);
+
+  // 默认语种跟着用户数据走：并行请求各语种统计，选第一个有词汇数据的语种；
+  // 全部为空时再看课程列表（课程里可能只有标点、没有词汇记录），
+  // 仍然没有数据才回退到 DEFAULT_LANGUAGE。
+  async function resolveDefaultLanguage() {
+    const allStats = await Promise.all(
+      LANGUAGES.map((l) => getLanguageStats(l.value).catch(() => null))
+    );
+    const statsIndex = allStats.findIndex(hasStatsData);
+    if (statsIndex >= 0) {
+      return LANGUAGES[statsIndex].value;
     }
+    const counts = await getLessonCounts();
+    const withLessons = LANGUAGES.find((l) => counts[l.value] > 0);
+    return withLessons ? withLessons.value : DEFAULT_LANGUAGE;
   }
 
   const distribution = stats?.distribution;
@@ -51,7 +83,6 @@ export default function StatsPage() {
       <div className="mobile-page__header" style={styles.pageHeader}>
         <div>
           <h1 style={{ ...styles.pageTitle, color: c.textPrimary }}>学习统计</h1>
-          <p style={{ ...styles.pageSubtitle, color: c.textMuted }}>追踪你的词汇积累进度</p>
         </div>
       </div>
 
@@ -66,7 +97,7 @@ export default function StatsPage() {
             style={{
               ...styles.langBtn,
               backgroundColor: language === l.value ? l.color : c.bgPrimary,
-              color: language === l.value ? '#fff' : c.textSecondary,
+              color: language === l.value ? c.primaryText : c.textSecondary,
               borderColor: language === l.value ? l.color : c.border,
             }}
           >
@@ -78,6 +109,11 @@ export default function StatsPage() {
       {loading ? (
         <div style={styles.loadingState}>
           <p style={{ ...styles.loadingText, color: c.textMuted }}>加载中...</p>
+        </div>
+      ) : failed ? (
+        <div role="alert">
+          <p>无法加载学习统计。</p>
+          <button type="button" onClick={() => setAttempt(value => value + 1)}>重试</button>
         </div>
       ) : (
         <>
@@ -108,7 +144,7 @@ export default function StatsPage() {
             <Card className="stats-card" padding="lg">
               <div style={styles.statCard}>
                 <div style={{ ...styles.statNumber, color: c.textSecondary }}>
-                  {lessons.length}
+                  {lessonCount}
                 </div>
                 <div style={{ ...styles.statLabel, color: c.textMuted }}>课程数</div>
               </div>
@@ -179,6 +215,7 @@ export default function StatsPage() {
                 })}
               </div>
             )}
+            {nextCursor && <Link to={'/lessons?' + new URLSearchParams({ language: language!, cursor: nextCursor })}>查看更多课程进度</Link>}
           </Card>
         </>
       )}

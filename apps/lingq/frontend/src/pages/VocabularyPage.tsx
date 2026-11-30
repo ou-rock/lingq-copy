@@ -1,3 +1,5 @@
+import { clientFailed } from '../utils/client-log';
+
 import { useEffect, useState } from 'react';
 import {
   getVocabularyList,
@@ -78,7 +80,7 @@ export default function VocabularyPage() {
       setWords(data.words);
       setTotal(data.total);
     } catch (e) {
-      console.error('Failed to load vocabulary:', e);
+      clientFailed('vocabulary', 'load_vocabulary', e);
       setWords([]);
       setTotal(0);
     } finally {
@@ -93,7 +95,7 @@ export default function VocabularyPage() {
         prev.map((w) => (w.text === word ? { ...w, level: newLevel } : w))
       );
     } catch (e) {
-      console.error('Failed to update level:', e);
+      clientFailed('vocabulary', 'update_level', e);
     }
   }
 
@@ -110,7 +112,6 @@ export default function VocabularyPage() {
       <div className="mobile-page__header" style={styles.pageHeader}>
         <div>
           <h1 style={{ ...styles.pageTitle, color: c.textPrimary }}>词汇</h1>
-          <p style={{ ...styles.pageSubtitle, color: c.textMuted }}>管理你在各语言中积累的词汇</p>
         </div>
         <span style={{ ...styles.totalBadge, backgroundColor: c.bgTertiary, color: c.textMuted }}>共 {total} 条</span>
       </div>
@@ -126,7 +127,7 @@ export default function VocabularyPage() {
             style={{
               ...styles.langBtn,
               backgroundColor: language === l.value ? l.color : c.bgPrimary,
-              color: language === l.value ? '#fff' : c.textSecondary,
+              color: language === l.value ? c.primaryText : c.textSecondary,
               borderColor: language === l.value ? l.color : c.border,
             }}
           >
@@ -169,7 +170,7 @@ export default function VocabularyPage() {
         <form className="mobile-search-form" onSubmit={handleSearchSubmit} style={styles.searchForm}>
           <input
             type="text"
-            placeholder="搜索词汇..."
+            placeholder={filter === 'all' ? '搜索词汇或曾复习的词' : '搜索词汇...'}
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             className="mobile-search-input"
@@ -186,7 +187,7 @@ export default function VocabularyPage() {
         </div>
       ) : words.length === 0 ? (
         <div style={styles.emptyState}>
-          <p style={{ ...styles.emptyText, color: c.textMuted }}>暂无词汇</p>
+          <p style={{ ...styles.emptyText, color: c.textMuted }}>{search || filter !== 'all' ? '没有匹配的词' : '还没有保存的词'}</p>
         </div>
       ) : (
         <div className="vocabulary-list" style={styles.wordList}>
@@ -233,6 +234,9 @@ export default function VocabularyPage() {
                     <div className="vocabulary-card__context" style={{ ...styles.wordContext, color: c.textMuted }}>「{word.context}」</div>
                   )}
                   {/* Metadata row: creation date + stale days */}
+                  {filter === 'all' && search && word.level === 1 && (
+                    <small>曾复习的词。选择 2（学习中）可重新加入复习。</small>
+                  )}
                   <div className="vocabulary-card__meta" style={styles.wordMeta}>
                     <span style={{ ...styles.metaDate, color: c.textMuted }}>
                       📅 {formatDate(word.createdAt)}

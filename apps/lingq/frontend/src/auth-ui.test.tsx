@@ -56,7 +56,7 @@ describe('browser-visible authentication and user management UI', () => {
 
     expect(html).toContain('创建首位管理员');
     expect(html).toContain('确认密码');
-    expect(html).toContain('创建管理员并进入');
+    expect(html).toContain('创建账号');
   });
 
   it('renders a login form when setup has already completed', async () => {
@@ -77,10 +77,9 @@ describe('browser-visible authentication and user management UI', () => {
       </MemoryRouter>,
     );
 
-    expect(html).toContain('登录 LingQ');
+    expect(html).toContain('登录阅读沉浸');
     expect(html).toContain('current-password');
-    expect(html).toContain('微信扫码登录');
-    expect(html).toContain('使用 Google 登录');
+    expect(html).not.toContain('微信和 Google 登录尚未启用');
     expect(html).not.toContain('确认密码');
   });
 

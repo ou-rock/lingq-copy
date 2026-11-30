@@ -19,8 +19,9 @@ describe('authentication state API', () => {
       setupRequired: false,
       user: null,
     });
-    expect(fetchMock).toHaveBeenCalledWith('/api/auth/me', {
+    expect(fetchMock).toHaveBeenCalledWith('/reader/api/auth/me', {
       credentials: 'same-origin',
+      signal: expect.any(AbortSignal),
     });
   });
 
@@ -62,7 +63,7 @@ describe('authentication state API', () => {
     expect(complete.status).toBe('complete');
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
-      '/api/auth/oauth/google/poll',
+      '/reader/api/auth/oauth/google/poll',
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({

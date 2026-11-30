@@ -1,3 +1,5 @@
+import { clientDegraded } from './client-log';
+
 /**
  * TTS with server-generated audio and word timings.
  *
@@ -35,6 +37,17 @@ function stopCurrentAudio(): void {
   }
 }
 
+function resolveAudioUrl(audioUrl: string): string {
+  if (
+    audioUrl.startsWith('/api/tts/') &&
+    typeof window !== 'undefined' &&
+    window.location?.pathname?.startsWith('/reader')
+  ) {
+    return `/reader${audioUrl}`;
+  }
+  return audioUrl;
+}
+
 /**
  * Speak text. Uses server audio, falling back to SpeechSynthesis on failure.
  */
@@ -44,11 +57,11 @@ export async function speak(text: string, language: string, rate: number = 0.9):
 
   try {
     const result = await synthesizeSpeech(text, language, rate);
-    const audio = new Audio(result.audioUrl);
+    const audio = new Audio(resolveAudioUrl(result.audioUrl));
     currentAudio = audio;
     await audio.play();
   } catch (e) {
-    console.warn('[TTS] 服务端合成失败，回退到浏览器语音:', e);
+    clientDegraded('tts', 'speak', 'browser_speech_fallback', e);
     speakWithBrowser(text, language, rate);
   }
 }
@@ -166,14 +179,31 @@ export function speakReadAlong(
       // Tokens that got no timing inherit the previous one's, so highlighting
       // never stalls on punctuation.
       let last = 0;
-      const resolved = starts.map((s) => {
+      let resolved = starts.map((s) => {
         if (s === null) return last;
         last = s;
         return s;
       });
+      const hasRealTimings = result.timings.length > 0;
 
-      audio = new Audio(result.audioUrl);
+      audio = new Audio(resolveAudioUrl(result.audioUrl));
       currentAudio = audio;
+
+      if (!hasRealTimings) {
+        const estimateByDuration = () => {
+          if (!audio || !Number.isFinite(audio.duration) || audio.duration <= 0) return;
+          const weights = tokens.map((t) => Math.max(0.2, [...t.trim()].length));
+          const total = weights.reduce((a, b) => a + b, 0) || 1;
+          const totalMs = audio.duration * 1000;
+          let acc = 0;
+          resolved = weights.map((w) => {
+            const ms = Math.round((acc / total) * totalMs);
+            acc += w;
+            return ms;
+          });
+        };
+        audio.onloadedmetadata = estimateByDuration;
+      }
 
       let lastIndex = -1;
       let cursor = 0;
@@ -215,14 +245,14 @@ export function speakReadAlong(
       audio.play().then(() => {
         timerId = setTimeout(tick, 30);
       }).catch((e) => {
-        console.warn('[TTS] 音频播放失败:', e);
+        clientDegraded('tts', 'read_along', 'playback_failed', e);
         onHighlight(-1);
         onComplete();
       });
     })
     .catch((e) => {
       if (cancelled) return;
-      console.warn('[TTS] 服务端合成失败，跟读不可用:', e);
+      clientDegraded('tts', 'read_along', 'synthesis_failed', e);
       onHighlight(-1);
       onComplete();
     });

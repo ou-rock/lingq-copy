@@ -13,6 +13,8 @@
  * without introducing the app's first context provider.
  */
 
+import { notifyDesktopAppearance } from './desktop-appearance';
+
 const STORAGE_KEY = 'minimalist-mode';
 
 type Listener = () => void;
@@ -29,6 +31,12 @@ function read(): boolean {
 /** Cached so getSnapshot returns a stable value between writes. */
 let current = read();
 
+function applyToDocument() {
+  if (typeof document !== 'undefined') document.documentElement.dataset.minimalist = String(current);
+}
+
+applyToDocument();
+
 export function isMinimalist(): boolean {
   return current;
 }
@@ -36,8 +44,10 @@ export function isMinimalist(): boolean {
 export function setMinimalist(enabled: boolean): void {
   if (current === enabled) return;
   current = enabled;
+  applyToDocument();
   try {
     localStorage.setItem(STORAGE_KEY, String(enabled));
+    notifyDesktopAppearance();
   } catch {
     /* storage unavailable — keep the in-memory value for this session */
   }
@@ -62,6 +72,7 @@ if (typeof window !== 'undefined') {
     const next = e.newValue === 'true';
     if (next === current) return;
     current = next;
+    applyToDocument();
     listeners.forEach((l) => l());
   });
 }

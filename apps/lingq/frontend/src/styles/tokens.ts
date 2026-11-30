@@ -1,35 +1,35 @@
 // Design Tokens - 统一设计变量
 export const colors = {
   // Primary
-  primary: '#5B5BD6',
-  primaryLight: '#EDEDFC',
-  primaryHover: '#4747C2',
-  primaryText: '#FFFFFF',
+  primary: '#524484',
+  primaryLight: '#f2e6f6',
+  primaryHover: '#382d62',
+  primaryText: '#ffffff',
 
   // Backgrounds
-  bgPrimary: '#FFFFFF',
-  bgSecondary: '#F8F9FA',
-  bgTertiary: '#F1F3F5',
-  bgSidebar: '#FAFBFC',
+  bgPrimary: '#ffffff',
+  bgSecondary: '#fffaf4',
+  bgTertiary: '#f5eade',
+  bgSidebar: '#fff7ee',
 
   // Text
-  textPrimary: '#1C2024',
-  textSecondary: '#60646C',
-  textMuted: '#8B8D98',
-  textInverse: '#FFFFFF',
+  textPrimary: '#281c33',
+  textSecondary: '#584d60',
+  textMuted: '#685c6d',
+  textInverse: '#ffffff',
 
   // Borders
-  border: '#E4E4E7',
-  borderHover: '#CDCED6',
-  borderFocus: '#5B5BD6',
+  border: '#cbbdb5',
+  borderHover: '#836f82',
+  borderFocus: '#524484',
 
   // Status
-  success: '#30A46C',
-  successLight: '#DDF3E4',
-  warning: '#E5A336',
-  warningLight: '#FFF1D6',
-  danger: '#E5484D',
-  dangerLight: '#FFEFEF',
+  success: '#28613c',
+  successLight: '#d8f0ce',
+  warning: '#886008',
+  warningLight: '#fff1b7',
+  danger: '#a13837',
+  dangerLight: '#ffe0da',
 
   // Word levels (核心学习功能，保持不变)
   levelNew: '#6cb0ff',
@@ -39,11 +39,11 @@ export const colors = {
   phrase: '#ffcdd2',
 
   // Language accent colors
-  langCantonese: '#E5484D',
+  langCantonese: '#a13837',
   langJapanese: '#E54666',
   langGerman: '#F0C000',
-  langItalian: '#30A46C',
-  langKorean: '#5B5BD6',
+  langItalian: '#28613c',
+  langKorean: '#524484',
 
   // 极简模式: a single neutral accent replaces the five language colours.
   // Five saturated hues competing on one screen is the noise we're removing;
@@ -71,10 +71,10 @@ export const spacing = {
 };
 
 export const radius = {
-  sm: '6px',
-  md: '8px',
-  lg: '12px',
-  xl: '16px',
+  sm: '9px',
+  md: '13px',
+  lg: '19px',
+  xl: '24px',
 };
 
 export const shadows = {
@@ -85,7 +85,7 @@ export const shadows = {
 };
 
 export const fontSizes = {
-  xs: '11px',
+  xs: '12px',
   sm: '13px',
   base: '14px',
   md: '15px',
@@ -134,27 +134,27 @@ export const layout = {
 
 export const darkColors = {
   // Primary (slightly brighter on dark bg)
-  primary: '#7C7CE8',
-  primaryLight: '#2E2E5C',
-  primaryHover: '#9090F0',
-  primaryText: '#FFFFFF',
+  primary: '#cfbcff',
+  primaryLight: '#3e3455',
+  primaryHover: '#e7dcff',
+  primaryText: '#281c33',
 
   // Backgrounds
-  bgPrimary: '#1A1A1E',
-  bgSecondary: '#222226',
-  bgTertiary: '#2A2A2F',
-  bgSidebar: '#1E1E22',
+  bgPrimary: '#251f2d',
+  bgSecondary: '#201a26',
+  bgTertiary: '#393040',
+  bgSidebar: '#2a2232',
 
   // Text
-  textPrimary: '#E8E8EA',
-  textSecondary: '#A0A4AC',
-  textMuted: '#6C6E78',
-  textInverse: '#1C2024',
+  textPrimary: '#fff2e9',
+  textSecondary: '#d7c9d9',
+  textMuted: '#bcabbd',
+  textInverse: '#281c33',
 
   // Borders
-  border: '#35353A',
-  borderHover: '#4A4A52',
-  borderFocus: '#7C7CE8',
+  border: '#5d4e61',
+  borderHover: '#9a899d',
+  borderFocus: '#cfbcff',
 
   // Status
   success: '#3DBF7E',
@@ -176,7 +176,7 @@ export const darkColors = {
   langJapanese: '#F06B88',
   langGerman: '#F5D030',
   langItalian: '#3DBF7E',
-  langKorean: '#7C7CE8',
+  langKorean: '#cfbcff',
 
   langNeutral: '#9AA0A6',
 };
