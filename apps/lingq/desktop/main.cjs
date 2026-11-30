@@ -13,6 +13,10 @@ const {
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { createLogger, parseLine } = require('../shared/production-log.js');
+const { collectChildLogs } = require('./child-log.cjs');
+const { openDesktopLog } = require('./file-log.cjs');
+const { openAppearanceStore } = require('./appearance.cjs');
 
 const APP_ID = 'com.lingq.languagelearner';
 const BACKEND_START_TIMEOUT_MS = 60_000;
@@ -24,8 +28,8 @@ let mainWindow = null;
 let backendProcess = null;
 let backendUrl = null;
 let isQuitting = false;
-let logFile = null;
-let logQueue = Promise.resolve();
+let fileLog = null;
+const log = createLogger('lingq-desktop', { sink: writeLog });
 let lastBackendStage = 'not-started';
 
 if (process.env.LINGQ_DESKTOP_USER_DATA) {
@@ -43,19 +47,15 @@ function getAppRoot() {
   return app.isPackaged ? app.getAppPath() : path.resolve(__dirname, '..');
 }
 
-function writeLog(scope, value) {
-  const text = Buffer.isBuffer(value) ? value.toString('utf8') : String(value);
-  const line = `[${new Date().toISOString()}] [${scope}] ${text.trimEnd()}\n`;
-  if (!logFile) return;
-  logQueue = logQueue
-    .then(() => fs.promises.appendFile(logFile, line, 'utf8'))
-    .catch(() => undefined);
+function writeLog(line) {
+  if (!fileLog || TEST_DRIVER_ENABLED) process.stderr.write(line + '\n');
+  return fileLog?.write(line);
 }
 
 function prepareUserData() {
   const userData = app.getPath('userData');
   fs.mkdirSync(userData, { recursive: true });
-  logFile = path.join(userData, 'desktop.log');
+  fileLog ??= openDesktopLog(path.join(userData, 'desktop.log'));
 
   const envPath = path.join(userData, '.env');
   const samplePath = path.join(getAppRoot(), 'desktop', 'env.example');
@@ -159,9 +159,10 @@ function startBackend() {
     'Release',
     'better_sqlite3.node'
   );
-  const nativeBinding =
-    process.env.BETTER_SQLITE3_NATIVE_BINDING
-    || (!app.isPackaged && fs.existsSync(stagedNativeBinding) ? stagedNativeBinding : '');
+  const localNativeBinding = path.join(getAppRoot(), 'desktop', '.native', 'better_sqlite3.node');
+  const nativeBinding = process.env.BETTER_SQLITE3_NATIVE_BINDING
+    || (!app.isPackaged && [stagedNativeBinding, localNativeBinding].find(candidate => fs.existsSync(candidate)))
+    || '';
 
   return new Promise((resolve, reject) => {
     let settled = false;
@@ -205,7 +206,7 @@ function startBackend() {
       resolve(url);
     };
 
-    child.on('spawn', () => writeLog('backend', `started utility process ${child.pid}`));
+    child.on('spawn', () => log.debug('OPERATION_TRACE', { component: 'backend', operation: 'spawn' }));
     child.on('message', (message) => {
       if (!message || typeof message !== 'object') return;
       if (
@@ -217,7 +218,7 @@ function startBackend() {
         succeed(`http://127.0.0.1:${message.port}`);
       } else if (message.type === 'progress' && typeof message.stage === 'string') {
         lastBackendStage = message.stage;
-        writeLog('backend', `startup stage: ${message.stage}`);
+        log.debug('OPERATION_TRACE', { component: 'backend', operation: 'startup', reason: message.stage });
         sendTestEvent('backend-progress', { stage: message.stage });
       } else if (message.type === 'error') {
         fail(
@@ -230,7 +231,7 @@ function startBackend() {
       }
     });
     child.on('exit', (code) => {
-      writeLog('backend', `utility process exited with code ${code}`);
+      if (!isQuitting) log.fail('SERVICE_FAILED', { component: 'backend', operation: 'run', reason: 'unexpected_exit' });
       if (!settled) {
         fail(new Error(`Desktop backend stopped before it was ready (exit code ${code}).`));
         return;
@@ -252,18 +253,10 @@ function startBackend() {
         }
       }
     });
-    if (child.stdout) {
-      child.stdout.on('data', (data) => {
-        writeLog('backend:stdout', data);
-        if (TEST_DRIVER_ENABLED) process.stderr.write(`[backend:stdout] ${data}`);
-      });
-    }
-    if (child.stderr) {
-      child.stderr.on('data', (data) => {
-        writeLog('backend:stderr', data);
-        if (TEST_DRIVER_ENABLED) process.stderr.write(`[backend:stderr] ${data}`);
-      });
-    }
+    collectChildLogs(child.stdout, 'lingq-api', writeLog, () =>
+      log.debug('OPERATION_TRACE', { component: 'backend', operation: 'stdout', reason: 'unstructured_output' }));
+    collectChildLogs(child.stderr, 'lingq-api', writeLog, () =>
+      log.warn('SERVICE_DEGRADED', { component: 'backend', operation: 'stderr', reason: 'unstructured_output' }));
 
     startupTimer = setTimeout(() => {
       fail(new Error(`等待 LingQ 后台服务启动超时（阶段：${lastBackendStage}）。`));
@@ -311,6 +304,11 @@ async function createWindow() {
   });
 
   configureWindowSecurity(win);
+  win.webContents.on('console-message', ({ frame, message }) => {
+    if (!frame || frame !== win.webContents.mainFrame || !isAppUrl(frame.url)) return;
+    const record = parseLine(message);
+    if (record?.service === 'lingq-web') writeLog(JSON.stringify(record));
+  });
   win.once('ready-to-show', () => {
     if (!TEST_DRIVER_ENABLED) win.show();
   });
@@ -325,7 +323,7 @@ async function createWindow() {
       currentUrl: win.webContents.getURL(),
     });
   } catch (error) {
-    writeLog('window', error.stack || error.message || error);
+    log.fail('SERVICE_FAILED', { component: 'window', operation: 'load_application' });
     throw new Error('LingQ 页面加载失败，请查看 desktop.log。');
   }
 
@@ -339,6 +337,7 @@ async function loadApplication(win) {
   }
 
   win.webContents.once('did-finish-load', () => {
+    log.info('DESKTOP_READY', { component: 'window', operation: 'load_application' });
     sendTestEvent('ready', {
       backendUrl,
       currentUrl: win.webContents.getURL(),
@@ -348,7 +347,7 @@ async function loadApplication(win) {
   try {
     await win.loadURL(backendUrl);
   } catch (error) {
-    writeLog('window', error.stack || error.message || error);
+    log.fail('SERVICE_FAILED', { component: 'window', operation: 'load_application' });
     throw new Error('LingQ application page failed to load. See desktop.log for details.');
   }
 }
@@ -365,6 +364,22 @@ function configureSessionSecurity() {
 }
 
 function configureRendererBridge() {
+  let appearance;
+  function fromMainPage(event) {
+    const contents = mainWindow?.webContents;
+    return contents && event.sender === contents && event.senderFrame === contents.mainFrame
+      && isAppUrl(event.senderFrame.url);
+  }
+  ipcMain.on('appearance:read', (event) => {
+    if (!fromMainPage(event)) { event.returnValue = null; return; }
+    appearance ??= openAppearanceStore(app.getPath('userData'));
+    event.returnValue = appearance.get();
+  });
+  ipcMain.on('appearance:save', (event, values) => {
+    if (!fromMainPage(event) || !appearance) return;
+    try { appearance.save(values); }
+    catch { writeLog('[appearance] Could not persist desktop appearance.'); }
+  });
   ipcMain.handle('auth:open-external', async (event, url) => {
     const senderUrl = event.senderFrame?.url || event.sender.getURL();
     if (!isAppUrl(senderUrl)) {
@@ -560,7 +575,7 @@ app.whenReady().then(async () => {
     await loadApplication(win);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    writeLog('startup', message);
+    log.fail('SERVICE_FAILED', { component: 'desktop', operation: 'startup' });
     if (TEST_DRIVER_ENABLED) {
       sendTestEvent('fatal', { message });
     } else {
@@ -590,7 +605,11 @@ app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();
 });
 
-app.on('before-quit', () => {
+app.on('before-quit', event => {
+  if (isQuitting) return;
+  event.preventDefault();
   isQuitting = true;
   stopBackend();
+  log.info('SERVICE_STOPPED', { component: 'desktop', operation: 'quit' });
+  void Promise.resolve(fileLog?.flush()).finally(() => app.quit());
 });

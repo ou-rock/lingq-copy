@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { DesktopTestDriver } = require('./test-driver.cjs');
+const { parseLine } = require('../shared/production-log.js');
 
 async function waitForLoginRenderer(driver) {
   const deadline = Date.now() + 15_000;
@@ -83,6 +84,15 @@ async function main() {
       }),
       false
     );
+
+    if (!['warn', 'fail'].includes(process.env.LOG_LEVEL?.toLowerCase())) {
+      const logFile = path.join(userDataDirectory, 'desktop.log');
+      const records = fs.readFileSync(logFile, 'utf8').trim().split('\n').map(parseLine);
+      assert.ok(records.every(Boolean), 'desktop.log contains validated structured records');
+      assert.ok(records.some(record => record.service === 'lingq-api' && record.code === 'SERVICE_STARTED'));
+      assert.ok(records.some(record => record.service === 'lingq-desktop' && record.code === 'DESKTOP_READY'));
+      assert.ok(records.some(record => record.service === 'lingq-web' && record.operation === 'bootstrap'));
+    }
 
     console.log(
       JSON.stringify(

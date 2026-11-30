@@ -1,6 +1,8 @@
 'use strict';
 
 const path = require('node:path');
+const { createLogger } = require('../shared/production-log.js');
+const log = createLogger('lingq-api');
 
 function notify(message) {
   process.parentPort?.postMessage(message);
@@ -30,6 +32,6 @@ try {
 } catch (error) {
   const message = error instanceof Error ? error.stack || error.message : String(error);
   notify({ type: 'error', message });
-  process.stderr.write(`${message}\n`);
+  log.fail('SERVICE_FAILED', { component: 'desktop', operation: 'bootstrap' });
   process.exitCode = 1;
 }

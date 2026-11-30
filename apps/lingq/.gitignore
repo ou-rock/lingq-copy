@@ -8,7 +8,8 @@ desktop/.native/
 *.db-wal
 
 # Generated TTS audio, user database, and data files
-backend/data/
+# 运行期状态统一落在仓库根 var/reader/（由根 .gitignore 的 var/ 覆盖），
+# 此处仅保留 *.db* 兜底，防止误把库文件提交进源码树。
 .env
 .env.local
 **/.env

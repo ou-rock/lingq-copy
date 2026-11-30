@@ -12,8 +12,10 @@
   "scripts": {
     "dev:backend": "npm run dev --workspace=backend",
     "dev:frontend": "npm run dev --workspace=frontend",
+    "dev:course": "npm run dev:course --workspace=frontend",
     "build:backend": "npm run build --workspace=backend",
     "build:frontend": "npm run build --workspace=frontend",
+    "build:course": "npm run build:course --workspace=frontend",
     "test:backend": "npm run test --workspace=backend",
     "test:frontend": "npm run test --workspace=frontend",
     "test": "npm run test:backend && npm run test:frontend",
@@ -30,6 +32,7 @@
     "desktop:dist:mac": "npm run desktop:build && npm run desktop:prepare-native && electron-builder --mac dmg zip"
   },
   "dependencies": {
+    "@langrock/shared": "file:../../packages/shared",
     "@mozilla/readability": "^0.6.0",
     "better-sqlite3": "^11.10.0",
     "cors": "^2.8.5",
@@ -41,7 +44,7 @@
     "jsdom": "^29.1.1",
     "jszip": "^3.10.1",
     "kuromoji": "^0.1.2",
-    "msedge-tts": "^2.0.7",
+    "msedge-tts": "^2.1.1",
     "multer": "^1.4.5-lts.1",
     "uuid": "^14.0.1"
   },
@@ -58,8 +61,14 @@
     },
     "files": [
       "desktop/main.cjs",
+      "desktop/appearance.cjs",
       "desktop/preload.cjs",
       "desktop/backend-bootstrap.cjs",
+      "desktop/child-log.cjs",
+      "desktop/file-log.cjs",
+      "shared/production-log.js",
+      "shared/http-logging.cjs",
+      "shared/performance-window.cjs",
       "desktop/env.example",
       "desktop/loading.html",
       "desktop/loading.css",
@@ -74,6 +83,9 @@
     "afterPack": "./tools/replace-electron-native.cjs",
     "asarUnpack": [
       "desktop/backend-bootstrap.cjs",
+      "shared/production-log.js",
+      "shared/http-logging.cjs",
+      "shared/performance-window.cjs",
       "node_modules/better-sqlite3/**",
       "backend/dist/**",
       "frontend/dist/**"
@@ -110,6 +122,11 @@
         "dmg",
         "zip"
       ]
+    }
+  },
+  "overrides": {
+    "ts-node-dev": {
+      "rimraf": "^4.4.1"
     }
   }
 }

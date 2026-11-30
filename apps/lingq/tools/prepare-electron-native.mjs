@@ -6,8 +6,9 @@
  * Windows because its loaded .node binary is locked by that server.
  */
 
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -26,6 +27,27 @@ const electronVersion = String(
 ).replace(/^[^0-9]*/, '');
 if (!electronVersion || !sqlitePackage.version) {
   throw new Error('Electron or better-sqlite3 version is missing from package metadata.');
+}
+
+const stagedBinary = join(nativeRoot, 'node_modules', 'better-sqlite3', 'build', 'Release', 'better_sqlite3.node');
+const localBinary = join(root, 'desktop', '.native', 'better_sqlite3.node');
+if (existsSync(localBinary)) {
+  const electron = createRequire(import.meta.url)('electron');
+  const check = spawnSync(electron, ['-e',
+    'const db = new (require("better-sqlite3"))(":memory:", { nativeBinding: process.argv[1] }); db.close();',
+    localBinary
+  ], {
+    cwd: root,
+    env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' },
+    windowsHide: true,
+    stdio: 'ignore'
+  });
+  if (check.status === 0) {
+    mkdirSync(dirname(stagedBinary), { recursive: true });
+    copyFileSync(localBinary, stagedBinary);
+    console.log('Prepared the compatible project-local Electron SQLite module.');
+    process.exit(0);
+  }
 }
 
 rmSync(nativeRoot, { recursive: true, force: true });
