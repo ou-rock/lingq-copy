@@ -8,7 +8,7 @@ import json
 import os
 from collections import OrderedDict
 
-PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'shared', 'courses.json')
+PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'content', 'courses.json')
 doc = json.load(open(PATH, encoding='utf-8'), object_pairs_hook=OrderedDict)
 
 JA_UNIT3 = OrderedDict([

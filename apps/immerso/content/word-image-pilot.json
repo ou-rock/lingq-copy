@@ -1,0 +1,30 @@
+{
+  "version": 1,
+  "pilotSize": 20,
+  "senses": [
+    {"id":"apple","query":"whole red apple fruit","gloss":"苹果","terms":{"ja":["りんご"],"de":["Apfel"]},"distractors":["梨","桃子","橙子"]},
+    {"id":"drinking-water","query":"clear drinking water pouring visible stream and splashes close up","gloss":"饮用水","terms":{"ja":["みず"],"de":["Wasser"]},"distractors":["水杯","牛奶","果汁"]},
+    {"id":"bread","query":"loaf of bread","gloss":"面包","terms":{"ja":["パン"],"de":["Brot"]},"distractors":["蛋糕","米饭","饼干"]},
+    {"id":"book","query":"single bound paper book","gloss":"书","terms":{"ja":["本"],"de":["Buch"]},"distractors":["报纸","信封","铅笔"]},
+    {"id":"tea","query":"brewed tea pouring amber infusion visible tea leaves","gloss":"茶","terms":{"ja":["お茶"],"de":["Tee"]},"distractors":["茶杯","咖啡","果汁"]},
+    {"id":"milk","query":"glass of white milk","gloss":"牛奶","terms":{"ja":["牛乳"],"de":["Milch"]},"distractors":["饮用水","果汁","咖啡"]},
+    {"id":"juice","query":"freshly squeezed orange juice pouring visible stream","gloss":"果汁","terms":{"ja":["ジュース"],"de":["Saft"]},"distractors":["橙子","茶","牛奶"]},
+    {"id":"coffee","query":"brewed coffee pouring dark stream espresso crema","gloss":"咖啡","terms":{"ja":["コーヒー"],"de":["Kaffee"]},"distractors":["咖啡杯","茶","牛奶"]},
+    {"id":"car","query":"passenger car side view","gloss":"汽车","terms":{"ja":["車"],"de":["Auto"]},"distractors":["卡车","自行车","公交车"]},
+    {"id":"bicycle","query":"bicycle side view two wheels","gloss":"自行车","terms":{"ja":["自転車"],"de":["Fahrrad"]},"distractors":["摩托车","滑板车","汽车"]},
+    {"id":"airplane","query":"passenger airplane side view","gloss":"飞机","terms":{"ja":["飛行機"],"de":["Flugzeug"]},"distractors":["直升机","热气球","飞艇"]},
+    {"id":"tree","query":"single deciduous tree in field","gloss":"树","terms":{"ja":["木"],"de":["Baum"]},"distractors":["灌木","草","花"]},
+    {"id":"flower","query":"single flower in bloom close up","gloss":"花","terms":{"ja":["花"],"de":["Blume"]},"distractors":["叶子","果实","树枝"]},
+    {"id":"mountain","query":"isolated mountain peak landscape","gloss":"山","terms":{"ja":["山"],"de":["Berg"]},"distractors":["峡谷","平原","沙漠"]},
+    {"id":"river","query":"winding river landscape","gloss":"河流","terms":{"ja":["川"],"de":["Fluss"]},"distractors":["湖泊","海洋","水塘"]},
+    {"id":"key","query":"metal door key","gloss":"钥匙","terms":{"ja":["鍵"],"de":["Schlüssel"]},"distractors":["挂锁","门把手","螺丝"]},
+    {"id":"umbrella","query":"open handheld rain umbrella","gloss":"雨伞","terms":{"ja":["傘"],"de":["Schirm"]},"distractors":["雨衣","帽子","雨靴"]},
+    {"id":"cat","query":"domestic cat full body","gloss":"猫","terms":{"ja":["猫"],"de":["Katze"]},"distractors":["狗","兔子","狐狸"]},
+    {"id":"dog","query":"domestic dog full body","gloss":"狗","terms":{"ja":["犬"],"de":["Hund"]},"distractors":["猫","狼","狐狸"]},
+    {"id":"horse","query":"horse full body side view","gloss":"马","terms":{"ja":["馬"],"de":["Pferd"]},"distractors":["驴","牛","鹿"]},
+    {"id":"bird","query":"perched bird full body feathers beak","gloss":"鸟","terms":{"ja":["鳥"],"de":["Vogel"]},"distractors":["蝙蝠","蝴蝶","蜻蜓"]},
+    {"id":"window","query":"house window frame with glass","gloss":"窗户","terms":{"ja":["窓"],"de":["Fenster"]},"distractors":["门","镜子","画框"]},
+    {"id":"chair","query":"single wooden chair","gloss":"椅子","terms":{"ja":["椅子"],"de":["Stuhl"]},"distractors":["桌子","床","沙发"]},
+    {"id":"bridge","query":"bridge spanning a river","gloss":"桥","terms":{"ja":["橋"],"de":["Brücke"]},"distractors":["隧道","大坝","码头"]}
+  ]
+}

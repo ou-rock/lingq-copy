@@ -1,0 +1,6222 @@
+{
+  "ja": {
+    "lessons": {
+      "ja-u1-l6": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l7": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l8": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l9": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l10": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l11": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l12": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l13": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l14": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l15": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l16": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l17": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l18": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l19": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l20": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l21": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l22": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l23": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l24": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l25": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l26": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l5": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l6": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l7": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l8": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l9": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l10": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l11": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l12": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l13": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l14": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l15": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l16": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l17": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l18": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l19": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l5": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l6": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l7": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l8": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l9": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l10": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l11": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l12": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l13": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l14": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l15": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l16": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l17": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l18": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l19": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u4-l5": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l6": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l7": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l8": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l9": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l10": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l11": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l12": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l13": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l14": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l15": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l16": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l17": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l18": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l19": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l20": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l21": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l22": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l23": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l24": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l25": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l26": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l27": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l28": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l29": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l30": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l31": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l1": {
+        "level": "A2",
+        "source": "unit"
+      },
+      "ja-u5-l2": {
+        "level": "A2",
+        "source": "unit"
+      },
+      "ja-u5-l3": {
+        "level": "A2",
+        "source": "unit"
+      },
+      "ja-u5-l4": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l5": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l6": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l7": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l8": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l9": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l10": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l11": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l12": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l13": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l14": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l15": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l16": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l17": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l18": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l19": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l20": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l21": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l22": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l23": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l24": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l25": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l26": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l27": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u6-l1": {
+        "level": "B1",
+        "from": "A2",
+        "source": "unit"
+      },
+      "ja-u6-l2": {
+        "level": "B1",
+        "from": "A2",
+        "source": "unit"
+      },
+      "ja-u6-l3": {
+        "level": "B1",
+        "from": "A2",
+        "source": "unit"
+      },
+      "ja-u6-l4": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l5": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l6": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l7": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l8": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l9": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l10": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l11": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l12": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l13": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l14": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l15": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l16": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l17": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l18": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l19": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l20": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l21": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l22": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l23": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l24": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l25": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l26": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l27": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l1": {
+        "level": "B1",
+        "source": "unit"
+      },
+      "ja-u7-l2": {
+        "level": "B1",
+        "source": "unit"
+      },
+      "ja-u7-l3": {
+        "level": "B1",
+        "source": "unit"
+      },
+      "ja-u7-l4": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l5": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l6": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l7": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l8": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l9": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l10": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l11": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l12": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l13": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l14": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l15": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l16": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l17": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l18": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l19": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l20": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l21": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l22": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l23": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l24": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l25": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l26": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l27": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u8-l1": {
+        "level": "B2",
+        "from": "B1",
+        "source": "unit"
+      },
+      "ja-u8-l2": {
+        "level": "B2",
+        "from": "B1",
+        "source": "unit"
+      },
+      "ja-u8-l3": {
+        "level": "B2",
+        "from": "B1",
+        "source": "unit"
+      },
+      "ja-u8-l4": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u8-l5": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u8-l6": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u8-l7": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u8-l8": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u8-l9": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u8-l10": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u8-l11": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u8-l12": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u9-l1": {
+        "level": "B2",
+        "source": "unit"
+      },
+      "ja-u9-l2": {
+        "level": "B2",
+        "source": "unit"
+      },
+      "ja-u9-l3": {
+        "level": "B2",
+        "source": "unit"
+      },
+      "ja-u9-l4": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u9-l5": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u9-l6": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u9-l7": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u9-l8": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u9-l9": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u9-l10": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u9-l11": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u9-l12": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u9-l13": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u9-l14": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u9-l15": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u9-l16": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u9-l17": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u9-l18": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u10-l1": {
+        "level": "B2",
+        "source": "unit"
+      },
+      "ja-u10-l2": {
+        "level": "B2",
+        "source": "unit"
+      },
+      "ja-u10-l3": {
+        "level": "B2",
+        "source": "unit"
+      },
+      "ja-u10-l4": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u10-l5": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u10-l6": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u10-l7": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u10-l8": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u10-l9": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u10-l10": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u10-l11": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u10-l12": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u10-l13": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u10-l14": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u10-l15": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u10-l16": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u10-l17": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u10-l18": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u11-l1": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "ja-u11-l2": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "ja-u11-l3": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "ja-u11-l4": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u11-l5": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u11-l6": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u11-l7": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u11-l8": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u11-l9": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u12-l1": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "ja-u12-l2": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "ja-u12-l3": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "ja-u12-l4": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u12-l5": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u12-l6": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u13-l1": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "ja-u13-l2": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "ja-u13-l3": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "ja-u13-l4": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u13-l5": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u13-l6": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u13-l7": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u13-l8": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u13-l9": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u14-l1": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "ja-u14-l2": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "ja-u14-l3": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "ja-u15-l1": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "ja-u15-l2": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "ja-u15-l3": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "ja-u15-l4": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u15-l5": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u15-l6": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u16-l1": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "ja-u16-l2": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "ja-u16-l3": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "ja-u16-l4": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u16-l5": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u16-l6": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u16-l7": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u16-l8": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u16-l9": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u14-l4": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u14-l5": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u14-l6": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u3-l20": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l21": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l22": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u7-l28": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l29": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l30": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u8-l13": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u8-l14": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u8-l15": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u5-l28": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l29": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l30": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u1-l27": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l28": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l29": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u11-l10": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u11-l11": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u11-l12": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u6-l28": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l29": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l30": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u3-l23": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l24": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l25": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u9-l19": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u9-l20": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u9-l21": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u4-l32": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l33": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l34": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l31": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l32": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l33": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u15-l7": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u15-l8": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u15-l9": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u7-l31": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l32": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l33": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u10-l19": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u10-l20": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u10-l21": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u4-l35": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l36": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l37": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u6-l31": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l32": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l33": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u16-l10": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u16-l11": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u16-l12": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u2-l20": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l21": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l22": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l26": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l27": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l28": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u5-l34": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l35": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l36": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u8-l16": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u8-l17": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u8-l18": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u2-l23": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l24": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l25": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u9-l22": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u9-l23": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u9-l24": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u12-l7": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u12-l8": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u12-l9": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u4-l38": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l39": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l40": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u6-l34": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l35": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l36": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u5-l37": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l38": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l39": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u7-l34": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l35": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l36": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u4-l41": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l42": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l43": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u1-l30": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l31": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l32": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u10-l22": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u10-l23": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u10-l24": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u2-l26": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l27": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l28": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l29": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l30": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l31": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u4-l44": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l45": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l46": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u6-l37": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l38": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l39": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u8-l19": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u8-l20": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u8-l21": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u12-l10": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u12-l11": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u12-l12": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u3-l29": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l30": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l31": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u5-l40": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l41": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l42": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u7-l37": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l38": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l39": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u9-l25": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u9-l26": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u9-l27": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u13-l10": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u13-l11": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u13-l12": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u1-l33": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l34": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l35": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u4-l47": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l48": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l49": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u6-l40": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l41": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l42": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u10-l25": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u10-l26": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u10-l27": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u14-l7": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u14-l8": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u14-l9": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u2-l32": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l33": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l34": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u5-l43": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l44": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l45": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u7-l40": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l41": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l42": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u8-l22": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u8-l23": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u8-l24": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u15-l10": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u15-l11": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u15-l12": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u3-l32": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l33": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l34": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u4-l50": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l51": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l52": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u6-l43": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l44": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l45": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u9-l28": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u9-l29": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u9-l30": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u16-l13": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u16-l14": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u16-l15": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u1-l36": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l37": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l38": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u5-l46": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l47": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l48": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u7-l43": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l44": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l45": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u10-l28": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u10-l29": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u10-l30": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u12-l13": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u12-l14": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u12-l15": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u2-l35": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l36": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l37": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u4-l53": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l54": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l55": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u6-l46": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l47": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l48": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u8-l25": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u8-l26": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u8-l27": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u13-l13": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u13-l14": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u13-l15": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u3-l35": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l36": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l37": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u5-l49": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l50": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l51": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u7-l46": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l47": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l48": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u9-l31": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u9-l32": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u9-l33": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u14-l10": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u14-l11": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u14-l12": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u1-l39": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l40": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l41": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u4-l56": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l57": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l58": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u6-l49": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l50": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l51": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u10-l31": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u10-l32": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u10-l33": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u15-l13": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u15-l14": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u15-l15": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u2-l38": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l39": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l40": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u5-l52": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l53": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l54": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u7-l49": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l50": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l51": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u8-l28": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u8-l29": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u8-l30": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u16-l16": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u16-l17": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u16-l18": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u3-l38": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l39": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l40": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u4-l59": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l60": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l61": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u6-l52": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l53": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l54": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u12-l16": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u12-l17": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u12-l18": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u7-l52": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l53": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l54": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u9-l34": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u9-l35": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u9-l36": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u2-l41": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l42": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u2-l43": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l42": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l43": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l44": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u5-l55": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l56": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l57": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u8-l31": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u8-l32": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u8-l33": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u13-l16": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u13-l17": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u13-l18": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u7-l55": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l56": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u7-l57": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u10-l34": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u10-l35": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u10-l36": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u5-l58": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l59": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l60": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l62": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l63": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l64": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u1-l45": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l46": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u1-l47": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u14-l13": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u14-l14": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u14-l15": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u6-l55": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l56": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l57": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u3-l41": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l42": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u3-l43": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-u10-l37": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u10-l38": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u10-l39": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u5-l61": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l62": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u5-l63": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u6-l58": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l59": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u6-l60": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-u12-l19": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u12-l20": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u12-l21": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u9-l37": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u9-l38": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u9-l39": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-u15-l16": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u15-l17": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u15-l18": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-u4-l65": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l66": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-u4-l67": {
+        "level": "A2",
+        "source": "pack"
+      }
+    },
+    "stories": {
+      "ja-s9": {
+        "level": "A2",
+        "source": "unit"
+      },
+      "ja-s10": {
+        "level": "B1",
+        "from": "A2",
+        "source": "unit"
+      },
+      "ja-s11": {
+        "level": "B1",
+        "source": "unit"
+      },
+      "ja-s12": {
+        "level": "B2",
+        "from": "B1",
+        "source": "unit"
+      },
+      "ja-s13": {
+        "level": "B2",
+        "source": "unit"
+      },
+      "ja-s14": {
+        "level": "B2",
+        "source": "unit"
+      },
+      "ja-s15": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "ja-s16": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "ja-s17": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "ja-s18": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "ja-s19": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "ja-s20": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "ja-s-a1-groceries": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-a2-lost-found": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-b1-club-trial": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-b2-correcting-report": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-a1-library-meeting": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-a2-parcel-pickup": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-b1-bicycle-repair": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-b2-hybrid-workshop": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-a1-clothes-fitting": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-a2-printer-booking": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-b1-picnic-backup": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-a1-cafe-takeaway": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-a2-lend-and-relay": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-b1-book-recommendation": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-b2-volunteer-handoff": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-a2-confirm-callback": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-a1-set-the-table": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-b1-vowel-feedback": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-a1-available-seat": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-b2-donation-handoff": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-a1-window-comfort": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-a2-game-night": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-a1-venue-directions": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-b1-photo-workshop": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-a2-laundry-timing": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-b2-rehearsal-room": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-c1-chat-tone-repair": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-s-a1-community-class": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-a2-haircut-preference": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-b1-neighbor-thanks": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-a1-exhibit-notes": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-b2-reading-club-evidence": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-a2-split-bill": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-b1-plant-swap-introduction": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-a1-repeat-room-number": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-c1-seed-swap-notice": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-s-a2-foyer-meetup": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-b2-draft-audience": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-b1-word-meaning": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-a2-alternate-lift": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-c1-revised-talk-notice": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-s-a1-coat-hook": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-b2-reading-poll": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-b1-game-evening-thanks": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-a2-onion-on-side": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-c1-reading-session-trial": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-s-a1-library-bus": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-b2-team-credit": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-c1-study-hall-review": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-s-b1-group-gift": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-b2-equipment-boundary": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-a2-recycling-schedule": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-a1-paintbrush-count": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-b1-recover-speaking-turn": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-c1-split-audience-question": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-s-a1-ask-written-form": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-b2-correct-misbound-handout": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-b1-preferred-address": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-a2-ticket-row-and-seat": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-c1-indirect-decline": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-s-b1-volunteer-shadow": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-a2-sweater-care": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-b2-actionable-peer-feedback": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-a1-game-turn": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-c1-spoken-signposting": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-s-b1-workshop-friday": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-a2-library-return-renew": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-b1-name-card-perspective": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-b2-workshop-private-jotting": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-a1-class-choose-language": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-a2-sandwich-ingredients": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-c1-bounded-analogy": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-s-a1-hometown-current-city": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-b1-borrowed-missing-piece": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-b2-own-view": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-a2-larger-print": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-a1-carry-light-box": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-c1-notice-counterexample": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-s-b1-second-half": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-a1-event-tomorrow": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-b2-notice-two-dates": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-a2-watering-turns": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-a2-cup-labels": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-c1-forwarded-reference": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-s-b1-book-keep-or-borrow": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-b2-optional-example": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-a2-pickup-week-change": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-b1-feedback-after-rehearsal": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-c1-notes-focus-scope": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-s-a1-push-pull": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-a1-wc-status": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-a2-group-photo-choice": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-b2-notetaking-open-list": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-a1-water-still-sparkling": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-b2-breakfast-provisional-rsvp": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-c1-projector-counterfactual": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-s-a2-materials-per-person-group": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-b1-drawing-original-copy": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-a2-receipt-paper-email": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-b1-chair-commitment": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-a2-exhibit-free-admission": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-a1-drawing-ready": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-b2-seating-flexible-preference": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-a1-pen-borrow-return": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-a1-auto-mirror-wiper": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-a2-auto-camera-occlusion": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-b1-auto-assistance-levels": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-b2-auto-shuttle-odd": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-c1-auto-detection-report": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-s-a1-auto-dashboard-units": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-a2-auto-charger-labels": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-b1-auto-lidar-echo": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-b2-auto-radar-radial": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-c1-auto-sensor-timestamps": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-s-a1-auto-axle-map": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-a2-auto-battery-range": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-b1-auto-warning-and-braking": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-b2-auto-energy-and-power": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-c1-auto-weather-split": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-s-a1-auto-cabin-temperature": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-a2-auto-tyre-markings": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-b1-auto-sensor-observations": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-b2-auto-coordinate-frames": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-c1-auto-test-trip-split": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-s-a1-auto-indicator-arrows": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-a2-auto-electric-drive": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-b1-auto-gnss-reflection": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-b2-auto-object-tracks": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-c1-auto-test-exposure": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-s-a1-auto-checkerboard": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-a2-auto-bev-and-phev": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-b1-auto-frame-rate": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-b2-auto-stopping-distance": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-c1-auto-latency-budget": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-s-a1-auto-headrest-seatback": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-a2-auto-luggage-volume": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-b1-auto-battery-labels": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-b2-auto-occupancy-legend": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-c1-auto-forecast-hypotheses": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-s-a1-auto-charge-port-map": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-a2-auto-charge-time-fields": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-b1-auto-differential-turn": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-b2-auto-gear-ratio": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-c1-auto-closing-time": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-s-a1-auto-battery-cells": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-a2-auto-parts-count": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-b1-auto-regen-flow": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-b2-auto-yaw-and-pitch": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-c1-auto-box-overlap": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-s-a1-auto-tyre-and-rim": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-a2-auto-door-display": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-b1-auto-inertial-readouts": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-b2-auto-shutter-readout": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-c1-auto-lateral-error": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-s-a1-auto-inner-outer-handle": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-a2-auto-trip-and-odometer": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-b1-auto-pixel-and-instance": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-c1-auto-annotator-agreement": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-s-b1-auto-walkway-map-layer": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-b2-auto-stereo-disparity": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-a1-auto-glovebox-seat-pocket": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-a1-auto-cones-and-drums": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-a2-auto-camera-file-request": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-b2-auto-archive-clip-gap": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-c1-auto-imbalanced-class-audit": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-s-b1-auto-category-state": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-b2-auto-track-and-wheelbase": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-a2-auto-front-rear-luggage": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-a2-auto-usb-port-labels": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-a1-auto-pedal-names": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-c1-auto-repeatability-reference": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-s-b1-auto-tailpipe-and-grid": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-a1-auto-key-card-phone": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "ja-s-b2-auto-training-validation-curves": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-a2-auto-service-appointment": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "ja-s-b1-auto-pressure-placard": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "ja-s-c1-auto-offset-increments": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-s-b2-auto-voxel-centroid": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "ja-s-c1-auto-brier-score": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "ja-s-a2-auto-tyre-date-code": {
+        "level": "A2",
+        "source": "pack"
+      }
+    }
+  },
+  "de": {
+    "lessons": {
+      "de-u1-l6": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l7": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l8": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l9": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l10": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l11": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l12": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l13": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l14": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l15": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l16": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l17": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l18": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l19": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l20": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l21": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l22": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l23": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l24": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l25": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l26": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l5": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l6": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l7": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l8": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l9": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l10": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l11": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l12": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l13": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l14": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l15": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l16": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l17": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l18": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l19": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l5": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l6": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l7": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l8": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l9": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l10": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l11": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l12": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l13": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l14": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l15": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l16": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l17": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l18": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l19": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u4-l5": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l6": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l7": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l8": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l9": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l10": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l11": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l12": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l13": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l14": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l15": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l16": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l17": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l18": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l19": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l20": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l21": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l22": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-books-68-l1": {
+        "level": "A1",
+        "source": "title"
+      },
+      "de-books-69-l1": {
+        "level": "A1",
+        "source": "title"
+      },
+      "de-u4-l23": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l24": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l25": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l26": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l27": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l28": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l29": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l30": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l31": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l1": {
+        "level": "A2",
+        "source": "unit"
+      },
+      "de-u5-l2": {
+        "level": "A2",
+        "source": "unit"
+      },
+      "de-u5-l3": {
+        "level": "A2",
+        "source": "unit"
+      },
+      "de-u5-l4": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l5": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l6": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l7": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l8": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l9": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l10": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l11": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l12": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l13": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l14": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l15": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l16": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l17": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l18": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l19": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l20": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l21": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-books-70-l1": {
+        "level": "A2",
+        "source": "title"
+      },
+      "de-books-71-l1": {
+        "level": "A2",
+        "source": "title"
+      },
+      "de-u5-l22": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l23": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l24": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l25": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l26": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l27": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u6-l1": {
+        "level": "B1",
+        "from": "A2",
+        "source": "unit"
+      },
+      "de-u6-l2": {
+        "level": "B1",
+        "from": "A2",
+        "source": "unit"
+      },
+      "de-u6-l3": {
+        "level": "B1",
+        "from": "A2",
+        "source": "unit"
+      },
+      "de-u6-l4": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l5": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l6": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l7": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l8": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l9": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l10": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l11": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l12": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l13": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l14": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l15": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l16": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l17": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l18": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l19": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l20": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l21": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l22": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l23": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l24": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l25": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l26": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l27": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l1": {
+        "level": "B1",
+        "source": "unit"
+      },
+      "de-u7-l2": {
+        "level": "B1",
+        "source": "unit"
+      },
+      "de-u7-l3": {
+        "level": "B1",
+        "source": "unit"
+      },
+      "de-u7-l4": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l5": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l6": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l7": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l8": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l9": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l10": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l11": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l12": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l13": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l14": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l15": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l16": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l17": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l18": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l19": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l20": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l21": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-books-72-l1": {
+        "level": "B1",
+        "source": "title"
+      },
+      "de-books-73-l1": {
+        "level": "B1",
+        "source": "title"
+      },
+      "de-u7-l22": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l23": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l24": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l25": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l26": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l27": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u8-l1": {
+        "level": "B2",
+        "from": "B1",
+        "source": "unit"
+      },
+      "de-u8-l2": {
+        "level": "B2",
+        "from": "B1",
+        "source": "unit"
+      },
+      "de-u8-l3": {
+        "level": "B2",
+        "from": "B1",
+        "source": "unit"
+      },
+      "de-u8-l4": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u8-l5": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u8-l6": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u8-l7": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u8-l8": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u8-l9": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u8-l10": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u8-l11": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u8-l12": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u9-l1": {
+        "level": "B2",
+        "source": "unit"
+      },
+      "de-u9-l2": {
+        "level": "B2",
+        "source": "unit"
+      },
+      "de-u9-l3": {
+        "level": "B2",
+        "source": "unit"
+      },
+      "de-u9-l4": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u9-l5": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u9-l6": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u9-l7": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u9-l8": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u9-l9": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u9-l10": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u9-l11": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u9-l12": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u9-l13": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u9-l14": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u9-l15": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u9-l16": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u9-l17": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u9-l18": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u10-l1": {
+        "level": "B2",
+        "source": "unit"
+      },
+      "de-u10-l2": {
+        "level": "B2",
+        "source": "unit"
+      },
+      "de-u10-l3": {
+        "level": "B2",
+        "source": "unit"
+      },
+      "de-u10-l4": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u10-l5": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u10-l6": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u10-l7": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u10-l8": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u10-l9": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u10-l10": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u10-l11": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u10-l12": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u10-l13": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u10-l14": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u10-l15": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u10-l16": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u10-l17": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u10-l18": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u11-l1": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "de-u11-l2": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "de-u11-l3": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "de-u11-l4": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u11-l5": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u11-l6": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u11-l7": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u11-l8": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u11-l9": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u12-l1": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "de-u12-l2": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "de-u12-l3": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "de-u12-l4": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u12-l5": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u12-l6": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u13-l1": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "de-u13-l2": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "de-u13-l3": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "de-u13-l4": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u13-l5": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u13-l6": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u13-l7": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u13-l8": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u13-l9": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u14-l1": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "de-u14-l2": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "de-u14-l3": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "de-u15-l1": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "de-u15-l2": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "de-u15-l3": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "de-u15-l4": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u15-l5": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u15-l6": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u16-l1": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "de-u16-l2": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "de-u16-l3": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "de-u16-l4": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u16-l5": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u16-l6": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u16-l7": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u16-l8": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u16-l9": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u14-l4": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u14-l5": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u14-l6": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u3-l20": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l21": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l22": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u7-l28": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l29": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l30": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u8-l13": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u8-l14": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u8-l15": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u5-l28": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l29": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l30": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u1-l27": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l28": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l29": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u11-l10": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u11-l11": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u11-l12": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u6-l28": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l29": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l30": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u3-l23": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l24": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l25": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u9-l19": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u9-l20": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u9-l21": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u4-l32": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l33": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l34": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l31": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l32": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l33": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u15-l7": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u15-l8": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u15-l9": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u7-l31": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l32": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l33": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u10-l19": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u10-l20": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u10-l21": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u4-l35": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l36": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l37": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u6-l31": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l32": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l33": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u16-l10": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u16-l11": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u16-l12": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u2-l20": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l21": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l22": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l26": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l27": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l28": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u5-l34": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l35": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l36": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u8-l16": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u8-l17": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u8-l18": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u2-l23": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l24": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l25": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u9-l22": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u9-l23": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u9-l24": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u12-l7": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u12-l8": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u12-l9": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u4-l38": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l39": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l40": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u6-l34": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l35": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l36": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u5-l37": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l38": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l39": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u7-l34": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l35": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l36": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u4-l41": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l42": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l43": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u1-l30": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l31": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l32": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u10-l22": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u10-l23": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u10-l24": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u2-l26": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l27": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l28": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l29": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l30": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l31": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u4-l44": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l45": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l46": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u6-l37": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l38": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l39": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u8-l19": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u8-l20": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u8-l21": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u12-l10": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u12-l11": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u12-l12": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u3-l29": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l30": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l31": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u5-l40": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l41": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l42": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u7-l37": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l38": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l39": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u9-l25": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u9-l26": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u9-l27": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u13-l10": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u13-l11": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u13-l12": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u1-l33": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l34": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l35": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u4-l47": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l48": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l49": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u6-l40": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l41": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l42": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u10-l25": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u10-l26": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u10-l27": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u14-l7": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u14-l8": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u14-l9": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u2-l32": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l33": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l34": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u5-l43": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l44": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l45": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u7-l40": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l41": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l42": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u8-l22": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u8-l23": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u8-l24": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u15-l10": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u15-l11": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u15-l12": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u3-l32": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l33": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l34": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u4-l50": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l51": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l52": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u6-l43": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l44": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l45": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u9-l28": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u9-l29": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u9-l30": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u16-l13": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u16-l14": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u16-l15": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u1-l36": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l37": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l38": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u5-l46": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l47": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l48": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u7-l43": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l44": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l45": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u10-l28": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u10-l29": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u10-l30": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u12-l13": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u12-l14": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u12-l15": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u2-l35": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l36": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l37": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u4-l53": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l54": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l55": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u6-l46": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l47": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l48": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u8-l25": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u8-l26": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u8-l27": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u13-l13": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u13-l14": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u13-l15": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u3-l35": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l36": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l37": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u5-l49": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l50": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l51": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u7-l46": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l47": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l48": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u9-l31": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u9-l32": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u9-l33": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u14-l10": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u14-l11": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u14-l12": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u1-l39": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l40": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l41": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u4-l56": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l57": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l58": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u6-l49": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l50": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l51": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u10-l31": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u10-l32": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u10-l33": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u15-l13": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u15-l14": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u15-l15": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u2-l38": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l39": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l40": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u5-l52": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l53": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l54": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u7-l49": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l50": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l51": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u8-l28": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u8-l29": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u8-l30": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u16-l16": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u16-l17": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u16-l18": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u3-l38": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l39": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l40": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u4-l59": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l60": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l61": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u6-l52": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l53": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l54": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u12-l16": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u12-l17": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u12-l18": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u7-l52": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l53": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l54": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u9-l34": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u9-l35": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u9-l36": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u2-l41": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l42": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u2-l43": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l42": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l43": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l44": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u5-l55": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l56": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l57": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u8-l31": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u8-l32": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u8-l33": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u13-l16": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u13-l17": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u13-l18": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u7-l55": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l56": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u7-l57": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u10-l34": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u10-l35": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u10-l36": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u5-l58": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l59": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l60": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l62": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l63": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l64": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u1-l45": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l46": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u1-l47": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u14-l13": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u14-l14": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u14-l15": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u6-l55": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l56": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l57": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u3-l41": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l42": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u3-l43": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-u10-l37": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u10-l38": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u10-l39": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u5-l61": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l62": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u5-l63": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u6-l58": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l59": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u6-l60": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-u12-l19": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u12-l20": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u12-l21": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u9-l37": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u9-l38": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u9-l39": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-u15-l16": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u15-l17": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u15-l18": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-u4-l65": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l66": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-u4-l67": {
+        "level": "A2",
+        "source": "pack"
+      }
+    },
+    "stories": {
+      "de-s9": {
+        "level": "A2",
+        "source": "unit"
+      },
+      "de-s10": {
+        "level": "B1",
+        "from": "A2",
+        "source": "unit"
+      },
+      "de-s11": {
+        "level": "B1",
+        "source": "unit"
+      },
+      "de-s12": {
+        "level": "B2",
+        "from": "B1",
+        "source": "unit"
+      },
+      "de-s13": {
+        "level": "B2",
+        "source": "unit"
+      },
+      "de-s14": {
+        "level": "B2",
+        "source": "unit"
+      },
+      "de-s15": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "de-s16": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "de-s17": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "de-s18": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "de-s19": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "de-s20": {
+        "level": "C1",
+        "source": "unit"
+      },
+      "de-s-a1-groceries": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-a2-lost-found": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-b1-club-trial": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-b2-correcting-report": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-a1-library-meeting": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-a2-parcel-pickup": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-b1-bicycle-repair": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-b2-hybrid-workshop": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-a1-clothes-fitting": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-a2-printer-booking": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-b1-picnic-backup": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-a1-cafe-takeaway": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-a2-lend-and-relay": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-b1-book-recommendation": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-b2-volunteer-handoff": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-a2-confirm-callback": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-a1-set-the-table": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-b1-vowel-feedback": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-a1-available-seat": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-b2-donation-handoff": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-a1-window-comfort": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-a2-game-night": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-a1-venue-directions": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-b1-photo-workshop": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-a2-laundry-timing": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-b2-rehearsal-room": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-c1-chat-tone-repair": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-s-a1-community-class": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-a2-haircut-preference": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-b1-neighbor-thanks": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-a1-exhibit-notes": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-b2-reading-club-evidence": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-a2-split-bill": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-b1-plant-swap-introduction": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-a1-repeat-room-number": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-c1-seed-swap-notice": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-s-a2-foyer-meetup": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-b2-draft-audience": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-b1-word-meaning": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-a2-alternate-lift": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-c1-revised-talk-notice": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-s-a1-coat-hook": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-b2-reading-poll": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-b1-game-evening-thanks": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-a2-onion-on-side": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-c1-reading-session-trial": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-s-a1-library-bus": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-b2-team-credit": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-c1-study-hall-review": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-s-b1-group-gift": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-books-68-s1": {
+        "level": "A1",
+        "source": "paired-title"
+      },
+      "de-books-69-s1": {
+        "level": "A1",
+        "source": "paired-title"
+      },
+      "de-books-70-s1": {
+        "level": "A2",
+        "source": "paired-title"
+      },
+      "de-books-71-s1": {
+        "level": "A2",
+        "source": "paired-title"
+      },
+      "de-books-72-s1": {
+        "level": "B1",
+        "source": "paired-title"
+      },
+      "de-books-73-s1": {
+        "level": "B1",
+        "source": "paired-title"
+      },
+      "de-s-b2-equipment-boundary": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-a2-recycling-schedule": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-a1-paintbrush-count": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-b1-recover-speaking-turn": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-c1-split-audience-question": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-s-a1-ask-written-form": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-b2-correct-misbound-handout": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-b1-preferred-address": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-a2-ticket-row-and-seat": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-c1-indirect-decline": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-s-b1-volunteer-shadow": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-a2-sweater-care": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-b2-actionable-peer-feedback": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-a1-game-turn": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-c1-spoken-signposting": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-s-b1-workshop-friday": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-a2-library-return-renew": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-b1-name-card-perspective": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-b2-workshop-private-jotting": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-a1-class-choose-language": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-a2-sandwich-ingredients": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-c1-bounded-analogy": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-s-a1-hometown-current-city": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-b1-borrowed-missing-piece": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-b2-own-view": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-a2-larger-print": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-a1-carry-light-box": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-c1-notice-counterexample": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-s-b1-second-half": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-a1-event-tomorrow": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-b2-notice-two-dates": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-a2-watering-turns": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-a2-cup-labels": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-c1-forwarded-reference": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-s-b1-book-keep-or-borrow": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-b2-optional-example": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-a2-pickup-week-change": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-b1-feedback-after-rehearsal": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-c1-notes-focus-scope": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-s-a1-push-pull": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-a1-wc-status": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-a2-group-photo-choice": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-b2-notetaking-open-list": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-a1-water-still-sparkling": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-b2-breakfast-provisional-rsvp": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-c1-projector-counterfactual": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-s-a2-materials-per-person-group": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-b1-drawing-original-copy": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-a2-receipt-paper-email": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-b1-chair-commitment": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-a2-exhibit-free-admission": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-a1-drawing-ready": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-b2-seating-flexible-preference": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-a1-pen-borrow-return": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-a1-auto-mirror-wiper": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-a2-auto-camera-occlusion": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-b1-auto-assistance-levels": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-b2-auto-shuttle-odd": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-c1-auto-detection-report": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-s-a1-auto-dashboard-units": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-a2-auto-charger-labels": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-b1-auto-lidar-echo": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-b2-auto-radar-radial": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-c1-auto-sensor-timestamps": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-s-a1-auto-axle-map": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-a2-auto-battery-range": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-b1-auto-warning-and-braking": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-b2-auto-energy-and-power": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-c1-auto-weather-split": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-s-a1-auto-cabin-temperature": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-a2-auto-tyre-markings": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-b1-auto-sensor-observations": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-b2-auto-coordinate-frames": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-c1-auto-test-trip-split": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-s-a1-auto-indicator-arrows": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-a2-auto-electric-drive": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-b1-auto-gnss-reflection": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-b2-auto-object-tracks": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-c1-auto-test-exposure": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-s-a1-auto-checkerboard": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-a2-auto-bev-and-phev": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-b1-auto-frame-rate": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-b2-auto-stopping-distance": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-c1-auto-latency-budget": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-s-a1-auto-headrest-seatback": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-a2-auto-luggage-volume": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-b1-auto-battery-labels": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-b2-auto-occupancy-legend": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-c1-auto-forecast-hypotheses": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-s-a1-auto-charge-port-map": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-a2-auto-charge-time-fields": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-b1-auto-differential-turn": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-b2-auto-gear-ratio": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-c1-auto-closing-time": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-s-a1-auto-battery-cells": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-a2-auto-parts-count": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-b1-auto-regen-flow": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-b2-auto-yaw-and-pitch": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-c1-auto-box-overlap": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-s-a1-auto-tyre-and-rim": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-a2-auto-door-display": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-b1-auto-inertial-readouts": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-b2-auto-shutter-readout": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-c1-auto-lateral-error": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-s-a1-auto-inner-outer-handle": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-a2-auto-trip-and-odometer": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-b1-auto-pixel-and-instance": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-c1-auto-annotator-agreement": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-s-b1-auto-walkway-map-layer": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-b2-auto-stereo-disparity": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-a1-auto-glovebox-seat-pocket": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-a1-auto-cones-and-drums": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-a2-auto-camera-file-request": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-b2-auto-archive-clip-gap": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-c1-auto-imbalanced-class-audit": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-s-b1-auto-category-state": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-b2-auto-track-and-wheelbase": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-a2-auto-front-rear-luggage": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-a2-auto-usb-port-labels": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-a1-auto-pedal-names": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-c1-auto-repeatability-reference": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-s-b1-auto-tailpipe-and-grid": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-a1-auto-key-card-phone": {
+        "level": "A1",
+        "source": "pack"
+      },
+      "de-s-b2-auto-training-validation-curves": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-a2-auto-service-appointment": {
+        "level": "A2",
+        "source": "pack"
+      },
+      "de-s-b1-auto-pressure-placard": {
+        "level": "B1",
+        "source": "pack"
+      },
+      "de-s-c1-auto-offset-increments": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-s-b2-auto-voxel-centroid": {
+        "level": "B2",
+        "source": "pack"
+      },
+      "de-s-c1-auto-brier-score": {
+        "level": "C1",
+        "source": "pack"
+      },
+      "de-s-a2-auto-tyre-date-code": {
+        "level": "A2",
+        "source": "pack"
+      }
+    }
+  }
+}

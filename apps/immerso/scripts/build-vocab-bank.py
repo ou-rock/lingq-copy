@@ -4,7 +4,7 @@
 每语种约 80 个 A1 高频词，字段对齐设计文档的概念/词条模型：
   text / scene（概念图，当前用 emoji 场景）/ kana（振假名）/ gender（德语性别）
   / domain（知识域标签）/ cefr_level
-脚本幂等：直接生成 shared/vocab-bank.json。
+脚本幂等：直接生成 content/vocab-bank.json。
 """
 import json
 import os
@@ -164,7 +164,7 @@ for lang, rows in (('ja', JA_WORDS), ('de', DE_WORDS)):
         ('words', words),
     ])
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'shared', 'vocab-bank.json')
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'content', 'vocab-bank.json')
 with open(OUT, 'w', encoding='utf-8') as f:
     json.dump(doc, f, ensure_ascii=False, indent=2)
     f.write('\n')
