@@ -9,8 +9,9 @@
 import crypto from 'crypto';
 import { v4 as uuidv4 } from 'uuid';
 import { getDatabase } from '../db/database';
+import { measureExternal } from '../logging';
 import {
-  countUsers,
+  isSetupRequired,
   createSession,
   getUserById,
   hashPassword,
@@ -215,7 +216,7 @@ export function startOAuthLogin(
   requestOrigin: string
 ): OAuthStartResult {
   const provider = assertProvider(providerValue);
-  if (countUsers() === 0) {
+  if (isSetupRequired()) {
     throw new OAuthServiceError(
       '请先创建首位管理员，再使用第三方账号登录',
       'SETUP_REQUIRED',
@@ -328,21 +329,33 @@ function markAttemptFailed(id: string, code: string): void {
   ).run(code.slice(0, 80), new Date().toISOString(), id);
 }
 
-async function fetchJson(url: string, init?: RequestInit): Promise<Record<string, unknown>> {
+async function fetchJson(
+  provider: OAuthProvider,
+  operation: 'oauth-token' | 'oauth-userinfo',
+  url: string,
+  init?: RequestInit
+): Promise<Record<string, unknown>> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   timer.unref();
   try {
-    const response = await fetch(url, { ...init, signal: controller.signal });
-    const body = (await response.json().catch(() => ({}))) as Record<string, unknown>;
-    if (!response.ok) {
-      throw new OAuthServiceError(
-        '第三方登录服务暂时不可用',
-        `PROVIDER_HTTP_${response.status}`,
-        502
-      );
-    }
-    return body;
+    return await measureExternal(provider, operation, async (noteStatus, noteFailure) => {
+      const response = await fetch(url, { ...init, signal: controller.signal });
+      noteStatus(response.status);
+      const body = (await response.json().catch(() => {
+        noteFailure();
+        return {};
+      })) as Record<string, unknown>;
+      if (!response.ok) {
+        throw new OAuthServiceError(
+          '第三方登录服务暂时不可用',
+          `PROVIDER_HTTP_${response.status}`,
+          502
+        );
+      }
+      if (provider === 'wechat' && typeof body?.errcode === 'number' && body.errcode !== 0) noteFailure();
+      return body;
+    });
   } catch (error) {
     if (error instanceof OAuthServiceError) throw error;
     throw new OAuthServiceError(
@@ -371,7 +384,7 @@ async function exchangeGoogle(
   });
   if (config.clientSecret) tokenBody.set('client_secret', config.clientSecret);
 
-  const token = await fetchJson(GOOGLE_TOKEN_URL, {
+  const token = await fetchJson('google', 'oauth-token', GOOGLE_TOKEN_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: tokenBody,
@@ -381,7 +394,7 @@ async function exchangeGoogle(
     throw new OAuthServiceError('Google 未返回访问令牌', 'GOOGLE_TOKEN_INVALID', 502);
   }
 
-  const profile = await fetchJson(GOOGLE_USERINFO_URL, {
+  const profile = await fetchJson('google', 'oauth-userinfo', GOOGLE_USERINFO_URL, {
     headers: { Authorization: `Bearer ${accessToken}` },
   });
   const subject = typeof profile.sub === 'string' ? profile.sub : '';
@@ -410,7 +423,7 @@ async function exchangeWechat(
   tokenUrl.searchParams.set('secret', config.clientSecret!);
   tokenUrl.searchParams.set('code', code);
   tokenUrl.searchParams.set('grant_type', 'authorization_code');
-  const token = await fetchJson(tokenUrl.toString());
+  const token = await fetchJson('wechat', 'oauth-token', tokenUrl.toString());
   if (typeof token.errcode === 'number' && token.errcode !== 0) {
     throw new OAuthServiceError('微信授权码无效或已过期', 'WECHAT_TOKEN_INVALID', 502);
   }
@@ -425,7 +438,7 @@ async function exchangeWechat(
   profileUrl.searchParams.set('access_token', accessToken);
   profileUrl.searchParams.set('openid', openid);
   profileUrl.searchParams.set('lang', 'zh_CN');
-  const profile = await fetchJson(profileUrl.toString());
+  const profile = await fetchJson('wechat', 'oauth-userinfo', profileUrl.toString());
   if (typeof profile.errcode === 'number' && profile.errcode !== 0) {
     throw new OAuthServiceError('无法读取微信账号资料', 'WECHAT_PROFILE_INVALID', 502);
   }

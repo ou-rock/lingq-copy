@@ -7,6 +7,76 @@
 import { v4 as uuidv4 } from 'uuid';
 import { getDatabase } from '../db/database';
 import type { Phrase, WordLevel, TargetLanguage } from '../types';
+import { extractGrammarPatterns, type GrammarToken } from '../course/lib/grammar-patterns';
+import { recordGrammarExposure } from '../course/lib/learner-profile';
+
+function reportPhraseGrammarFriction(
+  db: ReturnType<typeof getDatabase>,
+  lessonId: string,
+  startPosition: number,
+  endPosition: number,
+  language: TargetLanguage,
+  userId?: string,
+): void {
+  if (process.env.VITEST && !process.env.LEARNER_PROFILE_PATH && !process.env.IMMERSO_DATA_DIR) return;
+  const courseLang = language === 'japanese' ? 'ja' : language === 'german' ? 'de' : null;
+  if (!courseLang) return;
+  try {
+    const rows = db.prepare(
+      `SELECT text, part_of_speech, base_form FROM lesson_tokens
+       WHERE lesson_id = ? AND position >= ? AND position <= ?
+       ORDER BY position ASC`,
+    ).all(lessonId, startPosition, endPosition) as Array<{
+      text: string;
+      part_of_speech: string | null;
+      base_form: string | null;
+    }>;
+    if (!rows.length) return;
+    const contentRows = rows.filter((r) => {
+      const txt = String(r.text || '').trim();
+      if (!txt || /^[\s\p{P}\p{S}]+$/u.test(txt)) return false;
+      if (courseLang === 'ja') {
+        const pos = String(r.part_of_speech || '');
+        if (pos) return pos === '名詞' || pos === '動詞' || pos === '形容詞' || pos === '形状詞';
+        return /[\u4e00-\u9fff\u30a0-\u30ff]/.test(txt);
+      }
+      return txt.length >= 3 && /[a-zA-ZäöüÄÖÜß]/.test(txt);
+    });
+    if (!contentRows.length) return;
+    const knownSql = userId
+      ? 'SELECT text FROM words WHERE language = ? AND level >= 4 AND (user_id = ? OR user_id IS NULL)'
+      : 'SELECT text FROM words WHERE language = ? AND level >= 4';
+    const knownRows = (userId
+      ? db.prepare(knownSql).all(language, userId)
+      : db.prepare(knownSql).all(language)) as Array<{ text: string }>;
+    const knownSet = new Set(knownRows.map((k) => String(k.text || '').toLowerCase()));
+    // 只有句内全部内容词均已 level>=4 仍框选查义，才构成高纯度非词汇（语法/习语）卡壳信号（§14.3 A）
+    const allContentKnown = contentRows.every((r) => {
+      const s = String(r.text || '').toLowerCase();
+      const b = String(r.base_form || '').toLowerCase();
+      return knownSet.has(s) || (!!b && knownSet.has(b));
+    });
+    if (!allContentKnown) return;
+    const tokens: GrammarToken[] = rows.map((r) => {
+      const base = r.base_form || r.text;
+      return {
+        surface: r.text,
+        key: base.toLowerCase(),
+        pos: r.part_of_speech || '',
+        posDetail: '',
+        base,
+      };
+    });
+    const patterns = extractGrammarPatterns([tokens], courseLang);
+    if (patterns.length) {
+      recordGrammarExposure(
+        courseLang,
+        patterns.map((p) => ({ id: p.id, label: p.label, level: p.level })),
+        { friction: true },
+      );
+    }
+  } catch { /* 旁路观测绝不影响短语创建主链路 */ }
+}
 
 /**
  * Create a phrase from consecutive tokens in a lesson.
@@ -78,6 +148,8 @@ export function createPhrase(
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT(lesson_id, text, start_position, end_position) DO NOTHING`
   ).run(id, userId || null, phraseText, language, lessonId, startPosition, endPosition, 1);
+
+  reportPhraseGrammarFriction(db, lessonId, startPosition, endPosition, language, userId);
 
   return {
     id,

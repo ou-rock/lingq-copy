@@ -8,9 +8,9 @@ import type { LookupFunction } from 'node:net';
 import { JSDOM } from 'jsdom';
 import { Readability } from '@mozilla/readability';
 import * as iconv from 'iconv-lite';
-import { TargetLanguage, Lesson } from '../types';
-import { createLesson } from './import-service';
-import { initializeTokenizer } from '../tokenizers/tokenizer-service';
+import { TargetLanguage, Lesson, MaterialLevel } from '../types';
+import { measureExternal } from '../logging';
+import { saveMaterialText } from './import-service';
 
 const MAX_RESPONSE_SIZE = 5 * 1024 * 1024; // 5 MB, both advertised and streamed
 const MAX_TEXT_LENGTH = 500000; // 500k chars
@@ -253,7 +253,8 @@ async function resolveSafeDestination(url: URL, signal: AbortSignal): Promise<Sa
 function requestPinned(
   url: URL,
   destination: SafeDestination,
-  signal: AbortSignal
+  signal: AbortSignal,
+  format: DocumentFormat
 ): Promise<IncomingMessage> {
   const pinnedLookup: LookupFunction = (_hostname, options, callback) => {
     if (options.all) {
@@ -273,7 +274,9 @@ function requestPinned(
     lookup: pinnedLookup,
     signal,
     headers: {
-      Accept: 'text/html,application/xhtml+xml;q=0.9',
+      Accept: format === 'feed'
+        ? 'application/rss+xml,application/atom+xml,application/rdf+xml,application/xml,text/xml'
+        : 'text/html,application/xhtml+xml;q=0.9',
       'Accept-Encoding': 'identity',
       Host: url.host,
       'User-Agent': USER_AGENT,
@@ -327,11 +330,13 @@ async function readLimitedBody(response: IncomingMessage): Promise<Buffer> {
 async function fetchRedirectChain(
   rawUrl: string,
   redirectCount: number,
-  signal: AbortSignal
-): Promise<{ buffer: Buffer; contentType: string }> {
+  signal: AbortSignal,
+  format: DocumentFormat,
+  noteStatus: (status: number) => void
+): Promise<{ buffer: Buffer; contentType: string; finalUrl: string }> {
   const url = parseAndValidateUrl(rawUrl);
   const destination = await resolveSafeDestination(url, signal);
-  const response = await requestPinned(url, destination, signal);
+  const response = await requestPinned(url, destination, signal, format);
   const status = response.statusCode || 0;
 
   if (REDIRECT_STATUSES.has(status)) {
@@ -353,9 +358,10 @@ async function fetchRedirectChain(
     }
 
     // Every hop re-enters URL + DNS validation before a socket is opened.
-    return fetchRedirectChain(nextUrl.href, redirectCount + 1, signal);
+    return fetchRedirectChain(nextUrl.href, redirectCount + 1, signal, format, noteStatus);
   }
 
+  noteStatus(status);
   if (status < 200 || status >= 300) {
     response.resume();
     throw new WebImportError(`网页请求失败（状态码：${status}）`);
@@ -363,21 +369,25 @@ async function fetchRedirectChain(
 
   const contentType = headerValue(response.headers['content-type']);
   try {
-    validateContentType(contentType);
+    validateContentType(contentType, format);
   } catch (error) {
     response.resume();
     throw error;
   }
   const buffer = await readLimitedBody(response);
-  return { buffer, contentType };
+  return { buffer, contentType, finalUrl: url.href };
 }
 
-export function validateContentType(contentType: string): void {
-  const normalized = contentType.toLowerCase();
-  if (
-    !normalized.includes('text/html') &&
-    !normalized.includes('application/xhtml+xml')
-  ) {
+type DocumentFormat = 'html' | 'feed';
+const FEED_MIME_TYPES = new Set(['application/rss+xml', 'application/atom+xml', 'application/rdf+xml', 'application/xml', 'text/xml']);
+
+export function validateContentType(contentType: string, format: DocumentFormat = 'html'): void {
+  const mime = contentType.split(';')[0].trim().toLowerCase();
+  if (format === 'feed') {
+    if (!FEED_MIME_TYPES.has(mime)) {
+      throw new WebImportError(`订阅地址未返回 RSS 或 Atom XML（类型：${contentType || 'unknown'}）`);
+    }
+  } else if (mime !== 'text/html' && mime !== 'application/xhtml+xml') {
     throw new WebImportError(
       `该网址返回的不是网页内容（类型：${contentType || 'unknown'}），仅支持导入 HTML 网页`
     );
@@ -385,9 +395,12 @@ export function validateContentType(contentType: string): void {
 }
 
 export function detectCharset(contentType: string, html?: string): string {
-  // Check Content-Type header for charset
-  const ctMatch = contentType?.match(/charset=([^\s;]+)/i);
+  const ctMatch = contentType?.match(/(?:^|;)\s*charset\s*=\s*["']?([^"'\s;]+)/i);
   if (ctMatch) return ctMatch[1].toLowerCase();
+  if (FEED_MIME_TYPES.has(contentType.split(';')[0].trim().toLowerCase())) {
+    const declaration = html?.match(/^\s*<\?xml\s+[^?]*?\bencoding\s*=\s*["']([^"']+)["']/i);
+    return declaration?.[1].toLowerCase() || 'utf-8';
+  }
   // Check HTML meta tag
   if (html) {
     const metaMatch = html.match(/<meta[^>]+charset=["']?([^"'\s;>]+)/i);
@@ -396,25 +409,27 @@ export function detectCharset(contentType: string, html?: string): string {
   return 'utf-8';
 }
 
-export async function fetchWebpage(url: string): Promise<{ html: string; contentType: string }> {
+export async function fetchWebpage(url: string, format: DocumentFormat = 'html'): Promise<{ html: string; contentType: string; finalUrl?: string }> {
   validateUrl(url);
 
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
 
   try {
-    const { buffer, contentType } = await fetchRedirectChain(url, 0, controller.signal);
+    const { buffer, contentType, finalUrl } = await measureExternal('web-importer', 'download', noteStatus =>
+      fetchRedirectChain(url, 0, controller.signal, format, noteStatus)
+    );
 
     const charset = detectCharset(
       contentType,
-      buffer.toString('utf-8').slice(0, 2000)
+      buffer.subarray(0, 2000).toString('utf-8')
     );
     const html =
       charset === 'utf-8' || charset === 'utf8' || !iconv.encodingExists(charset)
         ? buffer.toString('utf-8')
         : iconv.decode(buffer, charset);
 
-    return { html, contentType };
+    return { html, contentType, finalUrl };
   } catch (error: unknown) {
     if ((error as Error)?.name === 'AbortError') {
       throw new WebImportError('网页请求超时，请检查网址是否可访问');
@@ -460,31 +475,21 @@ export function extractYouTubeTranscript(html: string): { title: string; text: s
 }
 
 export function extractContent(html: string): { text: string; title: string } {
-  const ytTranscript = extractYouTubeTranscript(html);
-  if (ytTranscript && ytTranscript.text) {
-    return ytTranscript;
-  }
+  return extractYouTubeTranscript(html) || extractArticle(html);
+}
 
+function extractArticle(html: string): { text: string; title: string } {
+  // JSDOM's default configuration runs no scripts and loads no remote resources.
   const dom = new JSDOM(html, { url: 'https://example.com' });
-
-  const reader = new Readability(dom.window.document);
-  const article = reader.parse();
-
-  if (!article || !article.textContent) {
-    throw new Error('无法从该网页提取正文内容，该网页可能不包含文章');
+  try {
+    const article = new Readability(dom.window.document).parse();
+    if (!article?.textContent?.trim()) {
+      throw new Error('无法从该网页提取正文内容，该网页可能不包含文章');
+    }
+    return { text: article.textContent.trim().slice(0, MAX_TEXT_LENGTH), title: article.title || '' };
+  } finally {
+    dom.window.close();
   }
-
-  let text = article.textContent.trim();
-  if (!text || text.length === 0) {
-    throw new Error('提取的网页内容为空');
-  }
-
-  // Truncate if needed
-  if (text.length > MAX_TEXT_LENGTH) {
-    text = text.slice(0, MAX_TEXT_LENGTH);
-  }
-
-  return { text, title: article.title || '' };
 }
 
 export function resolveTitle(
@@ -521,9 +526,33 @@ export async function importFromUrl(
   title?: string,
   userId?: string
 ): Promise<Lesson> {
-  const { html } = await fetchWebpage(url);
-  const { text, title: readabilityTitle } = extractContent(html);
-  const resolvedTitle = resolveTitle(readabilityTitle, html, text, title);
-  await initializeTokenizer(language);
-  return createLesson(text, language, resolvedTitle, userId);
+  return (await importFromUrlParts(url, language, title, userId))[0];
+}
+
+export async function importFromUrlParts(
+  url: string,
+  language: TargetLanguage,
+  title?: string,
+  userId?: string,
+  level?: MaterialLevel
+): Promise<Lesson[]> {
+  const { html, finalUrl } = await fetchWebpage(url);
+  const { text, title: extractedTitle } = extractContent(html);
+  return saveMaterialText(text, language, resolveTitle(extractedTitle, html, text, title), userId,
+    { source: 'web', level, sourceUrl: finalUrl });
+}
+
+export async function importHtmlParts(
+  html: string,
+  language: TargetLanguage,
+  title?: string,
+  userId?: string,
+  level?: MaterialLevel
+): Promise<Lesson[]> {
+  if (Buffer.byteLength(html, 'utf8') > MAX_RESPONSE_SIZE) {
+    throw new Error('HTML 内容不能超过 5 MB');
+  }
+  const { text, title: extractedTitle } = extractArticle(html);
+  return saveMaterialText(text, language, resolveTitle(extractedTitle, html, text, title), userId,
+    { source: 'html', level });
 }

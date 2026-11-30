@@ -3,6 +3,7 @@
  * Uses DeepSeek to identify collocations, idiomatic expressions, and multi-word units.
  */
 
+import { log } from '../logging';
 import type { TargetLanguage } from '../types';
 import { chat } from './llm-client';
 
@@ -61,13 +62,10 @@ export async function scanPhrasesForArticle(
   const tokensToScan = tokenTexts.slice(0, MAX_TOKENS_TO_SCAN);
   const articleText = tokensToScan.join(joinSep);
 
-  console.log('\n========== [PhraseScanner] 开始扫描 ==========');
-  console.log(`[PhraseScanner] 语言: ${language} (${langName})`);
-  console.log(`[PhraseScanner] 原始 token 总数: ${tokenTexts.length}，实际发送: ${tokensToScan.length}`);
-  console.log(`[PhraseScanner] 文章预览 (前 120 字符): ${articleText.slice(0, 120)}`);
+  log.debug('OPERATION_TRACE', { operation: 'phrase-scan', count: tokensToScan.length });
 
   if (!articleText.trim() || articleText.length < 5) {
-    console.log('[PhraseScanner] ⚠️  文章内容太短，跳过扫描');
+    log.debug('OPERATION_TRACE', { operation: 'phrase-scan', reason: 'short-input' });
     return { phrases: [], properNouns: [] };
   }
 
@@ -92,25 +90,20 @@ ${JSON.stringify(tokensToScan)}
     });
     const content = result.content;
 
-    console.log(`[PhraseScanner] 模型原始返回内容:\n${content}`);
-
     // Parse JSON response
     const jsonMatch = content.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
-      console.warn('[PhraseScanner] ⚠️  返回内容中未找到合法 JSON，无法解析');
+      log.warn('OPERATION_DEGRADED', { operation: 'phrase-scan', reason: 'no-json' });
       return { phrases: [], properNouns: [] };
     }
 
     let parsed: { phrases?: { phrase: string; meaning: string }[]; properNouns?: { text: string; type: string }[] };
     try {
       parsed = JSON.parse(jsonMatch[0]);
-    } catch (parseErr) {
-      console.error('[PhraseScanner] ❌ JSON 解析失败:', parseErr);
-      console.error('[PhraseScanner] 尝试解析的内容:', jsonMatch[0]);
+    } catch {
+      log.warn('OPERATION_DEGRADED', { operation: 'phrase-scan', reason: 'invalid-json' });
       return { phrases: [], properNouns: [] };
     }
-
-    console.log(`[PhraseScanner] 模型返回词组数: ${parsed.phrases?.length ?? 0}，专有名词数: ${parsed.properNouns?.length ?? 0}`);
 
     // Match phrases back to token positions (search in capped array)
     const phrases: DetectedPhrase[] = [];
@@ -118,24 +111,19 @@ ${JSON.stringify(tokensToScan)}
     if (Array.isArray(parsed.phrases)) {
       for (const item of parsed.phrases.slice(0, 8)) {
         if (!item || typeof item.phrase !== 'string' || typeof item.meaning !== 'string') {
-          console.warn('[PhraseScanner] 跳过无效词组条目:', item);
           continue;
         }
         const phrase = item.phrase.trim();
         const meaning = item.meaning.trim();
         const normalizedPhrase = phrase.replace(/\s+/g, '');
         if (!phrase || !meaning || seenPhrases.has(normalizedPhrase)) {
-          console.log(`[PhraseScanner] 跳过重复或空词组: "${phrase}"`);
           continue;
         }
 
         const positions = findPhraseInTokens(phrase, tokensToScan);
         if (positions) {
-          console.log(`[PhraseScanner] ✅ 词组匹配成功: "${phrase}" → tokens[${positions.start}..${positions.end}]，含义: ${meaning}`);
           phrases.push({ text: phrase, meaning, startToken: positions.start, endToken: positions.end });
           seenPhrases.add(normalizedPhrase);
-        } else {
-          console.warn(`[PhraseScanner] ⚠️  词组 "${phrase}" 在 tokens 中找不到对应位置，已跳过`);
         }
       }
     }
@@ -146,13 +134,11 @@ ${JSON.stringify(tokensToScan)}
     if (Array.isArray(parsed.properNouns)) {
       for (const item of parsed.properNouns.slice(0, 8)) {
         if (!item || typeof item.text !== 'string') {
-          console.warn('[PhraseScanner] 跳过无效专有名词条目:', item);
           continue;
         }
         const text = item.text.trim();
         const normalizedText = text.replace(/\s+/g, '');
         if (!text || seenProperNouns.has(normalizedText)) {
-          console.log(`[PhraseScanner] 跳过重复或空专有名词: "${text}"`);
           continue;
         }
 
@@ -161,28 +147,26 @@ ${JSON.stringify(tokensToScan)}
           const type = ['person', 'place', 'other'].includes(item.type)
             ? item.type as 'person' | 'place' | 'other'
             : 'other';
-          console.log(`[PhraseScanner] ✅ 专有名词匹配成功: "${text}" (${type}) → tokenIndex=${positions.start}`);
           properNouns.push({ text, type, tokenIndex: positions.start });
           seenProperNouns.add(normalizedText);
-        } else {
-          console.warn(`[PhraseScanner] ⚠️  专有名词 "${text}" 在 tokens 中找不到对应位置，已跳过`);
         }
       }
     }
 
-    console.log(`[PhraseScanner] 最终结果 — 词组: ${phrases.length} 个，专有名词: ${properNouns.length} 个`);
-    console.log('========== [PhraseScanner] 扫描结束 ==========\n');
+    log.info('OPERATION_COMPLETED', { operation: 'phrase-scan', count: phrases.length + properNouns.length });
 
     return { phrases, properNouns };
   } catch (error: any) {
     // Timeout handling now lives in the shared client, which reports it as a
     // plain message rather than an AbortError.
     if (/超时/.test(error?.message || '')) {
-      console.error(`[PhraseScanner] ❌ 请求超时 (>${REQUEST_TIMEOUT}ms)`);
+      log.fail('OPERATION_FAILED', { operation: 'phrase-scan', reason: 'timeout' });
       throw new Error('词组扫描超时，请稍后重试');
     }
-    console.error('[PhraseScanner] ❌ 扫描异常:', error.message);
-    throw new Error('词组扫描失败: ' + (error.message || '未知错误'));
+    log.fail('OPERATION_FAILED', { operation: 'phrase-scan', reason: 'upstream-failed' });
+    // The route handler adds the "词组扫描失败: " prefix; adding it here too
+    // would double it in the API response.
+    throw new Error(error.message || '未知错误');
   }
 }
 

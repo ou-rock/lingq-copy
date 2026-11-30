@@ -1,6 +1,6 @@
 import { getDatabase } from '../db/database';
 
-export const AI_ENDPOINT_KEYS = ['writing-feedback', 'lesson-simplify', 'phrase-scan', 'immersion-definition'] as const;
+export const AI_ENDPOINT_KEYS = ['writing-feedback', 'lesson-simplify', 'lesson-generate', 'phrase-scan', 'immersion-definition'] as const;
 export type AiEndpointKey = typeof AI_ENDPOINT_KEYS[number];
 export interface RateLimitResult { allowed: boolean; retryAfterSeconds: number; }
 

@@ -12,6 +12,8 @@ import { REVIEW_INTERVALS, WordLevel } from '../types';
 import path from 'path';
 import fs from 'fs';
 import os from 'os';
+import request from 'supertest';
+import app from '../server';
 
 function getTempDbPath(): string {
   const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'lingq-review-test-'));
@@ -67,9 +69,38 @@ describe('Review Service - processReview', () => {
       const word = db.prepare('SELECT level FROM words WHERE text = ? AND language = ?').get('gut', 'german') as { level: number };
       expect(word.level).toBe(4);
     });
+
+    it('syncs fluency_stage across review promotions/demotions and clears seed_priority at level >= 4', () => {
+      const db = getDatabase();
+      updateWordStatus('stufen', 'german', 2);
+      db.prepare("UPDATE words SET seed_priority = 1.0 WHERE text = 'stufen' AND language = 'german'").run();
+
+      // 2 -> 3 (fluent)
+      processReview('stufen', 'german', 'remembered');
+      processReview('stufen', 'german', 'remembered');
+      let row = db.prepare("SELECT level, fluency_stage, seed_priority FROM words WHERE text = 'stufen'").get() as any;
+      expect(row).toEqual({ level: 3, fluency_stage: 'fluent', seed_priority: 1 });
+
+      // 3 -> 4 (active + seed_priority = 0)
+      processReview('stufen', 'german', 'remembered');
+      processReview('stufen', 'german', 'remembered');
+      row = db.prepare("SELECT level, fluency_stage, seed_priority FROM words WHERE text = 'stufen'").get() as any;
+      expect(row).toEqual({ level: 4, fluency_stage: 'active', seed_priority: 0 });
+
+      // 4 -> 3 -> 2 (demotion syncs fluency_stage back to fluent / recognizable)
+      processReview('stufen', 'german', 'forgotten');
+      processReview('stufen', 'german', 'forgotten');
+      row = db.prepare("SELECT level, fluency_stage FROM words WHERE text = 'stufen'").get() as any;
+      expect(row).toEqual({ level: 3, fluency_stage: 'fluent' });
+
+      processReview('stufen', 'german', 'forgotten');
+      processReview('stufen', 'german', 'forgotten');
+      row = db.prepare("SELECT level, fluency_stage FROM words WHERE text = 'stufen'").get() as any;
+      expect(row).toEqual({ level: 2, fluency_stage: 'recognizable' });
+    });
   });
 
-  describe('Two consecutive "forgotten" → level -1 (floor at 1)', () => {
+  describe('Two consecutive forgotten answers keep active cards in the learning range', () => {
     it('should decrease level from 3 to 2 after two consecutive forgotten', () => {
       updateWordStatus('schwer', 'german', 3);
       processReview('schwer', 'german', 'forgotten');
@@ -80,14 +111,35 @@ describe('Review Service - processReview', () => {
       expect(word.level).toBe(2);
     });
 
-    it('should decrease level from 2 to 1 after two consecutive forgotten', () => {
+    it('keeps a repeatedly forgotten learning word scheduled after reopening the database', () => {
       updateWordStatus('vergessen', 'german', 2);
       processReview('vergessen', 'german', 'forgotten');
       processReview('vergessen', 'german', 'forgotten');
 
+      updateWordStatus('new', 'german', 1);
+      closeDatabase();
+      const db = getDatabase(dbPath);
+      expect(getFlashcardQueue('german').map(card => card.word)).toEqual(['vergessen']);
+      expect(getQueueSize('german')).toBe(0);
+      db.prepare("UPDATE review_records SET next_review_date = '2000-01-01' WHERE word_text = 'vergessen'").run();
+      expect(getDueCards('german').map(card => [card.word, card.level])).toEqual([['vergessen', 2]]);
+    });
+
+    it('counts a retried submission for the same due card only once', () => {
+      updateWordStatus('noch', 'german', 2);
       const db = getDatabase();
-      const word = db.prepare('SELECT level FROM words WHERE text = ? AND language = ?').get('vergessen', 'german') as { level: number };
-      expect(word.level).toBe(1);
+      db.prepare("UPDATE review_records SET next_review_date = '2000-01-01' WHERE word_text = 'noch'").run();
+      const [card] = getDueCards('german');
+      processReview('noch', 'german', 'remembered', undefined, card.nextReviewDate);
+      processReview('noch', 'german', 'remembered', undefined, card.nextReviewDate);
+      expect(getFlashcardQueue('german')[0].level).toBe(2);
+      expect(db.prepare("SELECT consecutive_correct FROM review_records WHERE word_text = 'noch'").get())
+        .toEqual({ consecutive_correct: 1 });
+      closeDatabase();
+      getDatabase(dbPath);
+      expect(processReview('noch', 'german', 'remembered', undefined, card.nextReviewDate)).toBe('duplicate');
+      expect(processReview('noch', 'german', 'forgotten', undefined, card.nextReviewDate)).toBe('stale');
+      expect(processReview('noch', 'german', 'remembered', undefined, 'not-the-card-date')).toBe('stale');
     });
 
     it('should decrease level from 4 to 3 after two consecutive forgotten', () => {
@@ -261,7 +313,63 @@ describe('Review Service - processReview', () => {
     });
   });
 
+  it('counts due review records by word owner, language and level, including duplicate reviews', () => {
+    const db = getDatabase();
+    db.exec(`
+      INSERT INTO words (user_id, text, language, level) VALUES
+        ('a', 'da', 'german', 2), ('b', 'da', 'german', 4), (NULL, 'da', 'german', 3),
+        ('a', 'da', 'italian', 3), ('b', 'privat', 'german', 3), ('a', 'neu', 'german', 1),
+        ('a', 'später', 'german', 2), ('a', 'offen', 'german', 3);
+      INSERT INTO review_records (user_id, word_text, language, next_review_date) VALUES
+        ('a', 'da', 'german', '2000-01-01'), ('a', 'da', 'german', '2000-01-02'),
+        ('b', 'da', 'german', '2000-01-01'), (NULL, 'da', 'german', '2000-01-01'),
+        ('a', 'da', 'italian', '2000-01-01'), ('b', 'privat', 'german', '2000-01-01'),
+        ('a', 'privat', 'german', '2000-01-01'), ('a', 'neu', 'german', '2000-01-01'),
+        ('a', 'später', 'german', '2099-01-01'), ('a', 'offen', 'german', NULL);
+    `);
+    for (const [user, language, expected] of [
+      ['a', 'german', 2], ['b', 'german', 1], ['a', 'italian', 1], ['b', 'italian', 0],
+      [undefined, 'german', 4], ['', 'german', 4],
+    ] as const) {
+      expect(getQueueSize(language, user)).toBe(expected);
+      expect(getDueCards(language, user)).toHaveLength(expected);
+    }
+  });
+
   describe('getFlashcardQueue', () => {
+    it('lets the learner find and restore a previously reviewed new word only by searching', async () => {
+      const browser = request.agent(app);
+      const account = await browser.post('/api/auth/register-first-admin')
+        .send({ username: 'learner', password: 'password123' }).expect(201);
+      const userId = account.body.user.id;
+      updateWordStatus('alt', 'german', 2, userId);
+      processReview('alt', 'german', 'forgotten', userId);
+      updateWordStatus('alt', 'german', 1, userId);
+      updateWordStatus('alter', 'german', 1, userId);
+
+      const path = '/api/vocabulary/german';
+      expect((await browser.get(path)).body.total).toBe(0);
+      expect((await browser.get(path).query({ filter: 'review', search: 'alt' })).body.total).toBe(0);
+      const found = (await browser.get(path).query({ search: 'alt' }).expect(200)).body;
+      expect(found.total).toBe(1);
+      expect(found.words.map((w: { text: string }) => w.text)).toEqual(['alt']);
+      expect(getFlashcardQueue('german', userId)).toEqual([]);
+      getDatabase().prepare('UPDATE review_records SET next_review_date = NULL WHERE word_text = ?').run('alt');
+      await browser.put('/api/words/alt/status').send({ level: 2, language: 'german' }).expect(200);
+      const restored = getFlashcardQueue('german', userId);
+      expect(restored.map(c => c.word)).toEqual(['alt']);
+      expect(restored[0].nextReviewDate).toMatch(/^\d{4}-/);
+
+      getDatabase().prepare("UPDATE review_records SET next_review_date = '2000-01-01' WHERE user_id = ?").run(userId);
+      const due = (await browser.get('/api/review/german').expect(200)).body;
+      const grading = { result: 'remembered', language: 'german', dueAt: due[0].nextReviewDate };
+      await browser.post('/api/review/alt/result').send(grading).expect(200);
+      await browser.post('/api/review/alt/result').send(grading).expect(200);
+      await browser.post('/api/review/alt/result').send({ ...grading, result: 'forgotten' }).expect(409);
+      expect(getFlashcardQueue('german', userId)[0].level).toBe(2);
+      expect((await browser.get('/api/review/german').expect(200)).body).toEqual([]);
+    }, 30_000);
+
     it('should only include Level 2 and Level 3 words', () => {
       updateWordStatus('l1', 'german', 1);
       updateWordStatus('l2', 'german', 2);

@@ -13,12 +13,16 @@
  * vocabulary — the whole point is that "easy" is personal.
  */
 
+import { log } from '../logging';
 import { getDatabase } from '../db/database';
-import { importText } from './import-service';
+import { importText, MAX_TITLE_LENGTH } from './import-service';
 import { Lesson, TargetLanguage } from '../types';
-import { getLessonWithTokens } from './lesson-service';
+import { getLesson, getLessonWithTokens } from './lesson-service';
 import { chat } from './llm-client';
 import { initializeTokenizer } from '../tokenizers/tokenizer-service';
+import { recordSimplifySignal } from '../course/lib/learner-profile';
+import { recordCalibrationSamples } from '../course/lib/calibration';
+import type { GrammarToken } from '../course/lib/grammar-patterns';
 
 const REQUEST_TIMEOUT = 90_000;
 
@@ -41,6 +45,10 @@ const MAX_INPUT_CHARS = 6000;
 const SUSPICIOUS_OUTPUT_RATIO = 0.4;
 
 const TITLE_SUFFIX = '（认知极简版）';
+
+function simplifiedTitle(title: string): string {
+  return title.slice(0, MAX_TITLE_LENGTH - TITLE_SUFFIX.length) + TITLE_SUFFIX;
+}
 
 interface LanguagePrompt {
   /** Instruction written in the target language. */
@@ -237,26 +245,16 @@ export function findExistingSimplified(
   userId?: string
 ): Lesson | null {
   const db = getDatabase();
-  let query = 'SELECT id, title, language, content, imported_at FROM lessons WHERE title = ? AND language = ?';
-  const params: any[] = [`${title}${TITLE_SUFFIX}`, language];
+  let query = 'SELECT id FROM lessons WHERE title IN (?, ?) AND language = ?';
+  const params = [`${title}${TITLE_SUFFIX}`, simplifiedTitle(title), language];
   if (userId) {
     query += ' AND user_id = ?';
     params.push(userId);
   }
   query += ' ORDER BY imported_at DESC LIMIT 1';
 
-  const row = db.prepare(query).get(...params) as
-    | { id: string; title: string; language: string; content: string; imported_at: string }
-    | undefined;
-
-  if (!row) return null;
-  return {
-    id: row.id,
-    title: row.title,
-    language: row.language as TargetLanguage,
-    content: row.content,
-    importedAt: row.imported_at,
-  };
+  const row = db.prepare(query).get(...params) as { id: string } | undefined;
+  return row ? getLesson(row.id, userId) : null;
 }
 
 export async function simplifyLesson(lessonId: string, userId?: string): Promise<RewriteResult> {
@@ -279,9 +277,7 @@ export async function simplifyLesson(lessonId: string, userId?: string): Promise
 
   const existing = findExistingSimplified(lesson.title, lesson.language, userId);
   if (existing) {
-    console.log(
-      `[Rewrite] ⏭  「${lesson.title}」已有极简版（${existing.id}，${existing.content.length} 字符），跳过 AI 调用`
-    );
+    log.debug('OPERATION_TRACE', { operation: 'rewrite', reason: 'reused' });
     return {
       lesson: existing,
       knownWordCount: getKnownWords(lesson.language, MAX_KNOWN_WORDS, userId).length,
@@ -298,12 +294,7 @@ export async function simplifyLesson(lessonId: string, userId?: string): Promise
   const knownWords = getKnownWords(lesson.language, MAX_KNOWN_WORDS, userId);
   const prompt = PROMPTS[lesson.language] || FALLBACK_PROMPT;
 
-  console.log(
-    `[Rewrite] ▶  开始改写「${lesson.title}」(${lesson.id})\n` +
-    `[Rewrite]    语言 ${lesson.language}，原文 ${source.length} 字符` +
-    (truncated ? `（截断至 ${content.length}）` : '') +
-    `，已知词 ${knownWords.length} 个`
-  );
+  log.debug('OPERATION_TRACE', { operation: 'rewrite', reason: 'started' });
 
   const userMessage = [
     `<known>${knownWords.join('、')}</known>`,
@@ -314,32 +305,52 @@ export async function simplifyLesson(lessonId: string, userId?: string): Promise
   const rewritten = cleanRewriteOutput(call.content);
 
   if (!rewritten) {
-    console.error(
-      `[Rewrite] ❌ 清洗后结果为空。模型原始输出 ${call.content.length} 字符：` +
-      JSON.stringify(call.content.slice(0, 200))
-    );
+    log.fail('OPERATION_FAILED', { operation: 'rewrite', reason: 'empty-result' });
     throw Object.assign(new Error('AI 改写结果为空，请稍后重试'), { status: 502 });
   }
 
   const outputRatio = rewritten.length / content.length;
 
-  console.log(
-    `[Rewrite] ✅ 改写完成：${content.length} → ${rewritten.length} 字符` +
-    `（保留 ${Math.round(outputRatio * 100)}%）`
-  );
-  console.log(`[Rewrite]    改写结果预览：${JSON.stringify(rewritten.slice(0, 120))}`);
-
   if (outputRatio < SUSPICIOUS_OUTPUT_RATIO) {
-    console.warn(
-      `[Rewrite] ⚠️  输出仅为输入的 ${Math.round(outputRatio * 100)}%，` +
-      `低于 ${Math.round(SUSPICIOUS_OUTPUT_RATIO * 100)}% 阈值，` +
-      `模型可能提前结束或改成了摘要（结束原因 ${call.finishReason}）`
-    );
+    log.warn('OPERATION_DEGRADED', { operation: 'rewrite', reason: 'short-result' });
   }
 
   await initializeTokenizer(lesson.language);
-  const created = importText(rewritten, lesson.language, `${lesson.title}${TITLE_SUFFIX}`, userId);
-  console.log(`[Rewrite] 📄 已生成新课程 ${created.id}「${created.title}」`);
+  const created = importText(rewritten, lesson.language, simplifiedTitle(lesson.title), userId, { source: 'ai' });
+  log.info('OPERATION_COMPLETED', { operation: 'rewrite' });
+
+  // 触发「认知极简版」降级改写：原文句法/篇章超出当前舒适区的明确负样本（§14.3 A / §14.4）
+  try {
+    const courseLang = lesson.language === 'japanese' ? 'ja' : lesson.language === 'german' ? 'de' : null;
+    if (courseLang) {
+      if (!process.env.VITEST || process.env.LEARNER_PROFILE_PATH || process.env.IMMERSO_DATA_DIR) {
+        const gTokens: GrammarToken[] = (lesson.tokens || []).map((t) => {
+          const base = t.baseForm || t.text;
+          return {
+            surface: t.text,
+            key: base.toLowerCase(),
+            pos: t.partOfSpeech || '',
+            posDetail: '',
+            base,
+          };
+        });
+        recordSimplifySignal(courseLang, gTokens);
+      }
+      if (!process.env.VITEST || process.env.CALIBRATION_PATH || process.env.IMMERSO_DATA_DIR) {
+        recordCalibrationSamples([{
+          courseId: courseLang,
+          videoId: `lesson:${lesson.id}`,
+          key: `simplify:${lesson.id}`,
+          surface: lesson.title,
+          predicted: null,
+          source: 'reader',
+          actual: 0.25,
+          actualType: 'simplify',
+          attribution: ['grammar', 'discourse'],
+        }]);
+      }
+    }
+  } catch { /* 旁路观测不影响改写主链路 */ }
 
   return {
     lesson: created,
@@ -350,6 +361,5 @@ export async function simplifyLesson(lessonId: string, userId?: string): Promise
     usage: call.usage,
   };
 }
-
 
 export { TITLE_SUFFIX };

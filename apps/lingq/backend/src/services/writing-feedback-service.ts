@@ -1,3 +1,4 @@
+import { log } from '../logging';
 import { chat } from './llm-client';
 import type { TargetLanguage } from '../types';
 import { WRITING_DIMENSIONS, type FeedbackDimension, type FeedbackItem, type FeedbackResult, type WritingLevel } from '../types/writing';
@@ -97,7 +98,7 @@ export async function analyzeWriting(input: FeedbackAnalysisInput): Promise<Feed
   } catch (error: unknown) {
     const status = (error as { status?: number }).status;
     if (status === 400) throw error;
-    console.warn('[WritingFeedback] 请求失败或返回无效结构');
+    log.fail('OPERATION_FAILED', { operation: 'writing-feedback', reason: 'invalid-or-unavailable' });
     throw Object.assign(new Error('写作辅导暂时不可用，请保留草稿后重试'), { status: 502 });
   }
 }

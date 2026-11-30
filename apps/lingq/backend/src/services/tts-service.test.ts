@@ -8,7 +8,8 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { parseTimings, VOICES, MAX_TTS_CHARS } from './tts-service';
+import { EventEmitter } from 'events';
+import { parseTimings, requestEdgeAudio, VOICES, MAX_TTS_CHARS, type EdgeTtsClientLike } from './tts-service';
 
 /** Build a metadata frame in the shape the service returns. */
 function frame(entries: { text: string; offset: number; duration: number }[]): Buffer {
@@ -121,5 +122,85 @@ describe('voice configuration', () => {
 
   it('caps request length', () => {
     expect(MAX_TTS_CHARS).toBeGreaterThan(0);
+  });
+});
+
+describe('requestEdgeAudio retry and exit safeguards', () => {
+  it('aborts hung setMetadata via handshakeTimeoutMs, retries, and closes every client', async () => {
+    let closedCount = 0;
+    let terminatedCount = 0;
+    let attempts = 0;
+
+    const result = await requestEdgeAudio('こんにちは', 'ja-JP-NanamiNeural', 1, {
+      handshakeTimeoutMs: 25,
+      requestTimeoutMs: 200,
+      maxRetries: 1,
+      retryDelayMs: 5,
+      createClient: (): EdgeTtsClientLike => {
+        attempts += 1;
+        const attemptNum = attempts;
+        const ws = new EventEmitter() as EventEmitter & { terminate: () => void };
+        ws.terminate = () => { terminatedCount += 1; };
+        return {
+          _ws: ws,
+          async setMetadata() {
+            if (attemptNum === 1) {
+              // Simulate hung WebSocket handshake that never resolves
+              return new Promise<void>(() => {});
+            }
+          },
+          toStream() {
+            const audioStream = new EventEmitter();
+            const metadataStream = new EventEmitter();
+            setTimeout(() => {
+              audioStream.emit('data', Buffer.from([1, 2, 3, 4]));
+              metadataStream.emit('data', frame([{ text: '今日は', offset: 0, duration: 1_000_000 }]));
+              audioStream.emit('end');
+            }, 5);
+            return { audioStream, metadataStream };
+          },
+          close() {
+            closedCount += 1;
+          },
+        };
+      },
+    });
+
+    expect(attempts).toBe(2);
+    expect(result.audio.length).toBe(4);
+    expect(closedCount).toBe(2);
+    expect(terminatedCount).toBe(2);
+  });
+
+  it('detects premature WebSocket close during handshake without hanging, and exits with 502 after exhausting retries', async () => {
+    let closedCount = 0;
+    await expect(
+      requestEdgeAudio('テスト', 'ja-JP-NanamiNeural', 1, {
+        handshakeTimeoutMs: 500,
+        maxRetries: 1,
+        retryDelayMs: 5,
+        createClient: (): EdgeTtsClientLike => {
+          const ws = new EventEmitter();
+          return {
+            _ws: ws,
+            setMetadata() {
+              // Peer closes socket during handshake without emitting error or resolving
+              setTimeout(() => ws.emit('close'), 5);
+              return new Promise<void>(() => {});
+            },
+            toStream() {
+              throw new Error('should not reach toStream');
+            },
+            close() {
+              closedCount += 1;
+            },
+          };
+        },
+      })
+    ).rejects.toMatchObject({
+      message: expect.stringContaining('提前关闭'),
+      status: 502,
+    });
+    expect(closedCount).toBe(2);
   });
 });

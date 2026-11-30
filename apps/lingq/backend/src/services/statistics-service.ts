@@ -1,5 +1,7 @@
 import { getDatabase } from '../db/database';
 import { TargetLanguage, LessonProgress, VocabDistribution } from '../types';
+import { calculateLessonProgress } from './lesson-service';
+import { computeAhaMetrics, type AhaMetrics, type AhaMetricsWindow } from './seed-service';
 
 /**
  * Statistics Service - Provides learning progress and vocabulary statistics.
@@ -49,47 +51,11 @@ export function getLessonProgress(lessonId: string, userId?: string): LessonProg
     };
   }
 
-  const totalRow = db.prepare(
-    'SELECT COUNT(DISTINCT text) as count FROM lesson_tokens WHERE lesson_id = ?'
-  ).get(lessonId) as { count: number };
-
-  const totalWords = totalRow.count;
-
-  if (totalWords === 0) {
-    return {
-      lessonId: lesson.id,
-      title: lesson.title,
-      language: lesson.language as TargetLanguage,
-      totalWords: 0,
-      knownWords: 0,
-      progress: 0,
-    };
-  }
-
-  let knownSql = `
-    SELECT COUNT(DISTINCT lt.text) as count
-    FROM lesson_tokens lt
-    JOIN words w ON lt.text = w.text AND w.language = ?
-    WHERE lt.lesson_id = ? AND w.level = 4
-  `;
-  const knownParams: any[] = [lesson.language, lessonId];
-  if (userId) {
-    knownSql += ' AND w.user_id = ?';
-    knownParams.push(userId);
-  }
-
-  const knownRow = db.prepare(knownSql).get(...knownParams) as { count: number };
-
-  const knownWords = knownRow.count;
-  const progress = (knownWords / totalWords) * 100;
-
   return {
     lessonId: lesson.id,
     title: lesson.title,
     language: lesson.language as TargetLanguage,
-    totalWords,
-    knownWords,
-    progress,
+    ...calculateLessonProgress(lesson.id, lesson.language, userId),
   };
 }
 
@@ -140,5 +106,15 @@ export function getVocabularyDistribution(
     distribution.level1 + distribution.level2 + distribution.level3 + distribution.level4;
 
   return distribution;
+}
+
+/**
+ * Seed companion / aha-loop metrics (PRD §11; SEED-REQ-06 / SEED-REQ-23).
+ * Pure aggregation over aha_events / seed_journal / lesson_closures, isolated
+ * per learner with COALESCE(user_id,'').
+ */
+export function getAhaMetrics(userId?: string, window: AhaMetricsWindow = {}): AhaMetrics {
+  const db = getDatabase();
+  return computeAhaMetrics(db, { ...window, userId: userId ?? null });
 }
 

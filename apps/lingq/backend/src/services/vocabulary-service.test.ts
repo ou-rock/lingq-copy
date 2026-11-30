@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { getDatabase, closeDatabase } from '../db/database';
 import {
   getWordStatus,
+  resolveWordStatus,
   updateWordStatus,
   addDefinition,
   getDefinitions,
@@ -50,6 +51,40 @@ describe('Vocabulary Service', () => {
       expect(result!.language).toBe('german');
       expect(result!.level).toBe(1);
     });
+
+    it('should not return another user word when userId is omitted', () => {
+      updateWordStatus('geheim', 'german', 4, 'user-a');
+      expect(getWordStatus('geheim', 'german')).toBeNull();
+      expect(getWordStatus('geheim', 'german', 'user-b')).toBeNull();
+      expect(getWordStatus('geheim', 'german', 'user-a')?.level).toBe(4);
+    });
+  });
+
+  describe('resolveWordStatus', () => {
+    it('resolves exact case first, then lowercase and baseForm fallback scoped by userId', () => {
+      updateWordStatus('Universität', 'german', 2, 'user-a');
+      updateWordStatus('gehen', 'german', 4, 'user-a');
+      updateWordStatus('bank', 'german', 3, 'user-a');
+      updateWordStatus('bank', 'german', 1, 'user-b');
+
+      expect(resolveWordStatus('Universität', 'german', 'user-a')?.level).toBe(2);
+      expect(resolveWordStatus('Bank', 'german', 'user-a')?.level).toBe(3);
+      expect(resolveWordStatus('Bank', 'german', 'user-b')?.level).toBe(1);
+      expect(resolveWordStatus('ging', 'german', 'user-a', 'gehen')?.level).toBe(4);
+      expect(resolveWordStatus('ging', 'german', 'user-b', 'gehen')).toBeNull();
+      expect(resolveWordStatus('ging', 'german', undefined, 'gehen')).toBeNull();
+    });
+
+    it('resolves duplicate case-only rows deterministically (latest row wins on lower fallback, exact baseForm wins before lower)', () => {
+      updateWordStatus('Bank', 'german', 3, 'user-a');
+      updateWordStatus('bank', 'german', 1, 'user-a');
+      updateWordStatus('Essen', 'german', 4, 'user-a');
+      updateWordStatus('essen', 'german', 2, 'user-a');
+
+      expect(resolveWordStatus('Bank', 'german', 'user-a')?.level).toBe(3);
+      expect(resolveWordStatus('BANK', 'german', 'user-a')?.level).toBe(1);
+      expect(resolveWordStatus('aß', 'german', 'user-a', 'Essen')?.level).toBe(4);
+    });
   });
 
   describe('updateWordStatus', () => {
@@ -90,6 +125,21 @@ describe('Vocabulary Service', () => {
       // Small delay to ensure different timestamp
       const second = updateWordStatus('test', 'german', 3);
       expect(second.updatedAt).toBeDefined();
+    });
+
+    it('clears seed_priority = 0 and syncs fluency_stage at level 4 and level 5', () => {
+      const db = getDatabase();
+      updateWordStatus('ignoriert', 'german', 2);
+      db.prepare("UPDATE words SET seed_priority = 1.0 WHERE text = 'ignoriert' AND language = 'german'").run();
+
+      updateWordStatus('ignoriert', 'german', 5);
+      const row5 = db.prepare("SELECT level, fluency_stage, seed_priority FROM words WHERE text = 'ignoriert'").get() as any;
+      expect(row5).toEqual({ level: 5, fluency_stage: 'blind', seed_priority: 0 });
+
+      db.prepare("UPDATE words SET level = 2, fluency_stage = 'recognizable', seed_priority = 1.0 WHERE text = 'ignoriert'").run();
+      updateWordStatus('ignoriert', 'german', 4);
+      const row4 = db.prepare("SELECT level, fluency_stage, seed_priority FROM words WHERE text = 'ignoriert'").get() as any;
+      expect(row4).toEqual({ level: 4, fluency_stage: 'active', seed_priority: 0 });
     });
   });
 
