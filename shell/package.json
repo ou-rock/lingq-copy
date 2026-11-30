@@ -10,6 +10,8 @@
   },
   "dependencies": {
     "@langrock/shared": "file:../packages/shared",
-    "express": "^5.1.0"
+    "@rrweb/record": "^2.2.2",
+    "express": "^5.1.0",
+    "rrweb-player": "^2.2.2"
   }
 }

@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-paper="warm" data-mark="tint">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#fbf7f0" id="meta-theme-color" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="langRock 阅读" />
+  <link rel="manifest" href="/ipad/manifest.webmanifest" />
+  <link rel="icon" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+  <title>langRock · iPad 阅读器</title>
+  <link rel="stylesheet" href="/ipad/ipad.css" />
+</head>
+<body>
+  <!-- ─── 登录 / 初始化视图 ─────────────────────────────────────────────── -->
+  <main id="view-auth" class="auth-screen" hidden>
+    <div class="auth-card">
+      <div class="auth-brand">
+        <span class="brand-mark">langRock<span>.</span></span>
+        <span class="brand-tag">iPad 轻阅读</span>
+      </div>
+      <h1 id="auth-title">登录本地书库</h1>
+      <p id="auth-subtitle" class="auth-desc">连接你的电脑后端，词库、进度与电脑语音合成实时同步。</p>
+      <form id="auth-form" class="auth-form">
+        <label class="field">
+          <span>用户名</span>
+          <input id="auth-username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required placeholder="例如 rock" />
+        </label>
+        <label class="field">
+          <span>密码</span>
+          <input id="auth-password" type="password" autocomplete="current-password" required placeholder="输入登录密码" />
+        </label>
+        <p id="auth-error" class="form-error" role="alert" hidden></p>
+        <button id="auth-submit" type="submit" class="btn btn-primary btn-block">进入书架</button>
+      </form>
+    </div>
+  </main>
+
+  <!-- ─── 书架视图 ───────────────────────────────────────────────────────── -->
+  <div id="view-library" class="library-screen" hidden>
+    <header class="lib-topbar">
+      <div class="lib-topbar-inner">
+        <div class="lib-brand-group">
+          <span class="brand-mark">langRock<span>.</span></span>
+          <span class="brand-pill">iPad 阅读</span>
+        </div>
+
+        <div id="lang-tabs" class="lang-tabs" role="tablist" aria-label="学习语种"></div>
+
+        <div class="lib-actions">
+          <button id="btn-open-import" type="button" class="btn btn-tonal">+ 导入</button>
+          <button id="btn-lib-theme" type="button" class="btn btn-icon" title="切换日夜主题" aria-label="切换日夜主题">☀️</button>
+          <button id="btn-logout" type="button" class="btn btn-ghost" title="退出登录"></button>
+        </div>
+      </div>
+    </header>
+
+    <main class="lib-main">
+      <!-- 继续阅读横幅 -->
+      <section id="continue-banner" class="continue-card" hidden>
+        <div class="continue-meta">
+          <span class="continue-kicker">上次读到</span>
+          <h2 id="continue-title" class="continue-title"></h2>
+          <p id="continue-sub" class="continue-sub"></p>
+        </div>
+        <button id="btn-continue" type="button" class="btn btn-primary">继续阅读 →</button>
+      </section>
+
+      <!-- 词友在等你横幅（PRD §6.3 / SEED-REQ-20：零负向触发） -->
+      <section id="awaiting-seeds-banner" class="awaiting-seeds-card" hidden>
+        <div class="continue-meta">
+          <span class="continue-kicker">词友</span>
+          <h2 id="awaiting-seeds-title" class="continue-title"></h2>
+          <p id="awaiting-seeds-sub" class="continue-sub">他们在后面的文章里等你，读到了就会认出你。</p>
+        </div>
+        <button id="btn-open-journal" type="button" class="btn btn-primary">打开词友记 →</button>
+      </section>
+
+      <!-- 搜索与筛选栏 -->
+      <section class="lib-filters" aria-label="筛选课程">
+        <div class="search-box">
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input id="lib-search" type="search" placeholder="搜索文章标题…" autocomplete="off" />
+          <button id="btn-clear-search" type="button" class="search-clear" hidden aria-label="清空搜索">×</button>
+        </div>
+        <div class="filter-pills">
+          <div id="lib-stage-tabs" class="seg-group" role="group" aria-label="阶段筛选">
+            <button type="button" class="seg-btn is-active" data-stage="all">全部</button>
+            <button type="button" class="seg-btn" data-stage="unread">待开启</button>
+            <button type="button" class="seg-btn" data-stage="closed">已结案</button>
+            <button type="button" class="seg-btn" data-stage="stage1">Stage 1</button>
+            <button type="button" class="seg-btn" data-stage="stage2">Stage 2</button>
+            <button type="button" class="seg-btn" data-stage="stage3">Stage 3</button>
+            <button type="button" class="seg-btn" data-stage="revisit">✨ 可升级</button>
+          </div>
+          <div class="seg-group" role="group" aria-label="排序">
+            <button type="button" class="seg-btn is-active" data-sort="date">最新</button>
+            <button type="button" class="seg-btn" data-sort="progress">进度</button>
+          </div>
+          <select id="lib-level" class="level-select" aria-label="难度分级">
+            <option value="">全部难度</option>
+            <option value="A1">A1 入门</option>
+            <option value="A2">A2 初级</option>
+            <option value="B1">B1 中级</option>
+            <option value="B2">B2 中高</option>
+            <option value="C1">C1 高级</option>
+            <option value="C2">C2 精通</option>
+          </select>
+        </div>
+      </section>
+
+      <!-- 书籍网格 -->
+      <div id="lib-status" class="lib-status" hidden></div>
+      <div id="lesson-grid" class="lesson-grid"></div>
+      <div class="lib-more-wrap">
+        <button id="btn-load-more" type="button" class="btn btn-tonal" hidden>加载更多文章</button>
+      </div>
+    </main>
+  </div>
+
+  <!-- ─── 词友记二级页（SEED-REQ-19：陪伴中 / 已收服） ─────────────────── -->
+  <div id="view-journal" class="journal-screen" hidden>
+    <header class="reader-topbar">
+      <div class="reader-topbar-left">
+        <button id="btn-back-library-from-journal" type="button" class="btn btn-icon" aria-label="返回书架" title="返回书架">←</button>
+        <div class="reader-title-wrap">
+          <h1 class="reader-title">词友记</h1>
+          <span class="reader-page-badge">你和它们的文章</span>
+        </div>
+      </div>
+      <div class="reader-topbar-right">
+        <div class="seg-group" role="group" aria-label="词友记分组">
+          <button type="button" class="seg-btn is-active" data-journal-tab="carrying">陪伴中</button>
+          <button type="button" class="seg-btn" data-journal-tab="captured">已收服</button>
+        </div>
+      </div>
+    </header>
+    <main class="journal-main">
+      <p id="journal-empty" class="journal-empty" hidden>读完第一篇并结案，就会收到第一批词友。</p>
+      <div id="journal-list" class="journal-list"></div>
+    </main>
+  </div>
+
+  <!-- ─── 阅读器视图 ─────────────────────────────────────────────────────── -->
+  <div id="view-reader" class="reader-screen" hidden>
+    <header class="reader-topbar">
+      <div class="reader-topbar-left">
+        <button id="btn-back-library" type="button" class="btn btn-icon" aria-label="返回书架" title="返回书架">←</button>
+        <div class="reader-title-wrap">
+          <h1 id="reader-title" class="reader-title"></h1>
+          <span id="reader-page-badge" class="reader-page-badge"></span>
+        </div>
+      </div>
+
+      <div class="reader-topbar-right">
+        <button id="btn-preload" type="button" class="btn btn-ghost reader-tool-btn preload-btn" title="预加载最小集（生词释义、句译与电脑发音）">
+          <span id="preload-icon">⚡</span>
+          <span id="preload-label">预加载</span>
+        </button>
+        <button id="btn-open-closure" type="button" class="btn btn-tonal reader-tool-btn closure-btn" title="现阶段先学到这里 · 交由 AI 结案">
+          <span>✓</span>
+          <span>结案</span>
+        </button>
+        <button id="btn-focus-mode" type="button" class="btn btn-ghost reader-tool-btn" aria-pressed="true" title="聚焦模式：每页仅高亮关键卡点词">
+          <span>🎯</span>
+          <span>聚焦</span>
+        </button>
+        <button id="btn-read-along" type="button" class="btn btn-tonal reader-tool-btn">
+          <span id="read-along-icon">🎧</span>
+          <span id="read-along-label">连读</span>
+        </button>
+        <button id="btn-toggle-ruby" type="button" class="btn btn-ghost reader-tool-btn" aria-pressed="false" hidden>注音</button>
+        <button id="btn-phrase-mode" type="button" class="btn btn-ghost reader-tool-btn" aria-pressed="false">选词组</button>
+        <button id="btn-appearance" type="button" class="btn btn-ghost reader-tool-btn" aria-expanded="false">Aa</button>
+        <button id="btn-toggle-dock" type="button" class="btn btn-icon dock-toggle-btn" title="切换侧栏词卡" aria-label="切换侧栏词卡">◫</button>
+      </div>
+    </header>
+
+    <!-- 选词组引导条 -->
+    <div id="phrase-banner" class="phrase-banner" hidden>
+      <span id="phrase-banner-text">请轻触词组的第一个词</span>
+      <button id="btn-cancel-phrase" type="button" class="btn btn-ghost btn-xs">退出选词组</button>
+    </div>
+
+    <!-- Aa 排版与语音设置浮层 -->
+    <div id="appearance-popover" class="appearance-popover" hidden>
+      <div class="pop-row">
+        <span class="pop-label">纸张主题</span>
+        <div class="paper-swatches" role="group" aria-label="纸张主题">
+          <button type="button" class="swatch swatch-warm" data-paper-opt="warm">暖纸</button>
+          <button type="button" class="swatch swatch-light" data-paper-opt="light">纯白</button>
+          <button type="button" class="swatch swatch-sepia" data-paper-opt="sepia">羊皮</button>
+          <button type="button" class="swatch swatch-dark" data-paper-opt="dark">夜读</button>
+        </div>
+      </div>
+
+      <div class="pop-row">
+        <span class="pop-label">字号大小</span>
+        <div class="stepper">
+          <button id="btn-font-dec" type="button" class="seg-btn">A−</button>
+          <span id="font-size-val" class="stepper-val">22px</span>
+          <button id="btn-font-inc" type="button" class="seg-btn">A+</button>
+        </div>
+      </div>
+
+      <div class="pop-row">
+        <span class="pop-label">字体风格</span>
+        <div class="seg-group" role="group">
+          <button type="button" class="seg-btn" data-font-opt="serif">书宋 / 明朝</button>
+          <button type="button" class="seg-btn" data-font-opt="sans">清晰黑体</button>
+        </div>
+      </div>
+
+      <div class="pop-row">
+        <span class="pop-label">行距松紧</span>
+        <div class="seg-group" role="group">
+          <button type="button" class="seg-btn" data-lh-opt="compact">紧凑</button>
+          <button type="button" class="seg-btn" data-lh-opt="cozy">舒适</button>
+          <button type="button" class="seg-btn" data-lh-opt="airy">宽松</button>
+        </div>
+      </div>
+
+      <div class="pop-row">
+        <span class="pop-label">生词标记</span>
+        <div class="seg-group" role="group">
+          <button type="button" class="seg-btn" data-mark-opt="tint">柔和底色</button>
+          <button type="button" class="seg-btn" data-mark-opt="underline">下划线</button>
+          <button type="button" class="seg-btn" data-mark-opt="quiet">静默阅读</button>
+        </div>
+      </div>
+
+      <div class="pop-row">
+        <span class="pop-label">朗读语速</span>
+        <div class="seg-group" role="group">
+          <button type="button" class="seg-btn" data-rate-opt="0.75">0.75×</button>
+          <button type="button" class="seg-btn" data-rate-opt="0.9">0.9×</button>
+          <button type="button" class="seg-btn" data-rate-opt="1">1.0×</button>
+          <button type="button" class="seg-btn" data-rate-opt="1.15">1.15×</button>
+        </div>
+      </div>
+
+      <label class="pop-toggle">
+        <span>点词自动电脑发音</span>
+        <input id="chk-autospeak" type="checkbox" checked />
+      </label>
+
+      <label class="pop-toggle">
+        <span>聚焦高亮（仅标关键卡点）</span>
+        <input id="chk-focus-mode" type="checkbox" checked />
+      </label>
+
+      <label class="pop-toggle">
+        <span>按需注音（流畅词退场）</span>
+        <input id="chk-adaptive-ruby" type="checkbox" checked />
+      </label>
+    </div>
+
+    <!-- 阅读器主体：横屏双栏 / 竖屏全画布 + 底部抽屉 -->
+    <div id="reader-workspace" class="reader-workspace">
+      <div id="reader-scroll" class="reader-scroll">
+        <article id="reader-article" class="reader-article">
+          <div id="revisit-banner" class="revisit-banner" hidden></div>
+          <header class="article-head">
+            <h2 id="article-heading" class="article-heading"></h2>
+          </header>
+          <div id="article-body" class="article-body"></div>
+
+          <footer class="article-footer">
+            <div class="mark-known-row">
+              <div class="footer-action-row">
+                <button id="btn-mark-page-known" type="button" class="btn btn-tonal" hidden></button>
+                <button id="btn-footer-closure" type="button" class="btn btn-primary">✓ 现阶段先学到这里 · AI 结案</button>
+              </div>
+              <span id="mark-known-notice" class="mark-known-notice" role="status"></span>
+            </div>
+
+            <nav class="page-nav" aria-label="翻页导航">
+              <button id="btn-prev-page" type="button" class="btn btn-tonal page-btn">← 上一页</button>
+              <span id="page-indicator" class="page-indicator">1 / 1</span>
+              <button id="btn-next-page" type="button" class="btn btn-primary page-btn">下一页 →</button>
+            </nav>
+          </footer>
+        </article>
+      </div>
+
+      <!-- 查词与原句检视面板（横屏右侧停靠 / 竖屏底部滑出卡片） -->
+      <aside id="inspector" class="inspector is-empty" aria-label="词汇与原句释义">
+        <div class="sheet-grabber" aria-hidden="true"></div>
+
+        <!-- 空态提示 -->
+        <div id="inspector-empty" class="inspector-empty">
+          <p class="empty-title">轻触文中任意词汇</p>
+          <p class="empty-desc">即刻由电脑合成发音、查询词典与 AI 整句翻译</p>
+        </div>
+
+        <!-- 选词详情态 -->
+        <div id="inspector-content" class="inspector-content" hidden>
+          <div class="insp-head">
+            <div class="insp-word-block">
+              <div class="insp-word-line">
+                <h3 id="insp-word" class="insp-word"></h3>
+                <button id="btn-speak-word" type="button" class="btn-audio-pill" title="电脑发音">🔊 发音</button>
+              </div>
+              <div id="insp-meta" class="insp-meta"></div>
+            </div>
+            <div class="insp-head-actions">
+              <button id="btn-delete-phrase" type="button" class="btn btn-ghost btn-xs danger-text" hidden>删除词组</button>
+              <button id="btn-close-inspector" type="button" class="btn btn-icon btn-close-sheet" aria-label="收起词卡">×</button>
+            </div>
+          </div>
+
+          <!-- 待创建词组动作 -->
+          <div id="insp-phrase-create-wrap" class="insp-section" hidden>
+            <button id="btn-create-phrase" type="button" class="btn btn-primary btn-block">保存为词组并查词</button>
+          </div>
+
+          <!-- 四档熟悉度一键触控按钮 -->
+          <div id="insp-levels" class="level-grid" role="group" aria-label="熟悉度标记">
+            <button type="button" class="lvl-btn lvl-1" data-lvl="1">
+              <span class="lvl-num">1</span><span>新词</span>
+            </button>
+            <button type="button" class="lvl-btn lvl-2" data-lvl="2">
+              <span class="lvl-num">2</span><span>学习中</span>
+            </button>
+            <button type="button" class="lvl-btn lvl-3" data-lvl="3">
+              <span class="lvl-num">3</span><span>熟悉</span>
+            </button>
+            <button type="button" class="lvl-btn lvl-4" data-lvl="4">
+              <span class="lvl-num">✓</span><span>已认识</span>
+            </button>
+          </div>
+          <button id="btn-insp-ignore" type="button" class="btn btn-tonal btn-ignore">忽略此词（不再提示）</button>
+
+          <!-- 已保存释义 + 自定义笔记 -->
+          <div class="insp-section">
+            <div id="insp-saved-defs" class="saved-defs"></div>
+            <form id="form-custom-def" class="custom-def-row">
+              <input id="input-custom-def" type="text" placeholder="添加释义或学习笔记…" autocomplete="off" />
+              <button type="submit" class="btn btn-tonal">保存</button>
+            </form>
+            <p id="insp-save-msg" class="save-msg" role="status" hidden></p>
+          </div>
+
+          <!-- 所在原句：朗读 / 从此句连读 / AI 句译 -->
+          <div id="insp-sentence-section" class="insp-section sentence-card">
+            <div class="sentence-card-bar">
+              <span class="sec-title">所在原句</span>
+              <div class="sentence-btns">
+                <button id="btn-speak-sentence" type="button" class="chip-btn">🔊 读整句</button>
+                <button id="btn-readalong-from-here" type="button" class="chip-btn">🎧 从此连读</button>
+                <button id="btn-translate-sentence" type="button" class="chip-btn chip-accent">🌐 AI 翻译</button>
+              </div>
+            </div>
+            <p id="insp-sentence-text" class="sentence-origin"></p>
+            <p id="insp-sentence-trans" class="sentence-trans" hidden></p>
+          </div>
+
+          <!-- 电脑在线词典结果 -->
+          <div class="insp-section">
+            <div class="dict-bar">
+              <span class="sec-title">电脑词典</span>
+              <button id="btn-retry-dict" type="button" class="chip-btn" hidden>重试</button>
+            </div>
+            <div id="insp-dict-list" class="dict-list"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ─── 快捷导入弹窗 ───────────────────────────────────────────────────── -->
+  <div id="import-modal" class="modal-backdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="import-modal-title">
+      <div class="modal-head">
+        <h2 id="import-modal-title">导入新阅读素材</h2>
+        <button id="btn-close-import" type="button" class="btn btn-icon" aria-label="关闭">×</button>
+      </div>
+      <div class="seg-group modal-tabs" role="tablist">
+        <button type="button" class="seg-btn is-active" data-import-tab="url">网页链接</button>
+        <button type="button" class="seg-btn" data-import-tab="youtube">YouTube 字幕</button>
+        <button type="button" class="seg-btn" data-import-tab="text">粘贴文本</button>
+      </div>
+      <form id="import-form" class="import-form">
+        <label class="field">
+          <span>目标语言</span>
+          <select id="import-lang">
+            <option value="japanese">日语 (Japanese)</option>
+            <option value="german">德语 (German)</option>
+            <option value="cantonese">粤语 (Cantonese)</option>
+          </select>
+        </label>
+        <label id="import-title-wrap" class="field">
+          <span>标题（可选）</span>
+          <input id="import-title" type="text" placeholder="留空将自动提取标题" />
+        </label>
+        <label id="import-url-wrap" class="field">
+          <span id="import-url-label">文章网址</span>
+          <input id="import-url" type="url" placeholder="https://..." spellcheck="false" autocomplete="off" />
+        </label>
+        <label id="import-text-wrap" class="field" hidden>
+          <span>正文内容</span>
+          <textarea id="import-text" rows="6" placeholder="在此粘贴外语文章正文…"></textarea>
+        </label>
+        <p id="import-error" class="form-error" role="alert" hidden></p>
+        <div class="modal-foot">
+          <button id="btn-cancel-import" type="button" class="btn btn-ghost">取消</button>
+          <button id="btn-submit-import" type="submit" class="btn btn-primary">由电脑抓取并打开</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 第一层极轻查词气泡（0.3 秒秒扫不打断心流） -->
+  <div id="quick-bubble" class="quick-bubble" role="dialog" aria-label="轻查词气泡" hidden>
+    <div class="qb-top">
+      <div class="qb-word-wrap">
+        <span id="qb-word" class="qb-word"></span>
+        <span id="qb-reading" class="qb-reading"></span>
+        <span id="qb-badge" class="qb-badge" hidden></span>
+      </div>
+      <div class="qb-actions">
+        <button id="btn-qb-speak" type="button" class="btn btn-icon btn-xs" title="发音" aria-label="发音">🔊</button>
+        <button id="btn-qb-close" type="button" class="btn btn-icon btn-xs" title="收起" aria-label="收起">×</button>
+      </div>
+    </div>
+    <p id="qb-gloss" class="qb-gloss">正在速查…</p>
+    <div class="qb-foot">
+      <button id="btn-qb-ignore" type="button" class="chip-btn">忽略</button>
+      <button id="btn-qb-known" type="button" class="chip-btn">✓ 我已秒懂</button>
+      <button id="btn-qb-expand" type="button" class="chip-btn chip-accent">展开详情 / 整句 →</button>
+    </div>
+    <p class="qb-kbd-hint" style="margin:7px 0 0;font-size:11px;line-height:1.4;opacity:0.55;text-align:center;">⌨ 1–4 定级 · 5 忽略 · K 秒懂 · N 下个聚焦词 · ←→ 翻页</p>
+  </div>
+
+  <!-- AI 阶段性结案半屏抽屉 -->
+  <div id="closure-modal" class="modal-backdrop closure-backdrop" hidden>
+    <div class="modal-card closure-sheet" role="dialog" aria-modal="true" aria-labelledby="closure-modal-title">
+      <div class="modal-head">
+        <div>
+          <h2 id="closure-modal-title">现阶段先学到这里 · AI 结案</h2>
+          <p id="closure-meta" class="closure-meta"></p>
+        </div>
+        <button id="btn-close-closure" type="button" class="btn btn-icon" aria-label="关闭">×</button>
+      </div>
+
+      <div id="closure-stage-group" class="seg-group closure-stage-group" role="group" aria-label="结案阶段">
+        <button type="button" class="seg-btn" data-closure-stage="1">Stage 1 · 懂大意</button>
+        <button type="button" class="seg-btn" data-closure-stage="2">Stage 2 · 读通畅</button>
+        <button type="button" class="seg-btn" data-closure-stage="3">Stage 3 · 已内化</button>
+      </div>
+
+      <p id="closure-summary" class="closure-summary"></p>
+      <p id="closure-boss-hint" class="closure-boss-hint" hidden style="margin:0 0 6px;font-size:12.5px;color:#b45309;background:rgba(245,158,11,0.12);border-left:3px solid #d97706;padding:7px 10px;border-radius:6px;"></p>
+
+      <!-- 三路词汇自动分流概览 -->
+      <div class="triage-grid">
+        <div class="triage-pill triage-silent">
+          <span class="triage-kicker">🟢 无摩擦放行</span>
+          <strong id="closure-silent-count">0 词</strong>
+          <small id="closure-promote-note">累积跨篇自动流畅</small>
+        </div>
+        <div class="triage-pill triage-parked">
+          <span class="triage-kicker">📦 暂存本阶段</span>
+          <strong id="closure-parked-count">0 词</strong>
+          <small>不进复习队列</small>
+        </div>
+      </div>
+
+      <!-- 路 3：精选带走（默认 3 颗 / 硬顶 5，上限文案由 JS 动态渲染） -->
+      <div class="closure-seeds-block">
+        <div class="closure-sec-head">
+          <span class="sec-title">🌱 精选带走（轻击可微调）<span id="closure-seed-cap"></span></span>
+          <span id="closure-seed-count" class="closure-seed-count"></span>
+        </div>
+        <div id="closure-seed-list" class="closure-seed-list"></div>
+      </div>
+
+      <!-- 可选 3 秒体感校准 -->
+      <div class="closure-cal-row">
+        <span class="sec-title">可选 3 秒体感：</span>
+        <div id="closure-rating-group" class="closure-rating-pills" role="group" aria-label="体感校准">
+          <button type="button" class="chip-btn" data-self-rating="gist">懂大意</button>
+          <button type="button" class="chip-btn" data-self-rating="smooth">读得顺</button>
+          <button type="button" class="chip-btn" data-self-rating="hard">偏难</button>
+        </div>
+      </div>
+
+      <!-- 可选 10 秒加餐：微活用卡 & 中文主旨微测 -->
+      <div class="closure-extras-bar">
+        <button id="btn-load-micro-act" type="button" class="chip-btn">🌱 10秒活学卡</button>
+        <button id="btn-load-gist-quiz" type="button" class="chip-btn">🧠 1题中文主旨</button>
+      </div>
+
+      <div id="closure-micro-act-box" class="closure-extra-card" hidden></div>
+      <div id="closure-gist-quiz-box" class="closure-extra-card" hidden></div>
+
+      <button id="btn-commit-closure" type="button" class="btn btn-primary btn-block closure-commit-btn">
+        确认结案，交给 AI 收尾
+      </button>
+    </div>
+  </div>
+
+  <!-- 全局轻提示 -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="/ipad/app.js"></script>
+  <script src="/__bug/recorder.js" defer></script>
+</body>
+</html>

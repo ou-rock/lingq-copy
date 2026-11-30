@@ -1,0 +1,12 @@
+{
+  "name": "@langrock/shared",
+  "version": "1.0.0",
+  "description": "langRock 共享内核：语种注册表 / 设计令牌 / SRS 规范 / API 契约（reader、course、shell 三侧唯一事实源）",
+  "main": "index.js",
+  "types": "index.d.ts",
+  "license": "MIT",
+  "private": true,
+  "dependencies": {
+    "ts-fsrs": "^5.4.2"
+  }
+}

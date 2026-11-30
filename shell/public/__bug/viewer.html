@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Bug 回放 · langRock</title>
+  <link rel="stylesheet" href="/__bug/vendor/player.css" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --warn: #d97706;
+      --warn-bg: #fffbeb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 300px minmax(0, 1fr);
+      min-height: 100vh;
+    }
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      max-height: 100vh;
+      position: sticky;
+      top: 0;
+    }
+    .side-head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .side-head h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .refresh-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .refresh-btn:hover { background: #f1f5f9; }
+    .report-list {
+      overflow-y: auto;
+      flex: 1;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .report-item {
+      text-align: left;
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .report-item:hover { border-color: #cbd5e1; background: #f8fafc; }
+    .report-item.is-selected {
+      border-color: var(--accent);
+      background: #eff6ff;
+    }
+    .item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .item-url {
+      font-size: 13px;
+      font-weight: 600;
+      word-break: break-all;
+      color: var(--text);
+    }
+    .badge-err {
+      background: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #fecaca;
+      border-radius: 999px;
+      padding: 1px 7px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .main {
+      padding: 16px 20px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+    .meta-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px 16px;
+      font-size: 12.5px;
+    }
+    .meta-cell strong {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 2px;
+      font-weight: 600;
+    }
+    .meta-cell span {
+      word-break: break-all;
+    }
+    .player-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow: hidden;
+    }
+    .player-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .player-legend {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: #be123c;
+      font-weight: 600;
+    }
+    .legend-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: #e11d48;
+      display: inline-block;
+    }
+    #player-host {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      overflow: hidden;
+    }
+    #player-host .rr-player {
+      float: none !important;
+      box-shadow: none !important;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      max-width: 100%;
+    }
+    .panels {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      max-height: 360px;
+    }
+    .panel-head {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .panel-body {
+      overflow-y: auto;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .log-row {
+      display: grid;
+      grid-template-columns: 62px minmax(0, 1fr);
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      line-height: 1.45;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      cursor: pointer;
+    }
+    .log-row:hover { background: #f1f5f9; }
+    .log-row.is-error {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+    .log-row.is-warn {
+      background: var(--warn-bg);
+      color: var(--warn);
+    }
+    .rel-time {
+      color: var(--muted);
+      font-weight: 600;
+      text-align: right;
+      white-space: nowrap;
+    }
+    .log-row.is-error .rel-time { color: var(--danger); }
+    .log-text { word-break: break-word; }
+    .empty {
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { max-height: 240px; position: static; border-right: none; border-bottom: 1px solid var(--border); }
+      .panels { grid-template-columns: 1fr; }
+      .main { padding: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="side-head">
+        <h1>Bug 录制列表</h1>
+        <button id="btn-refresh" type="button" class="refresh-btn">刷新</button>
+      </div>
+      <div id="report-list" class="report-list">
+        <div class="empty">加载中…</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <section id="meta-bar" class="meta-bar">
+        <div class="empty" style="grid-column: 1 / -1;">请从左侧选择一条录制报告</div>
+      </section>
+
+      <section class="player-card">
+        <div class="player-head">
+          <span id="player-range">回放窗口：点击前 5s → 点击后 2s</span>
+          <span class="player-legend"><span class="legend-dot"></span>红色标记 = 点击悬浮按钮时刻</span>
+        </div>
+        <div id="player-host">
+          <div class="empty">暂无选中回放</div>
+        </div>
+      </section>
+
+      <section class="panels">
+        <div class="panel">
+          <div class="panel-head">
+            <span>Console</span>
+            <span id="console-count" style="font-weight:500;color:var(--muted);">0</span>
+          </div>
+          <div id="console-body" class="panel-body">
+            <div class="empty">暂无记录</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span>Network</span>
+            <span id="network-count" style="font-weight:500;color:var(--muted);">0</span>
+          </div>
+          <div id="network-body" class="panel-body">
+            <div class="empty">暂无记录</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/__bug/vendor/player.js"></script>
+  <script>
+    (function () {
+      var listEl = document.getElementById('report-list');
+      var metaBarEl = document.getElementById('meta-bar');
+      var playerHostEl = document.getElementById('player-host');
+      var playerRangeEl = document.getElementById('player-range');
+      var consoleBodyEl = document.getElementById('console-body');
+      var networkBodyEl = document.getElementById('network-body');
+      var consoleCountEl = document.getElementById('console-count');
+      var networkCountEl = document.getElementById('network-count');
+      var refreshBtn = document.getElementById('btn-refresh');
+
+      var currentId = null;
+      var currentPlayer = null;
+      var currentBaseTs = 0;
+
+      function esc(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function formatTime(ms) {
+        if (!ms) return '-';
+        try {
+          return new Date(ms).toLocaleString();
+        } catch (_err) {
+          return String(ms);
+        }
+      }
+
+      function formatRel(ts, triggerAt) {
+        var diff = (Number(ts) - Number(triggerAt)) / 1000;
+        var sign = diff >= 0 ? '+' : '';
+        return sign + diff.toFixed(1) + 's';
+      }
+
+      function pathFromUrl(url) {
+        try {
+          var u = new URL(url, location.origin);
+          return u.pathname + u.search;
+        } catch (_err) {
+          return url || '-';
+        }
+      }
+
+      function getIdFromLocation() {
+        var m = location.pathname.match(/^\/__bug\/view\/([^/]+)$/);
+        return m ? decodeURIComponent(m[1]) : null;
+      }
+
+      function seekToTs(ts) {
+        if (!currentPlayer || !currentBaseTs) return;
+        var offset = Math.max(0, Number(ts) - currentBaseTs);
+        try {
+          currentPlayer.goto(offset, false);
+        } catch (_err) {}
+      }
+
+      function renderPlayer(events, meta) {
+        if (currentPlayer && typeof currentPlayer.$destroy === 'function') {
+          try {
+            currentPlayer.$destroy();
+          } catch (_err) {}
+        }
+        currentPlayer = null;
+        playerHostEl.innerHTML = '';
+
+        if (!Array.isArray(events) || events.length < 2) {
+          playerHostEl.innerHTML = '<div class="empty">录制事件不足，无法回放（共 ' + (events ? events.length : 0) + ' 条）</div>';
+          return;
+        }
+
+        var triggerAt = Number(meta.triggerAt || events[events.length - 1].timestamp);
+        var baseTs = Number(events[0].timestamp);
+        currentBaseTs = baseTs;
+
+        // Inject synthetic custom marker event for rrweb-player timeline without mutating saved JSON
+        var playbackEvents = events.slice();
+        playbackEvents.push({
+          type: 5,
+          timestamp: triggerAt,
+          data: { tag: '点击时刻', payload: { triggerAt: triggerAt } },
+        });
+        playbackEvents.sort(function (a, b) {
+          return a.timestamp - b.timestamp;
+        });
+
+        var vp = meta.viewport || {};
+        var origW = Number(vp.width) || 1280;
+        var origH = Number(vp.height) || 800;
+        var maxW = Math.max(280, playerHostEl.clientWidth - 8);
+        var scale = Math.min(1, maxW / origW);
+        var renderW = Math.round(origW * scale);
+        var renderH = Math.round(origH * scale);
+
+        var PlayerCtor = window.rrwebPlayer && (window.rrwebPlayer.default || window.rrwebPlayer.Player || window.rrwebPlayer);
+        if (!PlayerCtor) {
+          playerHostEl.innerHTML = '<div class="empty">rrweb-player 加载失败</div>';
+          return;
+        }
+
+        currentPlayer = new PlayerCtor({
+          target: playerHostEl,
+          props: {
+            events: playbackEvents,
+            width: renderW,
+            height: renderH,
+            autoPlay: false,
+            showController: true,
+            tags: { '点击时刻': '#e11d48' },
+          },
+        });
+
+        var startOffset = Math.max(0, triggerAt - 5000 - baseTs);
+        playerRangeEl.textContent =
+          '总录制 ' + ((events[events.length - 1].timestamp - baseTs) / 1000).toFixed(1) +
+          's · 默认从点击前 5s（' + (startOffset / 1000).toFixed(1) + 's）起播';
+        setTimeout(function () {
+          if (currentPlayer && typeof currentPlayer.goto === 'function') {
+            currentPlayer.goto(startOffset, true);
+          }
+        }, 50);
+      }
+
+      function renderMetaAndLogs(data) {
+        var meta = data.meta || {};
+        var triggerAt = Number(meta.triggerAt || 0);
+        var vp = meta.viewport ? meta.viewport.width + ' × ' + meta.viewport.height : '-';
+
+        metaBarEl.innerHTML =
+          '<div class="meta-cell"><strong>URL</strong><span>' + esc(meta.url || '-') + '</span></div>' +
+          '<div class="meta-cell"><strong>触发时间</strong><span>' + esc(formatTime(triggerAt)) + '</span></div>' +
+          '<div class="meta-cell"><strong>视口</strong><span>' + esc(vp) + '</span></div>' +
+          '<div class="meta-cell"><strong>User-Agent</strong><span>' + esc(meta.userAgent || '-') + '</span></div>';
+
+        var consoleLogs = Array.isArray(meta.console) ? meta.console : [];
+        consoleCountEl.textContent = String(consoleLogs.length);
+        if (consoleLogs.length === 0) {
+          consoleBodyEl.innerHTML = '<div class="empty">无 console 错误或警告</div>';
+        } else {
+          consoleBodyEl.innerHTML = consoleLogs
+            .map(function (c) {
+              var cls = c.level === 'error' ? 'is-error' : c.level === 'warn' ? 'is-warn' : '';
+              return (
+                '<div class="log-row ' + cls + '" data-ts="' + esc(c.ts) + '">' +
+                '  <span class="rel-time">' + esc(formatRel(c.ts, triggerAt)) + '</span>' +
+                '  <span class="log-text">[' + esc(c.level || 'log') + '] ' + esc(c.text) + '</span>' +
+                '</div>'
+              );
+            })
+            .join('');
+        }
+
+        var netLogs = Array.isArray(meta.network) ? meta.network : [];
+        networkCountEl.textContent = String(netLogs.length);
+        if (netLogs.length === 0) {
+          networkBodyEl.innerHTML = '<div class="empty">无网络请求记录</div>';
+        } else {
+          networkBodyEl.innerHTML = netLogs
+            .map(function (n) {
+              var isErr = Number(n.status) >= 400 || !!n.error || Number(n.status) === 0;
+              var cls = isErr ? 'is-error' : '';
+              var statusText = n.error ? 'ERR(' + n.error + ')' : String(n.status);
+              return (
+                '<div class="log-row ' + cls + '" data-ts="' + esc(n.ts) + '">' +
+                '  <span class="rel-time">' + esc(formatRel(n.ts, triggerAt)) + '</span>' +
+                '  <span class="log-text">' + esc(n.method) + ' ' + esc(statusText) + ' (' + esc(n.durationMs) + 'ms) ' + esc(n.url) + '</span>' +
+                '</div>'
+              );
+            })
+            .join('');
+        }
+      }
+
+      function onLogRowClick(ev) {
+        var row = ev.target && ev.target.closest ? ev.target.closest('.log-row') : null;
+        if (!row) return;
+        seekToTs(row.getAttribute('data-ts'));
+      }
+      consoleBodyEl.addEventListener('click', onLogRowClick);
+      networkBodyEl.addEventListener('click', onLogRowClick);
+
+      function loadReport(id, pushState) {
+        if (!id) return;
+        currentId = id;
+        if (pushState) {
+          var targetUrl = '/__bug/view/' + encodeURIComponent(id);
+          if (location.pathname !== targetUrl) {
+            history.pushState({ id: id }, '', targetUrl);
+          }
+        }
+        Array.prototype.forEach.call(listEl.querySelectorAll('.report-item'), function (el) {
+          el.classList.toggle('is-selected', el.getAttribute('data-id') === id);
+        });
+        playerHostEl.innerHTML = '<div class="empty">加载回放数据中…</div>';
+
+        fetch('/__bug/reports/' + encodeURIComponent(id))
+          .then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+          })
+          .then(function (data) {
+            renderMetaAndLogs(data);
+            renderPlayer(data.events, data.meta || {});
+          })
+          .catch(function (err) {
+            playerHostEl.innerHTML = '<div class="empty">加载失败：' + esc(err.message) + '</div>';
+          });
+      }
+
+      function loadList(autoSelect) {
+        fetch('/__bug/reports')
+          .then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+          })
+          .then(function (data) {
+            var reports = (data && data.reports) || [];
+            if (reports.length === 0) {
+              listEl.innerHTML = '<div class="empty">还没有录制报告，在任意页面点击右下角悬浮点即可保存。</div>';
+              return;
+            }
+            listEl.innerHTML = reports
+              .map(function (r) {
+                var errBadge = r.consoleErrorCount > 0
+                  ? '<span class="badge-err">' + esc(r.consoleErrorCount) + ' err</span>'
+                  : '';
+                var selected = r.id === currentId ? ' is-selected' : '';
+                return (
+                  '<button type="button" class="report-item' + selected + '" data-id="' + esc(r.id) + '">' +
+                  '  <div class="item-top"><span>' + esc(formatTime(r.triggerAt || r.createdAt)) + '</span>' + errBadge + '</div>' +
+                  '  <div class="item-url">' + esc(pathFromUrl(r.url)) + '</div>' +
+                  '</button>'
+                );
+              })
+              .join('');
+
+            if (autoSelect) {
+              var routeId = getIdFromLocation();
+              var initial = routeId || reports[0].id;
+              loadReport(initial, false);
+            }
+          })
+          .catch(function (err) {
+            listEl.innerHTML = '<div class="empty">列表读取失败：' + esc(err.message) + '</div>';
+          });
+      }
+
+      listEl.addEventListener('click', function (ev) {
+        var btn = ev.target && ev.target.closest ? ev.target.closest('.report-item') : null;
+        if (!btn) return;
+        loadReport(btn.getAttribute('data-id'), true);
+      });
+
+      refreshBtn.addEventListener('click', function () {
+        loadList(false);
+      });
+
+      window.addEventListener('popstate', function () {
+        var id = getIdFromLocation();
+        if (id) loadReport(id, false);
+      });
+
+      loadList(true);
+    })();
+  </script>
+</body>
+</html>

@@ -22,10 +22,11 @@ import productionLog from '../apps/lingq/shared/production-log.js';
 import httpLogging from '../apps/lingq/shared/http-logging.cjs';
 import { immerso, courseUrl, setImmersoBase } from './lib/immerso-client.mjs';
 import {
-  createLingqLesson, lingqAvailable, lingqLoadError, ensureLingqReady,
+  createLingqLesson, refineSubtitleText, lingqAvailable, lingqLoadError, ensureLingqReady,
 } from './lib/lingq-bridge.mjs';
 import { toSrt, toPlainText } from './lib/srt.mjs';
 import { devProxy, devUpgradeProxy } from './lib/proxy.mjs';
+import { mountBugCapture } from './lib/bug-capture.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
@@ -73,6 +74,7 @@ export function createApp() {
     if (req.path === '/reader' || req.path.startsWith('/reader/')) return next();
     return requestLog(req, res, next);
   });
+  mountBugCapture(app, { repoRoot: REPO_ROOT, port: PORT });
   // 注意：这里不能全局挂 express.json。它会先把请求流读干，导致下游
   //   - dev 代理（/reader/*）只能转发出空流却带着 content-length，后端死等不到字节（F-01 挂起）；
   //   - 进程内挂载的 reader(/course) 应用同理（跨 express 大版本时「body 已解析」标记
@@ -127,10 +129,25 @@ export function createApp() {
   }
   // 内容资源与代码逻辑分离：/data/* 伺服 content/（只读资源），
   // /shared/* 伺服 shared/（前后端共用代码模块）。
+  app.use(async (req, res, next) => {
+    if (!req.path.startsWith('/data/catalog/')) return next();
+    try { await loadCourse(); courseApp(req, res, next); } catch (err) { next(err); }
+  });
   app.use('/data', express.static(IMMERSO_CONTENT));
   app.use('/shared', express.static(IMMERSO_SHARED));
-  app.get(['/manifest.webmanifest', '/sw.js'], (req, res, next) => {
-    res.sendFile(path.join(IMMERSO_PUBLIC, path.basename(req.path)), (err) => { if (err) next(err); });
+  // The standalone course owns '/'. On the gateway its hash routes and SW live under '/course/'.
+  app.get('/manifest.webmanifest', async (_req, res) => {
+    const manifest = JSON.parse(await fs.promises.readFile(path.join(IMMERSO_PUBLIC, 'manifest.webmanifest'), 'utf8'));
+    res.type('application/manifest+json').send({
+      ...manifest,
+      id: manifest.id ?? manifest.start_url, // Preserve the identity of existing installations.
+      start_url: '/course/',
+      scope: '/course/',
+      shortcuts: manifest.shortcuts.map(shortcut => ({ ...shortcut, url: `/course${shortcut.url}` })),
+    });
+  });
+  app.get('/sw.js', (_req, res, next) => {
+    res.sendFile(path.join(IMMERSO_PUBLIC, 'sw.js'), (err) => { if (err) next(err); });
   });
   // course 的 Service Worker 断网导航回退到 /index.html（其 SHELL_ASSETS 里的键）
   app.get('/index.html', (_req, res, next) => {
@@ -357,15 +374,15 @@ export function createApp() {
         return envelope(res, 422, 'NO_TRANSCRIPT', '该视频没有可用字幕');
       }
 
-      // 2) 转换为 reader 原生导入格式
+      // 2) 清洗时间戳并将截断字幕拼接成完整通顺的句子（不再写入原始 SRT 时间戳）
       const title = transcript.title || `YouTube ${video}`;
-      const content = mode === 'text' ? toPlainText(sentences) : toSrt(sentences);
+      const content = await refineSubtitleText(sentences, courseId);
 
       // 3) reader：创建课程（自动分词/振假名/阅读数据入库）
       const lesson = await createLingqLesson({
         text: content,
         lang: courseId,
-        title: `${title}${mode === 'srt' ? '（字幕课）' : ''}`,
+        title,
         userId: ownerId,
       });
 
@@ -467,6 +484,10 @@ export function createApp() {
     res.sendFile(path.join(REPO_ROOT, 'packages', 'shared', 'theme.js'), (err) => { if (err) next(err); });
   });
   app.use(express.static(SHELL_PUBLIC));
+  app.get('/ipad/{*path}', (req, res, next) => {
+    if (req.method !== 'GET') return next();
+    res.sendFile(path.join(SHELL_PUBLIC, 'ipad', 'index.html'), (err) => { if (err) next(err); });
+  });
   app.get('/', (_req, res, next) => {
     res.sendFile(path.join(SHELL_PUBLIC, 'portal.html'), (err) => { if (err) next(err); });
   });

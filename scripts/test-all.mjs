@@ -1,45 +1,47 @@
-#!/usr/bin/env node
-/**
- * 依次跑完两个应用的全部测试，并给出合并报表（不会因为第一个失败就跳过第二个）。
- *
- *   LingQ    : 后端 vitest + 前端 vitest（apps/lingq 根脚本）
- *   Immerso  : node --test（apps/immerso）
- *
- * 退出码：任一套件失败即为 1。
- */
-
-import { spawnSync } from 'node:child_process';
+// langRock 统一测试入口：四套测试依序执行，任一失败即整体失败。
+//   reader（原 LingQ）  vitest：后端 42 文件 / 585 用例 + 前端 13 文件 / 97 用例
+//                        （course React 化后，原 Immerso 的 9 套件 + 4 个守卫套件
+//                         已 port 进 frontend vitest，随 reader 前端套件一起跑）
+//   dev 编排冒烟（dev-all 语法 + 参数分支 + 构建门禁）
+//   course URL 自检（端点面 + 静态别名 + 404 信封）
+//   shell              API 契约自检：shared/contract 路由表逐条断言已注册
+import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import process from 'node:process';
+import { npmInvocation } from './npm-invocation.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
+
 const SUITES = [
-  { name: 'LingQ（后端 + 前端）', prefix: path.join(ROOT, 'apps', 'lingq') },
-  { name: 'Immerso', prefix: path.join(ROOT, 'apps', 'immerso') },
+  { name: 'reader（LingQ 血统 vitest 后端+前端；含 course React 化后 port 的全部套件）', invoke: npmInvocation(['test', '--prefix', 'apps/lingq']) },
+  { name: 'dev 编排冒烟', cmd: process.execPath, args: ['--test', 'scripts/dev-all-smoke.test.mjs', 'scripts/npm-invocation.test.mjs'] },
+  { name: '聚合复习来源状态', cmd: process.execPath, args: ['--test', 'scripts/review-today.test.mjs'] },
+  { name: '桌面外观持久化', cmd: process.execPath, args: ['--test', 'apps/lingq/desktop/appearance.test.cjs'] },
+  { name: 'course URL 自检（端点面 + 静态别名 + 404 信封）', cmd: process.execPath, args: ['shell/lib/course-url-check.mjs'] },
+  { name: 'shell（API 契约自检）', cmd: process.execPath, args: ['shell/lib/contract-check.mjs'] },
+  { name: 'Bug 录制与回放接口', cmd: process.execPath, args: ['--test', 'shell/lib/bug-capture.test.mjs'] },
+  { name: '字幕导入与阅读课程归属', cmd: process.execPath, args: ['--test', 'scripts/subtitle-import.test.mjs'] },
 ];
 
-const paint = (text, code) => `\u001b[${code}m${text}\u001b[0m`;
-const results = [];
-
+let failed = 0;
 for (const suite of SUITES) {
-  console.log(paint(`\n━━━ ${suite.name} ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`, '1'));
-  const run = spawnSync('npm', ['test', '--prefix', suite.prefix], { stdio: 'inherit' });
-  const code = run.status ?? 1;
-  results.push({ name: suite.name, code });
-  console.log(paint(`━━━ ${suite.name} 退出码 ${code} ━━━`, code === 0 ? '32' : '31'));
+  process.stdout.write(`\n=== ${suite.name} ===\n`);
+  const { cmd, args: cmdArgs } = suite.invoke || suite;
+  const code = await new Promise((resolve) => {
+    const child = spawn(cmd, cmdArgs, { cwd: ROOT, stdio: 'inherit' });
+    child.on('exit', resolve);
+  });
+  if (code !== 0) {
+    failed += 1;
+    process.stderr.write(`✗ ${suite.name} 失败（退出码 ${code}）\n`);
+  } else {
+    process.stdout.write(`✓ ${suite.name} 通过\n`);
+  }
 }
 
-console.log(paint('\n── 测试汇总 ─────────────────────────────────', '1'));
-for (const result of results) {
-  console.log(`  ${result.code === 0 ? paint('✅ 通过', '32') : paint('❌ 失败', '31')}  ${result.name}`);
+if (failed > 0) {
+  process.stderr.write(`\n${failed} 套测试失败\n`);
+  process.exit(1);
 }
-
-const failed = results.filter((r) => r.code !== 0);
-if (failed.length === 0) {
-  console.log(paint('\n全部测试套件通过。', '32'));
-  process.exit(0);
-}
-console.log(paint(`\n${failed.length} 个套件失败。`, '31'));
-process.exit(1);
+process.stdout.write('\n全部测试通过\n');
