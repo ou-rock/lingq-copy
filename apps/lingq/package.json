@@ -5,6 +5,7 @@
   "private": true,
   "main": "desktop/main.cjs",
   "description": "Self-hosted language learning platform",
+  "homepage": "https://github.com/ou-rock/lingq-copy",
   "workspaces": [
     "backend",
     "frontend"
