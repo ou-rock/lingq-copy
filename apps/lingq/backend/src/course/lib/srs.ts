@@ -69,7 +69,8 @@ export function extractVocab(course: Course): VocabEntry[] {
           add(screen.text!, screen.scene, lesson.id);
         } else if (screen.type === 'choice') {
           const opt = screen.options![screen.answer!];
-          if (opt) add(screen.prompt!.text!, opt.scene, lesson.id);
+          // 看图选择题把场景挂在题目上（scene/sceneImage），选项只有文字：回退到题目场景
+          if (opt) add(screen.prompt!.text!, opt.scene || screen.scene, lesson.id);
         }
       }
     }

@@ -17,7 +17,7 @@ afterAll(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); fs.rmSync(scratch, {
 
 it('共享网关对公开教材和私有文本的 TTS 都返回 private；独立部署只允许发布原句的默认发音缓存', async () => {
   const { createCourseApp } = await import('./app');
-  const { capabilities } = await import('./stepfun');
+  const { capabilities, DEFAULT_TTS_VOLUME } = await import('./stepfun');
   const { PUBLIC_DIR } = await import('./paths');
   const dir = path.join(PUBLIC_DIR, 'data', 'catalog');
   const manifest = JSON.parse(fs.readFileSync(path.join(dir,'manifest.json'),'utf8'));
@@ -27,7 +27,7 @@ it('共享网关对公开教材和私有文本的 TTS 都返回 private；独立
   const standalone = createCourseApp();
   const mounted = createCourseApp(async () => 'member-probe');
   for (const text of [published, privateText]) {
-    const key = createHash('sha1').update(`${capabilities().models.tts}|ja-JP|1||neutral|${text}`).digest('hex');
+    const key = createHash('sha1').update(`${capabilities().models.tts}|ja-JP|1||neutral|vol=${DEFAULT_TTS_VOLUME}|${text}`).digest('hex');
     fs.writeFileSync(path.join(scratch,key+'.mp3'), Buffer.from('synthetic-audio'));
     for (const app of [standalone, mounted]) {
       const res = await request(app).post('/api/tts').send({ text, lang:'ja-JP', speed:1 }).expect(200);

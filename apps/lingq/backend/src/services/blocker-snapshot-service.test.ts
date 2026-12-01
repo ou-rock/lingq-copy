@@ -56,25 +56,35 @@ import {
   onWordStateChanged,
   processNextBlockerJob,
   requestManualBlockerRecompute,
+  resolveSuppressionLevel,
   resolveWordLevelFromMaps,
   hasPendingBlockerJobs,
   resumePendingBlockerJobs,
 } from './blocker-snapshot-service';
 
-describe('resolveWordLevelFromMaps', () => {
+describe('resolveSuppressionLevel (blocker suppression path)', () => {
   const exact = new Map([['gehen', 4]]);
   const lower = new Map([['gehen', 4]]);
 
   it('does not suppress capitalized Gehen when only lowercase gehen is known', () => {
-    expect(resolveWordLevelFromMaps(exact, lower, 'Gehen')).toBe(0);
+    expect(resolveSuppressionLevel(exact, lower, 'Gehen')).toBe(0);
   });
 
   it('matches exact word', () => {
-    expect(resolveWordLevelFromMaps(exact, lower, 'gehen')).toBe(4);
+    expect(resolveSuppressionLevel(exact, lower, 'gehen')).toBe(4);
   });
 
   it('still uses case-insensitive fallback for baseForm', () => {
-    expect(resolveWordLevelFromMaps(exact, lower, 'ging', 'Gehen')).toBe(4);
+    expect(resolveSuppressionLevel(exact, lower, 'ging', 'Gehen')).toBe(4);
+  });
+});
+
+describe('resolveWordLevelFromMaps (evaluation path)', () => {
+  const exact = new Map([['bank', 1]]);
+  const lower = new Map([['bank', 1]]);
+
+  it('falls back case-insensitively so BANK matches bank', () => {
+    expect(resolveWordLevelFromMaps(exact, lower, 'BANK')).toBe(1);
   });
 });
 

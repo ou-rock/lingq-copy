@@ -243,8 +243,26 @@ export function resolveWordLevelFromMaps(
   word: string,
   baseForm?: string | null,
 ): number {
-  // Suppression path is exact-only: a known lowercase "gehen" must not hide
-  // the capitalized "Gehen". The lowercase fallback applies to baseForm only.
+  // Evaluation path: case-insensitive fallback keeps single-word and /batch
+  // lookups consistent (BANK resolves to the level of "bank").
+  return exact.get(word)
+    ?? lower.get(word.toLowerCase())
+    ?? (baseForm && baseForm !== '*' ? exact.get(baseForm) : undefined)
+    ?? (baseForm && baseForm !== '*' ? lower.get(baseForm.toLowerCase()) : undefined)
+    ?? 0;
+}
+
+/**
+ * Suppression path (deciding whether a blocker is already mastered and can be hidden):
+ * the surface form is exact-only, so a known lowercase "gehen" must not hide the
+ * capitalized "Gehen". The lowercase fallback applies to baseForm only.
+ */
+export function resolveSuppressionLevel(
+  exact: Map<string, number>,
+  lower: Map<string, number>,
+  word: string,
+  baseForm?: string | null,
+): number {
   return exact.get(word)
     ?? (baseForm && baseForm !== '*' ? exact.get(baseForm) : undefined)
     ?? (baseForm && baseForm !== '*' ? lower.get(baseForm.toLowerCase()) : undefined)
@@ -1038,7 +1056,7 @@ export async function evaluateLessonComprehension(
       continue;
     }
     const baseForm = tok.base_form && tok.base_form !== '*' ? tok.base_form.trim() : '';
-    const readerLevel = resolveWordLevelFromMaps(exactLevelMap, lowerLevelMap, word, baseForm);
+    const readerLevel = resolveSuppressionLevel(exactLevelMap, lowerLevelMap, word, baseForm);
     if (readerLevel >= 4) continue;
     const inTitle = Boolean(
       titleLower && (titleLower.includes(word.toLowerCase()) || (baseForm && titleLower.includes(baseForm.toLowerCase())))
@@ -1408,7 +1426,7 @@ export function getLessonBlockers(
     const orderedKeys = payload.blockers;
     const blockers: LessonBlockerEntry[] = [];
     for (const word of orderedKeys) {
-      const liveLevel = resolveWordLevelFromMaps(exact, lower, word);
+      const liveLevel = resolveSuppressionLevel(exact, lower, word);
       if (liveLevel >= 4) continue;
       const rec = payload.words[word];
       if (!rec) continue;
@@ -1584,7 +1602,7 @@ export function getUnifiedFocusBlockers(
 
   const activeBlockerMap = new Map<string, number>();
   for (const word of payload.blockers) {
-    const liveLevel = resolveWordLevelFromMaps(exact, lower, word);
+    const liveLevel = resolveSuppressionLevel(exact, lower, word);
     if (liveLevel >= 4) continue;
     const rec = payload.words[word];
     if (!rec) continue;
