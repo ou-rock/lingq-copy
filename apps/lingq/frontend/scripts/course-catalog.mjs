@@ -27,8 +27,9 @@ export function buildCatalog(root) {
     assets[url] = object(bytes, ext);
   }
   for (const name of ['dialogues.json', 'vocab-bank.json']) asset('/data/' + name, content, name, 'json');
-  const assetDirectories = ['images/curriculum', 'word-images'];
-  if (fs.existsSync(path.join(staticDir, 'images/course-plates'))) assetDirectories.push('images/course-plates');
+  // 图片目录属于不入库的大体积资源（见 .gitignore），干净检出（如 CI）里可能不存在：缺失即跳过
+  const assetDirectories = ['images/curriculum', 'word-images', 'images/course-plates']
+    .filter((dir) => fs.existsSync(path.join(staticDir, dir)));
   for (const subdir of assetDirectories) {
     function visit(rel) {
       for (const entry of fs.readdirSync(path.join(staticDir, rel), { withFileTypes: true })) {
