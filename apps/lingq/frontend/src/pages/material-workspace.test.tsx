@@ -59,6 +59,15 @@ function selectWith(optionValue: string): HTMLSelectElement {
   return control;
 }
 
+// LessonListPage also loads the recently-read row and the folder list on mount.
+// Answer those side requests with empty lists so each test only observes the
+// lesson-list requests it is asserting on.
+function sideRequest(url: string): Response | null {
+  const { pathname } = new URL(url, 'http://test');
+  if (pathname.endsWith('/lessons/recent') || pathname.endsWith('/folders')) return Response.json({ items: [] });
+  return null;
+}
+
 function requestBody(body: BodyInit | undefined | null): Record<string, unknown> {
   if (body instanceof FormData) return Object.fromEntries(body.entries());
   if (typeof body !== 'string') throw new Error('Expected JSON or multipart acquisition payload');
@@ -178,6 +187,8 @@ describe('Reader material workspace', () => {
     let stale = false;
     const seen: Array<string | null> = [];
     vi.stubGlobal('fetch', async (url: string) => {
+      const side = sideRequest(url);
+      if (side) return side;
       const cursor = new URL(url,'http://test').searchParams.get('cursor');
       seen.push(cursor);
       if (stale && cursor) return Response.json({error:'changed'},{status:409});
@@ -200,6 +211,8 @@ describe('Reader material workspace', () => {
     const calls: Array<{q:string|null; signal:AbortSignal}> = [];
     let release: (()=>void) | undefined;
     vi.stubGlobal('fetch', async (url:string, init:RequestInit) => {
+      const side = sideRequest(url);
+      if (side) return side;
       const q = new URL(url,'http://test').searchParams.get('q');
       calls.push({q,signal:init.signal!});
       if (q === 'ABC') await new Promise<void>(resolve=>{release=resolve;});
@@ -224,10 +237,11 @@ describe('Reader material workspace', () => {
   it('can switch a browser back to the legacy array API', async () => {
     localStorage.setItem('reader.lessonSummary','0');
     try {
-      const fetchMock = vi.fn(async (_url:string)=>Response.json([]));
+      const fetchMock = vi.fn(async (url:string)=>sideRequest(url) ?? Response.json([]));
       vi.stubGlobal('fetch',fetchMock);
       await act(async()=>root.render(<MemoryRouter><LessonListPage /></MemoryRouter>));
-      expect(fetchMock.mock.calls[0][0]).toMatch(/^\/reader\/api\/lessons\?/);
+      const listCalls = fetchMock.mock.calls.map(call => call[0]).filter(url => sideRequest(url) === null);
+      expect(listCalls[0]).toMatch(/^\/reader\/api\/lessons\?/);
     } finally { localStorage.removeItem('reader.lessonSummary'); }
   });
 
@@ -256,7 +270,8 @@ describe('Reader material workspace', () => {
 });
 
 it('opens the private catalog or Add from the posted Discovery links under the Reader mount', async () => {
-  vi.stubGlobal('fetch', vi.fn(async (url: string) => Response.json(url.includes('/lessons/summary') ? { items: [], nextCursor: null } : [])));
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => sideRequest(url)
+    ?? Response.json(url.includes('/lessons/summary') ? { items: [], nextCursor: null } : [])));
   await act(async () => root.render(<MemoryRouter basename="/reader" initialEntries={['/reader/discovery']}>
     <Routes>
       <Route path="/discovery" element={<DiscoveryPage />} />

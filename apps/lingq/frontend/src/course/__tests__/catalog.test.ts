@@ -51,6 +51,9 @@ describe('公开课程版本和离线包', () => {
     const a = release('a'), b = release('b'), c = release('c');
     let current = a;
     let broken = '';
+    // readCatalog is network-first: online it serves the latest manifest, and only
+    // falls back to the installed version when the network is unavailable.
+    let offline = false;
     const contents = new Map<string, Response>();
     const cache = {
       match: async (key: string) => contents.get(key)?.clone(),
@@ -60,6 +63,7 @@ describe('公开课程版本和离线包', () => {
     };
     const sandbox = vm.createContext({ self: { registration: { scope }, addEventListener() {} }, URL, Response, TextEncoder,
       crypto: webcrypto, caches: { open: async () => cache }, fetch: async (url: string) => {
+        if (offline) throw new TypeError('Failed to fetch');
         if (url === base + 'manifest.json') return Response.json(current);
         const name = url.slice((base + 'objects/').length);
         counts.set(name, (counts.get(name) || 0) + 1);
@@ -72,7 +76,10 @@ describe('公开课程版本和离线包', () => {
     current = b;
     broken = b.courses[0].units[0].lessons[8].shard + '.json';
     await expect(sync()).rejects.toThrow('校验失败');
+    // A failed install must not replace the installed package: offline readers still get version a.
+    offline = true;
     expect((await read()).version).toBe(a.version);
+    offline = false;
     broken = '';
     expect(await sync()).toBe(b.version);
     expect((await read()).version).toBe(b.version);
