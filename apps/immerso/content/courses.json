@@ -185207,19 +185207,19 @@
               "scene": "🕘"
             },
             {
-              "text": "Ihr Bruder fragt: „Hast du jetzt Zeit?“",
+              "text": "Ein Freund ist am Handy: „Kannst du jetzt kommen?“",
               "scene": "🕘"
             },
             {
-              "text": "Nora sagt: „Ich frühstücke noch. Komm doch um zehn!“",
+              "text": "„Jetzt nicht. Um zehn Uhr habe ich Zeit.“",
               "scene": "🕘"
             },
             {
-              "text": "Um zehn klingelt es. Ihr Bruder hat ein Buch dabei.",
+              "text": "Um zehn Uhr ist ihr Freund da. Er hat ein Buch.",
               "scene": "🕘"
             },
             {
-              "text": "Sie lesen zusammen bis zwölf.",
+              "text": "Bis zwölf Uhr sind sie zusammen.",
               "scene": "🕘"
             }
           ],
@@ -185232,23 +185232,23 @@
           "scene": "🎨",
           "sentences": [
             {
-              "text": "„Gehen wir heute schwimmen?“, fragt Tom.",
+              "text": "Lea und Kim haben heute frei.",
               "scene": "🎨"
             },
             {
-              "text": "„Heute möchte ich lieber malen“, sagt Ela.",
+              "text": "Lea möchte schwimmen. Kim möchte malen.",
               "scene": "🎨"
             },
             {
-              "text": "„Was malst du?“ – „Unser Haus.“",
+              "text": "Kim möchte ein Haus malen.",
               "scene": "🎨"
             },
             {
-              "text": "Tom holt Papier und zwei Stifte.",
+              "text": "Sie holen Papier und zwei Bleistifte.",
               "scene": "🎨"
             },
             {
-              "text": "„Ich male den Garten“, sagt er. Ela lacht: „Und ich male die Katze!“",
+              "text": "Dann malen sie zusammen. Morgen schwimmen sie.",
               "scene": "🎨"
             }
           ],
@@ -185261,23 +185261,23 @@
           "scene": "🏭",
           "sentences": [
             {
-              "text": "Am Montag beginnt die Pause um elf.",
+              "text": "Die Pause ist um zwölf Uhr.",
               "scene": "🏭"
             },
             {
-              "text": "Heute bleibt das Band schon um halb elf stehen.",
+              "text": "Heute steht das Band schon um zehn Uhr.",
               "scene": "🏭"
             },
             {
-              "text": "„Machen wir jetzt Pause?“, fragt Deniz.",
+              "text": "Lea: „Ist jetzt Pause?“",
               "scene": "🏭"
             },
             {
-              "text": "„Ja“, sagt Mia. „Danach prüfen wir die Maschine.“",
+              "text": "„Ja. Wir essen in der Pause.“",
               "scene": "🏭"
             },
             {
-              "text": "Deniz packt sein Brot aus. Als die Glocke klingelt, sind beide wieder am Band.",
+              "text": "Danach klingelt die Glocke. Das Band läuft wieder.",
               "scene": "🏭"
             }
           ],
@@ -185290,23 +185290,23 @@
           "scene": "🩺",
           "sentences": [
             {
-              "text": "Ben fragt seine Nachbarin: „Kannst du heute beim Umzug helfen?“",
+              "text": "Kim: „Kannst du heute beim Umzug helfen?“",
               "scene": "🩺"
             },
             {
-              "text": "„Heute passt es schlecht. Ich muss zum Arzt. Morgen habe ich aber Zeit.“",
+              "text": "„Heute passt es nicht. Heute habe ich einen Arzttermin.“",
               "scene": "🩺"
             },
             {
-              "text": "Ben braucht heute vor allem Kartons.",
+              "text": "„Morgen kann ich beim Umzug helfen.“",
               "scene": "🩺"
             },
             {
-              "text": "„Die stehen bei mir im Keller“, sagt sie.",
+              "text": "„Gut. Ich schreibe dir eine Nachricht.“",
               "scene": "🩺"
             },
             {
-              "text": "„Du kannst sie gleich holen.“",
+              "text": "„Ja. Ich rufe dich heute Abend an.“",
               "scene": "🩺"
             }
           ],
@@ -185319,23 +185319,23 @@
           "scene": "🎫",
           "sentences": [
             {
-              "text": "Kurz vor dem Konzert fehlen im Saal noch drei Plakate.",
+              "text": "Heute ist Musik im Haus. Die Plakate hängen noch nicht.",
               "scene": "🎫"
             },
             {
-              "text": "Draußen warten bereits die ersten Gäste.",
+              "text": "Die Gäste warten vor der Tür. Es regnet.",
               "scene": "🎫"
             },
             {
-              "text": "Jule schlägt vor: „Lass uns zuerst die Tickets prüfen, damit niemand im Regen stehen muss.“",
+              "text": "Lea: „Zuerst überprüfen wir die Tickets. Dann warten die Gäste nicht im Regen.“",
               "scene": "🎫"
             },
             {
-              "text": "Karim ist einverstanden. Während er die Gäste begrüßt, hängt Jule die Plakate auf.",
+              "text": "„Gut. Die Plakate hängen wir später auf.“",
               "scene": "🎫"
             },
             {
-              "text": "Zum ersten Lied sitzen alle im Trockenen.",
+              "text": "Die Musiker stimmen ihre Gitarren. Jetzt sind alle Gäste im Haus.",
               "scene": "🎫"
             }
           ],
@@ -185348,23 +185348,23 @@
           "scene": "📷",
           "sentences": [
             {
-              "text": "Mara braucht ein Bild für das Vereinsheft.",
+              "text": "Das Heft erscheint am Freitag. Mara braucht noch ein Foto.",
               "scene": "📷"
             },
             {
-              "text": "Nils möchte gern über das Projekt berichten, aber sein Gesicht soll privat bleiben.",
+              "text": "Mara hält die Kamera bereit. Aber Nils möchte nicht auf dem Foto sein.",
               "scene": "📷"
             },
             {
-              "text": "„Darf ich stattdessen dein Plakat fotografieren?“, fragt Mara.",
+              "text": "Nils möchte im Heft nur seinen Namen lesen.",
               "scene": "📷"
             },
             {
-              "text": "Nils nickt. „Schreib meinen Namen darunter. Dann wissen die Leser, wer es gemalt hat.“",
+              "text": "Mara: „Gut. Ich mache ein Foto von dem Plakat.“",
               "scene": "📷"
             },
             {
-              "text": "Vor dem Druck zeigt Mara ihm die fertige Seite.",
+              "text": "Die Gruppe malt ein neues Plakat. Am Freitag ist das Foto im Heft.",
               "scene": "📷"
             }
           ],
