@@ -163,6 +163,46 @@ describe('comprehension：Jev 理解度判定', () => {
     expect(spy.mock.calls.length).toBe(before);
   });
 
+  it('Jev 失败后首次成功调用触发一次恢复通知（冷却期内不触发）', async () => {
+    withKey();
+    const listener = vi.fn();
+    const off = comp.onJevRecovered(listener);
+    try {
+      vi.stubGlobal('fetch', vi.fn(async () => new Response('boom', { status: 500 })));
+      await comp.judgeComprehension({ lang: 'ja', known: [], items: ITEMS });
+      expect(comp.inCooldown()).toBe(true);
+      expect(listener).not.toHaveBeenCalled();
+
+      // 冷却过期后 Jev 恢复
+      const realNow = Date.now();
+      const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(realNow + 61_000);
+      vi.stubGlobal('fetch', vi.fn(async (_u: string, init: any) => {
+        const body = JSON.parse(init.body);
+        const answers: Record<string, unknown> = {};
+        for (const k of Object.keys(body.questions)) {
+          answers[k] = k.startsWith('effort:')
+            ? { type: 'choice', choice: 'light', confidence: 0.5, probabilities: {} }
+            : { type: 'noul', noul: 0.5 };
+        }
+        return new Response(JSON.stringify({ model: 'jev-1.14.0', answers }), {
+          status: 200, headers: { 'content-type': 'application/json' },
+        });
+      }));
+      try {
+        const r = await comp.judgeComprehension({ lang: 'ja', known: ['x'], items: ITEMS });
+        expect(r.available).toBe(true);
+        expect(listener).toHaveBeenCalledTimes(1);
+        // 已恢复状态下再次成功不重复通知
+        await comp.judgeComprehension({ lang: 'ja', known: ['y'], items: ITEMS });
+        expect(listener).toHaveBeenCalledTimes(1);
+      } finally {
+        nowSpy.mockRestore();
+      }
+    } finally {
+      off();
+    }
+  });
+
   it('缓存命中不重复计费：同一词库 + 同一词组第二次不发请求', async () => {
     withKey();
     const spy = vi.fn(async (_u: string, init: any) => {

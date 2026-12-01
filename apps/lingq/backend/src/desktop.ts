@@ -122,6 +122,16 @@ async function start(): Promise<void> {
   });
 
   server.once('listening', () => {
+    // Restart recovery: drain jobs reset from 'running' to 'pending' at DB init.
+    try {
+      const { getDatabase } = require('./db/database') as typeof import('./db/database');
+      const { resumePendingBlockerJobs } = require('./services/blocker-snapshot-service') as
+        typeof import('./services/blocker-snapshot-service');
+      getDatabase();
+      resumePendingBlockerJobs();
+    } catch {
+      log.fail('SERVICE_FAILED', { component: 'desktop', operation: 'blocker-resume' });
+    }
     const address = server.address();
     if (!address || typeof address === 'string') {
       const message = 'Desktop API server did not expose a TCP port.';

@@ -372,13 +372,55 @@ export function inCooldown(now = Date.now()): boolean {
   return now < cooldownUntil;
 }
 
+/** 距冷却结束的毫秒数（未冷却返回 0）。 */
+export function cooldownRemainingMs(now = Date.now()): number {
+  return Math.max(0, cooldownUntil - now);
+}
+
+// Jev 恢复通知：用回调注册而非直接 import 队列模块，避免循环依赖。
+// 触发时机：冷却到期，或失败后的首次成功调用。
+const recoveryListeners = new Set<() => void>();
+let jevDegraded = false;
+let recoveryTimer: NodeJS.Timeout | null = null;
+
+export function onJevRecovered(listener: () => void): () => void {
+  recoveryListeners.add(listener);
+  return () => recoveryListeners.delete(listener);
+}
+
+function notifyJevRecovered(): void {
+  for (const listener of [...recoveryListeners]) {
+    try { listener(); } catch { /* 恢复通知不得影响主流程 */ }
+  }
+}
+
 function enterCooldown(now = Date.now(), ms = 60_000): void {
   cooldownUntil = Math.max(cooldownUntil, now + ms);
+  jevDegraded = true;
+  if (process.env.VITEST) return;
+  if (recoveryTimer) clearTimeout(recoveryTimer);
+  // 冷却到期时只踢一次队列；若服务仍不可用，worker 会再次进入冷却，不会连续轰炸。
+  recoveryTimer = setTimeout(() => {
+    recoveryTimer = null;
+    notifyJevRecovered();
+  }, Math.max(0, cooldownUntil - Date.now()) + 50);
+  if (typeof recoveryTimer.unref === 'function') recoveryTimer.unref();
+}
+
+function markJevSuccess(): void {
+  if (!jevDegraded) return;
+  jevDegraded = false;
+  notifyJevRecovered();
 }
 
 /** 测试用：清空冷却。 */
 export function resetCooldown(): void {
   cooldownUntil = 0;
+  jevDegraded = false;
+  if (recoveryTimer) {
+    clearTimeout(recoveryTimer);
+    recoveryTimer = null;
+  }
 }
 
 function assignQuestionIds<T extends { key: string }>(items: T[]): Array<{ item: T; qid: string }> {
@@ -516,6 +558,7 @@ export async function judgeComprehension(
   if (!local) {
     try {
       result = await judge(state, questions);
+      markJevSuccess();
     } catch (err) {
       jevError = String((err as Error)?.message || err);
       enterCooldown();
@@ -939,6 +982,7 @@ export async function analyzeTextDemand(input: AnalyzeTextDemandInput): Promise<
     };
     try {
       const r = await judge(state, questions);
+      markJevSuccess();
       const syn = scoreAnswerToDemand(r.answers.syntax_demand as ScoreAnswer, heuristic.syntaxDemand);
       const disc = scoreAnswerToDemand(r.answers.discourse_demand as ScoreAnswer, heuristic.discourseDemand);
       const domDem = scoreAnswerToDemand(r.answers.domain_demand as ScoreAnswer, heuristic.domainDemand);
@@ -1179,6 +1223,7 @@ export async function judgeArticleImpact(
 
       try {
         const res = await judge(state, questions);
+        markJevSuccess();
         anyAvailable = true;
         for (const { item, qid } of chunkWithQid) {
           const a = res.answers[qid];

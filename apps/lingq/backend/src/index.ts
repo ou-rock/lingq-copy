@@ -8,6 +8,8 @@ import 'dotenv/config';
 import app from './server';
 import { initializeTokenizers } from './tokenizers/tokenizer-service';
 import { log } from './logging';
+import { getDatabase } from './db/database';
+import { resumePendingBlockerJobs } from './services/blocker-snapshot-service';
 
 const parsedPort = Number.parseInt(process.env.PORT || '3001', 10);
 const PORT = Number.isInteger(parsedPort) && parsedPort > 0 && parsedPort <= 65535
@@ -21,6 +23,13 @@ async function start() {
 
   const server = app.listen(PORT, BIND_HOST, () => {
     log.info('SERVICE_STARTED', { port: PORT });
+    // Restart recovery: database init reset 'running' jobs to 'pending'; drain them now.
+    try {
+      getDatabase();
+      resumePendingBlockerJobs();
+    } catch {
+      log.fail('SERVICE_FAILED', { operation: 'blocker-resume' });
+    }
   });
   server.once('error', () => {
     log.fail('SERVICE_FAILED', { operation: 'listen', port: PORT });

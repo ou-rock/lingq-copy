@@ -56,7 +56,27 @@ import {
   onWordStateChanged,
   processNextBlockerJob,
   requestManualBlockerRecompute,
+  resolveWordLevelFromMaps,
+  hasPendingBlockerJobs,
+  resumePendingBlockerJobs,
 } from './blocker-snapshot-service';
+
+describe('resolveWordLevelFromMaps', () => {
+  const exact = new Map([['gehen', 4]]);
+  const lower = new Map([['gehen', 4]]);
+
+  it('does not suppress capitalized Gehen when only lowercase gehen is known', () => {
+    expect(resolveWordLevelFromMaps(exact, lower, 'Gehen')).toBe(0);
+  });
+
+  it('matches exact word', () => {
+    expect(resolveWordLevelFromMaps(exact, lower, 'gehen')).toBe(4);
+  });
+
+  it('still uses case-insensitive fallback for baseForm', () => {
+    expect(resolveWordLevelFromMaps(exact, lower, 'ging', 'Gehen')).toBe(4);
+  });
+});
 
 function makeApp() {
   const app = express();
@@ -164,6 +184,16 @@ describe('Blocker Snapshot Service & Queue', () => {
     expect(warm.computedAt).toBeTruthy();
     expect(warm.blockers.map((b) => b.word).sort()).toEqual(['Garten', 'Schlüssel']);
     expect(mockJudgeComprehension.mock.calls.length).toBe(callsAfterCompute);
+  });
+
+  it('resumePendingBlockerJobs reports pending jobs and is a safe no-op under vitest', () => {
+    const db = getDatabase();
+    expect(hasPendingBlockerJobs(db)).toBe(false);
+    expect(resumePendingBlockerJobs(db)).toBe(false);
+    importText('Der Garten hat einen Schlüssel.', 'german', 'Garten', user.id);
+    getLessonBlockers(db.prepare('SELECT id FROM lessons LIMIT 1').pluck().get() as string, user.id);
+    expect(hasPendingBlockerJobs(db)).toBe(true);
+    expect(resumePendingBlockerJobs(db)).toBe(true);
   });
 
   it('applies Layer-1 suppression for L4/L5 while keeping L2/L3 frozen without recompute', async () => {

@@ -6,6 +6,7 @@ import {
   inCooldown,
   judgeArticleImpact,
   judgeComprehension,
+  onJevRecovered,
   type JudgeSource,
 } from '../course/comprehension';
 import { keyPresent } from '../course/typesafe';
@@ -236,14 +237,15 @@ function loadLevelMaps(
   return { exact, lower, known, knownHash };
 }
 
-function resolveWordLevelFromMaps(
+export function resolveWordLevelFromMaps(
   exact: Map<string, number>,
   lower: Map<string, number>,
   word: string,
   baseForm?: string | null,
 ): number {
+  // Suppression path is exact-only: a known lowercase "gehen" must not hide
+  // the capitalized "Gehen". The lowercase fallback applies to baseForm only.
   return exact.get(word)
-    ?? lower.get(word.toLowerCase())
     ?? (baseForm && baseForm !== '*' ? exact.get(baseForm) : undefined)
     ?? (baseForm && baseForm !== '*' ? lower.get(baseForm.toLowerCase()) : undefined)
     ?? 0;
@@ -1135,6 +1137,43 @@ function scheduleWorkerTick(delayMs = 50): void {
   }, delayMs);
   if (typeof workerTimer.unref === 'function') workerTimer.unref();
 }
+
+/** 队列里是否有待处理任务（含延后重试的）。 */
+export function hasPendingBlockerJobs(db: Database = getDatabase()): boolean {
+  const row = db.prepare(
+    `SELECT 1 AS one FROM blocker_recompute_queue WHERE status = 'pending' LIMIT 1`
+  ).get();
+  return Boolean(row);
+}
+
+/**
+ * 启动时调用一次：database.ts 已把 running 任务复位为 pending，
+ * 这里在有待处理任务时立即拉起 worker。测试环境下 scheduleWorkerTick 为空操作。
+ */
+export function resumePendingBlockerJobs(db: Database = getDatabase()): boolean {
+  try {
+    if (!hasPendingBlockerJobs(db)) return false;
+  } catch {
+    return false;
+  }
+  scheduleWorkerTick(0);
+  return true;
+}
+
+// Jev 恢复（成功调用 / 冷却到期）→ 轻量踢一次队列。冷却中不会触发，不会轰炸故障服务。
+onJevRecovered(() => {
+  if (inCooldown()) return;
+  try {
+    // 冷却期间被延后 60s 的任务立即变为可执行
+    getDatabase().prepare(
+      `UPDATE blocker_recompute_queue SET next_retry_at = NULL
+       WHERE status = 'pending' AND last_error = 'TypeSafe 冷却中'`
+    ).run();
+    resumePendingBlockerJobs();
+  } catch {
+    /* 数据库未初始化等情况忽略 */
+  }
+});
 
 async function runWorkerLoop(): Promise<void> {
   if (workerRunning) return;
