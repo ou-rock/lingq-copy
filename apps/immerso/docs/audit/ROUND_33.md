@@ -1,7 +1,7 @@
 # 第三十三轮全面扫描报告（创造性改进专项：F-33 SRS Leitner → FSRS 🟡→✅）
 
 - 扫描时间：2026-11-20（Round 33，cron 周期监控轮；N = 上一轮 32 + 1）
-- 仓库：`/mnt/c/Users/DELL/lingq-rosetta`（course 模块 = `apps/immerso`）
+- 仓库：`~/lingq-rosetta`（course 模块 = `apps/immerso`）
 - 策略：功能逐项核对 → 前端页面点检 → 深审 `server/library/export.js` + `public/js/views/dashboard.js`（均无缺陷）→ **点检零发现 → 按规则启动创造性改进专项轮：F-33** → 实现（含反向验证）→ 复验 → 收敛判定
 - 测试基线：**182 项，182 通过，0 失败，0 取消**（177 基线 + 5 条 FSRS 回归）
 - 本周期源码改动：`packages/shared/srs.js`（FSRS 引擎 + Leitner 惰性迁移）、`packages/shared/package.json` + `packages/shared/node_modules`（ts-fsrs@5.4.2——内核首个运行时依赖）、`packages/shared/index.d.ts`（FsrsCard 类型）、`apps/immerso/server/data/srs.js`（门面）、`server/data/merge.js` + `server/library/analyze.js`（masteryOf 口径）、4 个测试文件

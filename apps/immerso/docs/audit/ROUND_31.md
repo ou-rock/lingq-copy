@@ -1,7 +1,7 @@
 # 第三十一轮全面扫描报告（创造性改进：F-45 德语发音专项——转写等价）
 
 - 扫描时间：2026-11-20（Round 31，cron 周期监控轮；N = 上一轮 30 + 1）
-- 仓库：`/mnt/c/Users/DELL/lingq-rosetta`（course 模块 = `apps/immerso`）
+- 仓库：`~/lingq-rosetta`（course 模块 = `apps/immerso`）
 - 策略：功能逐项核对 → 前端页面点检 → bug 扫描 → **点检零发现 → 按规则启动创造性改进** → 修复（含反向验证）→ 复验 → 收敛判定
 - 测试基线：**176 项，176 通过，0 失败，0 取消**（175 基线 + 1 条 F-45 回归）
 - 本周期源码改动：`public/js/speech.js`（德语转写等价折叠，三条比较链路）、`tests/frontend.test.js`（F-45 专测 + 既有德语混合用例随新语义更新）

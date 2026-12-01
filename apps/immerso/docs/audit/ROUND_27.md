@@ -1,7 +1,7 @@
 # 第二十七轮全面扫描报告（修复 2 项：语音上游无超时 + 导出品牌残留）
 
 - 扫描时间：2026-11-20（Round 27，cron 周期监控轮；N = 上一轮 26 + 1）
-- 仓库：`/mnt/c/Users/DELL/lingq-rosetta`（course 模块 = `apps/immerso`）
+- 仓库：`~/lingq-rosetta`（course 模块 = `apps/immerso`）
 - 策略：功能逐项核对 → 前端页面点检（复跑）→ 深审 `server/stepfun.js` / `server/config.js` / `server/data/merge.js`（历史未逐行审过）→ bug 扫描 → 修复（含反向验证）→ 复验 → 收敛判定
 - 测试基线：**164 项，164 通过，0 失败，0 取消**（163 基线 + 本轮 1 条超时回归）
 - 本周期源码改动：`server/stepfun.js`（BUG-FA-27-01）、`server/data/merge.js` + `server/routes/api.js` + `public/js/views/settings.js` + 4 处测试断言（BUG-FA-27-02）、`tests/api.test.js`（新增回归）

@@ -1,6 +1,6 @@
 # lingq-full-functional-audit 执行记忆
 
-working directory = /mnt/c/Users/DELL/lingq-rosetta（langRock 单体重构版）
+working directory = ~/lingq-rosetta（langRock 单体重构版）
 
 - 2026-11-21: 重构后 API 前缀从 `/api/*` 变为 `/reader/api/*`（shell 网关单一入口 4310）→ 点检脚本需先 `sed "s|'/api/|'/reader/api/|g"` 复制到 tmp/audit/scripts 再用；原 skill 脚本直接跑会 404。
 - 2026-11-21: 重构后新增登录墙，首启必须创建管理员；会话为 httpOnly cookie `lingq_session`。

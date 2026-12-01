@@ -1,7 +1,7 @@
 # 第二十九轮全面扫描报告（创造性改进：F-03 语调变体透传 🟡→✅）
 
 - 扫描时间：2026-11-20（Round 29，cron 周期监控轮；N = 上一轮 28 + 1）
-- 仓库：`/mnt/c/Users/DELL/lingq-rosetta`（course 模块 = `apps/immerso`）
+- 仓库：`~/lingq-rosetta`（course 模块 = `apps/immerso`）
 - 策略：功能逐项核对 → 前端页面点检 → 深审 `public/js/speech.js`（426 行，发音流水线，历史未逐行审）→ bug 扫描 → **点检零发现 → 按规则启动创造性改进（F-03）** → 修复（含反向验证）→ 复验 → 收敛判定
 - 测试基线：**175 项，175 通过，0 失败，0 取消**（171 基线 + 4 条 F-03 回归）
 - 本周期源码改动：`packages/shared/curriculum.js` + `index.d.ts`（TONES）、`apps/immerso/shared/difficulty.js`（门面）、`server/data/store.js` + `server/routes/api.js` + `server/stepfun.js`（默认值/校验/instruction 承载）、`public/js/store.js`、`public/js/speech.js`（穿传 + 缓存键）、`public/js/views/settings.js`（语调选择器）、`views/{lesson,library,review,roleplay,stories,video}.js`（8 处调用点穿传）、3 个测试文件

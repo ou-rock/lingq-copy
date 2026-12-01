@@ -1,0 +1,50 @@
+# langRock CI：每次 push / PR 跑全量测试 + 构建
+# 不需要任何 API key：测试不访问真 StepFun / Jev（var/ 目录不入库）
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            apps/lingq/package-lock.json
+            apps/immerso/package-lock.json
+            shell/package-lock.json
+
+      # 与 `npm run setup` 等价，但用 npm ci 保证按 lockfile 安装
+      # CI 不需要 Electron 二进制，跳过下载以提速
+      - name: Install dependencies
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+        run: |
+          npm ci --prefix apps/lingq
+          npm ci --prefix apps/immerso
+          npm ci --prefix shell
+          node scripts/link-shared.mjs
+
+      - name: Build
+        run: npm run build
+
+      - name: Test
+        run: npm test

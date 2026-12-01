@@ -15,7 +15,8 @@
 //   - course 模块被 shell 以 createRequire(shell/server.mjs) 挂载，解析根在 shell/，
 //     那里只有 express —— 零第三方依赖是硬约束
 
-const REPO = '/mnt/c/Users/DELL/lingq-rosetta';
+// 仓库根：优先读 LANGROCK_REPO，否则用当前工作目录（避免硬编码本机路径）
+const REPO = process.env.LANGROCK_REPO || process.cwd();
 
 const ASK = `
 【用户的三个问题】

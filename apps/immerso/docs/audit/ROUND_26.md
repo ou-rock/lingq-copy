@@ -1,7 +1,7 @@
 # 第二十六轮全面扫描报告（langRock 融合仓首轮 · 新增前端页面点检，修复 2 项融合回归缺陷）
 
 - 扫描时间：2026-11-20（Round 26；**cron 改指 langRock 仓后的首轮**，N = 上一轮 25 + 1）
-- 仓库：`/mnt/c/Users/DELL/lingq-rosetta`（course 模块权威副本即 `apps/immerso`；`rosetta-clone` 为融合前历史快照）
+- 仓库：`~/lingq-rosetta`（course 模块权威副本即 `apps/immerso`；`rosetta-clone` 为融合前历史快照）
 - 策略：功能逐项核对 → **前端页面错误点检（面向用户，本轮新增重点项）** → bug 扫描（npm test / 代码审查 / 服务冒烟）→ 修复（含反向验证）→ 复验 → 收敛判定
 - 测试基线：**163 项，163 通过，0 失败，0 取消**（158 基线 + 本轮 5 条共享内核回归）
 - 本周期源码改动：`packages/shared/theme.js`（BUG-FA-01）、`shell/server.mjs`（BUG-FA-02 + 404 护栏）、`shell/lib/contract-check.mjs`（静态路由回归）、新增 `tests/shared-kernel.test.js`、新增 `scripts/frontend-audit.mjs`（点检工具）、`docs/AGENT-GUIDE.md` §6 改写

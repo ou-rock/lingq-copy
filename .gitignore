@@ -24,6 +24,9 @@ c:*
 *.patch
 *.patch.###
 
+# 本地定时任务状态（每台机器不同）
+.stepcode/cron/
+
 # 临时产物与大体积资源（不入库）
 tmp/
 apps/immerso/public/data/

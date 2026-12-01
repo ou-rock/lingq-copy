@@ -1,7 +1,7 @@
 # 第二十八轮全面扫描报告（创造性改进：F-40 日语书写三档开关 🟡→✅）
 
 - 扫描时间：2026-11-20（Round 28，cron 周期监控轮；N = 上一轮 27 + 1；中途因 Windows 环境排障中断后续跑）
-- 仓库：`/mnt/c/Users/DELL/lingq-rosetta`（course 模块 = `apps/immerso`）
+- 仓库：`~/lingq-rosetta`（course 模块 = `apps/immerso`）
 - 策略：功能逐项核对 → 前端页面点检 → 深审 `server/data/store.js` + `public/js/store.js` → bug 扫描 → **点检零发现 → 按新规启动创造性改进（F-40）** → 修复（含反向验证）→ 复验 → 收敛判定
 - 测试基线：**171 项，171 通过，0 失败，0 取消**（164 基线 + 7 条 F-40 回归）
 - 本周期源码改动：`packages/shared/curriculum.js` + `index.d.ts`（KANA_MODES）、`apps/immerso/shared/difficulty.js`（门面）、`server/data/store.js` + `server/routes/api.js`（默认值+校验）、`public/js/store.js`、`public/js/views/settings.js`（三档选择器）、`public/js/views/lesson.js`（三档消费）、4 个测试文件；另有点检工具加固与跨 OS 依赖防护（见第三节）

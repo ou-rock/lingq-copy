@@ -1,7 +1,7 @@
 # 第三十二轮全面扫描报告（深审发现并修复 F-03 遗漏点：speakerButton 语调穿传）
 
 - 扫描时间：2026-11-20（Round 32，cron 周期监控轮；N = 上一轮 31 + 1）
-- 仓库：`/mnt/c/Users/DELL/lingq-rosetta`（course 模块 = `apps/immerso`）
+- 仓库：`~/lingq-rosetta`（course 模块 = `apps/immerso`）
 - 策略：功能逐项核对 → 前端页面点检 → 深审 `public/js/components.js`（共享 UI 组件，历史未逐行审）→ bug 扫描 → 修复（含反向验证）→ 复验 → 收敛判定
 - 测试基线：**177 项，177 通过，0 失败，0 取消**（176 基线 + 1 条遗漏点回归）
 - 本周期源码改动：`public/js/components.js`（speakerButton 补 tone 穿传）、`tests/frontend.test.js`（回归）

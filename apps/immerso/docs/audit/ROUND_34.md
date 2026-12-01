@@ -1,7 +1,7 @@
 # 第三十四轮全面扫描报告（F-33 完善：复习三档评分直通 FSRS Hard 档）
 
 - 扫描时间：2026-11-20（Round 34，cron 周期监控轮；N = 上一轮 33 + 1）
-- 仓库：`/mnt/c/Users/DELL/lingq-rosetta`（course 模块 = `apps/immerso`）
+- 仓库：`~/lingq-rosetta`（course 模块 = `apps/immerso`）
 - 策略：功能逐项核对 → 前端页面点检 → 深审 `public/js/views/review.js`（间隔复习视图，历史未逐行审）→ bug 扫描 → 修复（含反向验证）→ 复验 → 收敛判定
 - 测试基线：**185 项，185 通过，0 失败，0 取消**（182 基线 + 3 条三档评分回归）
 - 本周期源码改动：`packages/shared/srs.js`（grade 接受评分档）、`server/routes/api.js`（rating 透传 + 白名单 400）、`public/js/api.js` + `public/js/views/review.js`（三档接线）、3 个测试文件

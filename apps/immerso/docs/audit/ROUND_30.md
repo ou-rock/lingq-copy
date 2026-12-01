@@ -1,7 +1,7 @@
 # 第三十轮全面扫描报告（修复 dev 代理瞬时抖动类 P1；app.js 深审无缺陷）
 
 - 扫描时间：2026-11-20（Round 30，cron 周期监控轮；N = 上一轮 29 + 1）
-- 仓库：`/mnt/c/Users/DELL/lingq-rosetta`（course 模块 = `apps/immerso`）
+- 仓库：`~/lingq-rosetta`（course 模块 = `apps/immerso`）
 - 策略：功能逐项核对 → 前端页面点检 → bug 扫描 → 深审 `public/js/app.js`（SPA 入口/路由，历史未逐行审）→ 修复 → 复验 → 收敛判定
 - 测试基线：**175 项，175 通过，0 失败，0 取消**（与 Round 29 一致；本轮修复为网关 dev 代理层，course 测试面无新增）
 - 本周期源码改动：`shell/lib/proxy.mjs`（devProxy 瞬时错误重试）
