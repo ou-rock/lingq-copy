@@ -25,10 +25,12 @@ jobs:
             apps/lingq/package-lock.json
             apps/immerso/package-lock.json
             shell/package-lock.json
+            packages/shared/package-lock.json
 
       - name: Install dependencies
         shell: bash
         run: |
+          npm ci --prefix packages/shared
           npm ci --prefix apps/lingq
           npm ci --prefix apps/immerso
           npm ci --prefix shell
