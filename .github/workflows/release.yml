@@ -1,5 +1,12 @@
-# langRock 桌面端发布：推送 v* tag（如 v1.0.0）时打包 Windows 安装包并发布到 GitHub Releases
-# 用法：git tag v1.0.0 && git push origin v1.0.0
+# langRock 桌面端发布（CD）：推送 v* tag 后，三平台并行打包并发布到 GitHub Releases
+#   Windows → .exe（NSIS 安装包 + 免安装版）
+#   macOS   → .dmg（Apple Silicon arm64）
+#   Linux   → .rpm + .AppImage
+# 用法：git tag v1.0.1 && git push origin v1.0.1
+#
+# 可选签名（不配也能出包，但系统会弹安全警告）：在仓库 Settings → Secrets 添加
+#   macOS：CSC_LINK / CSC_KEY_PASSWORD / APPLE_ID / APPLE_APP_SPECIFIC_PASSWORD / APPLE_TEAM_ID
+#   Windows：WIN_CSC_LINK / WIN_CSC_KEY_PASSWORD
 name: Release Desktop
 
 on:
@@ -11,12 +18,12 @@ permissions:
   contents: write
 
 jobs:
-  build-windows:
-    runs-on: windows-latest
-    timeout-minutes: 45
+  # 先在 Linux 跑一遍全量测试，不通过就不打包
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -26,38 +33,99 @@ jobs:
             apps/immerso/package-lock.json
             shell/package-lock.json
             packages/shared/package-lock.json
-
       - name: Install dependencies
-        shell: bash
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
         run: |
           npm ci --prefix packages/shared
           npm ci --prefix apps/lingq
           npm ci --prefix apps/immerso
           npm ci --prefix shell
           node scripts/link-shared.mjs
+      - run: npm test
 
-      - name: Test
+  package:
+    needs: test
+    # tag 发布必须测试通过；手动触发（workflow_dispatch）时即使测试失败也打包，便于验证打包流程
+    if: ${{ !cancelled() && (needs.test.result == 'success' || github.event_name == 'workflow_dispatch') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            script: desktop:dist:win
+            files: apps/lingq/release/*.exe
+          - os: macos-latest
+            script: desktop:dist:mac
+            files: apps/lingq/release/*.dmg
+          - os: ubuntu-latest
+            script: desktop:dist:linux
+            files: |
+              apps/lingq/release/*.rpm
+              apps/lingq/release/*.AppImage
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            apps/lingq/package-lock.json
+            packages/shared/package-lock.json
+
+      # 打 rpm 需要 rpmbuild
+      - name: Install rpm tooling
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y rpm
+
+      # 桌面端只打包 apps/lingq（backend + frontend），无需 immerso / shell 依赖
+      - name: Install dependencies
         shell: bash
-        run: npm test
+        run: |
+          npm ci --prefix packages/shared
+          npm ci --prefix apps/lingq
+          node scripts/link-shared.mjs
 
-      # electron-builder 自带发布被关闭（--publish never），统一由下一步上传，避免需要额外配置
-      - name: Build installer
+      # 安装包版本号取自 tag（v1.2.3 → 1.2.3），不必手改 package.json
+      - name: Set version from tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        working-directory: apps/lingq
+        run: npm version "${GITHUB_REF_NAME#v}" --no-git-tag-version --allow-same-version
+
+      - name: Build installers
+        shell: bash
         working-directory: apps/lingq
         env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-        run: npm run desktop:dist:win -- --publish never
+          # 签名证书：未配置 Secret 时为空，electron-builder 会跳过签名
+          CSC_LINK: ${{ runner.os == 'Windows' && secrets.WIN_CSC_LINK || secrets.CSC_LINK }}
+          CSC_KEY_PASSWORD: ${{ runner.os == 'Windows' && secrets.WIN_CSC_KEY_PASSWORD || secrets.CSC_KEY_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -z "$CSC_LINK" ]; then export CSC_IDENTITY_AUTO_DISCOVERY=false; unset CSC_LINK CSC_KEY_PASSWORD; fi
+          npm run ${{ matrix.script }} -- --publish never
 
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: langrock-windows
-          path: |
-            apps/lingq/release/*.exe
+          name: langrock-${{ runner.os }}
+          path: ${{ matrix.files }}
           if-no-files-found: error
 
-      - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+  publish:
+    needs: package
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
         with:
-          files: apps/lingq/release/*.exe
+          path: dist
+          merge-multiple: true
+      - run: ls -la dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
           generate_release_notes: true

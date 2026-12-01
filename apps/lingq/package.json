@@ -29,7 +29,8 @@
     "test:release": "npm run test:regression && npm run desktop:test:packaged",
     "desktop:pack": "npm run desktop:build && npm run desktop:prepare-native && electron-builder --dir",
     "desktop:dist:win": "npm run desktop:build && npm run desktop:prepare-native && electron-builder --win nsis portable",
-    "desktop:dist:mac": "npm run desktop:build && npm run desktop:prepare-native && electron-builder --mac dmg zip"
+    "desktop:dist:mac": "npm run desktop:build && npm run desktop:prepare-native && electron-builder --mac dmg zip",
+    "desktop:dist:linux": "npm run desktop:build && npm run desktop:prepare-native && electron-builder --linux rpm AppImage"
   },
   "dependencies": {
     "@langrock/shared": "file:../../packages/shared",
@@ -121,7 +122,17 @@
       "target": [
         "dmg",
         "zip"
-      ]
+      ],
+      "artifactName": "${productName}-${version}-mac-${arch}.${ext}"
+    },
+    "linux": {
+      "category": "Education",
+      "maintainer": "ou-rock",
+      "target": [
+        "rpm",
+        "AppImage"
+      ],
+      "artifactName": "${productName}-${version}-linux-${arch}.${ext}"
     }
   },
   "overrides": {
