@@ -1,10 +1,14 @@
 // StepFun 阶跃星辰 语音模型接入层（ai 层 adapter）。
 //
 // 逻辑从 course/stepfun.ts 原样搬来：那个文件留在原地继续服务旧路由，本文件是
-// 同一套引擎在 ai 层的家。 synthesize/transcribe 的请求体、超时、错误信息格式
-// 逐字不变；唯一差别是凭据与模型覆写的来源改成 ai/config 的 providers.stepfun 节
+// 同一套引擎在 ai 层的家。 synthesize/transcribe 的请求体、超时、HTTP 错误信息
+// 格式不变；差别一是凭据与模型覆写的来源改成 ai/config 的 providers.stepfun 节
 // （getProviderConfig('stepfun')），默认值与 course/config.ts 的 DEFAULTS 一致，
-// 环境变量优先级不变（STEPFUN_* 系列仍然最高）。
+// 环境变量优先级不变（STEPFUN_* 系列仍然最高）。差别二是出站走统一出站层
+// egressFetch（ai/egress.ts，LANGROCK_EGRESS 决定 direct/proxy/auto），且
+// synthesize/transcribe 的前置守卫拆成「先 key 后语言」——原来 ttsSupported()
+// 把 key+语言合并判断，没配 key 时报「不支持语言: ja-JP」，把用户误导到语言
+// 支持上（实际是缺凭据）。capabilities()/ttsSupported() 的合并语义保持不变。
 //
 // 文档依据（2026-11）：
 //   TTS  POST {BASE}/v1/audio/speech   模型 stepaudio-3-tts，支持输出 中文/英文/中英混合/日语
@@ -13,6 +17,7 @@
 // API Key 来源：环境变量 STEPFUN_API_KEY，或设置页保存的服务端配置（var/ai.json）。
 
 import { getProviderConfig } from '../config';
+import { egressFetch } from '../egress';
 import { AiAdapter, Capability, ProviderConfig } from '../types';
 
 // StepFun 官方能力：TTS 输出语言 中文/英文/中英混合/日语；ASR 仅 中文/英文。
@@ -129,7 +134,11 @@ export async function synthesize(
   lang = 'ja-JP',
   { speed = 1, voice, tone = 'neutral', volume = DEFAULT_TTS_VOLUME }: { speed?: number; voice?: string; tone?: string; volume?: number } = {},
 ) {
-  if (!ttsSupported(lang)) {
+  // 守卫拆分：先判 key（缺凭据就明说缺凭据），再判语言（保留 UNSUPPORTED code）。
+  if (!keyPresent()) {
+    throw Object.assign(new Error('未配置 StepFun API Key（请在设置页填写，或设置 STEPFUN_API_KEY 环境变量）'), { code: 'NO_KEY' });
+  }
+  if (!TTS_LANGS.has(langPrefix(lang))) {
     throw Object.assign(new Error(`StepFun TTS 不支持语言: ${lang}`), { code: 'UNSUPPORTED' });
   }
   const API_KEY = getApiKey();
@@ -155,7 +164,7 @@ export async function synthesize(
   const instruction = [langInstruction, toneInstruction].filter(Boolean).join('；');
   if (instruction) body.instruction = instruction;
 
-  const res = await fetch(`${BASE}/v1/audio/speech`, {
+  const res = await egressFetch(`${BASE}/v1/audio/speech`, {
     method: 'POST',
     headers: {
       Authorization: `Bearer ${API_KEY}`,
@@ -175,7 +184,11 @@ export async function synthesize(
 
 // 识别音频，返回 { text }。audio: Buffer；mime: 例如 'audio/webm'。
 export async function transcribe(audio: Buffer, mime = 'audio/webm', lang = 'zh') {
-  if (!asrSupported(lang)) {
+  // 守卫拆分：先 key 后语言，理由同 synthesize。
+  if (!keyPresent()) {
+    throw Object.assign(new Error('未配置 StepFun API Key（请在设置页填写，或设置 STEPFUN_API_KEY 环境变量）'), { code: 'NO_KEY' });
+  }
+  if (!ASR_LANGS.has(langPrefix(lang))) {
     throw Object.assign(new Error(`StepFun ASR 不支持语言: ${lang}`), { code: 'UNSUPPORTED' });
   }
   const API_KEY = getApiKey();
@@ -188,7 +201,7 @@ export async function transcribe(audio: Buffer, mime = 'audio/webm', lang = 'zh'
   // ArrayBufferView<ArrayBuffer>；拷贝成独立 Uint8Array，上传内容不变。
   form.append('file', new Blob([new Uint8Array(audio)], { type: mime }), `audio.${ext}`);
 
-  const res = await fetch(`${BASE}/v1/audio/transcriptions`, {
+  const res = await egressFetch(`${BASE}/v1/audio/transcriptions`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${API_KEY}` },
     body: form,

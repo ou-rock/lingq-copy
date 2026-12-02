@@ -9,6 +9,8 @@
 
 import type { AiAdapter, ChatRequest, ChatResult, ModelTier, ProviderConfig } from '../types';
 import { getProviderConfig } from '../config';
+// 出站走统一出站层（LANGROCK_EGRESS 决定 direct/proxy/auto），不再裸 fetch 直连。
+import { egressFetch } from '../egress';
 
 const ID = 'deepseek';
 const LABEL = 'DeepSeek';
@@ -45,7 +47,7 @@ export async function chatWithDeepseek(req: ChatRequest): Promise<ChatResult> {
   const startedAt = Date.now();
 
   try {
-    const res = await fetch(BASE_URL, {
+    const res = await egressFetch(BASE_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

@@ -21,6 +21,9 @@
 // 搜索/字幕结果带磁盘缓存，重复访问不消耗额度。
 import crypto from 'node:crypto';
 import { getProviderConfig } from '../config';
+// 出站走统一出站层（LANGROCK_EGRESS 决定 direct/proxy/auto）；网络错误归一后
+// cause 链保留，下面 catch 里 err?.cause?.code 的读法与文案不变。
+import { egressFetch } from '../egress';
 import { AiAdapter } from '../types';
 import { readCache, writeCache } from '../../course/lib/transcript-cache';
 
@@ -81,7 +84,7 @@ async function call(pathname: string, params: Record<string, string | number | u
   }
   let res;
   try {
-    res = await fetch(url, {
+    res = await egressFetch(url, {
       headers: { Authorization: `Bearer ${key}`, 'User-Agent': 'Immerso/1.0' },
       signal: AbortSignal.timeout(10_000), // 单点慢不影响整体（BUG-05）
     });

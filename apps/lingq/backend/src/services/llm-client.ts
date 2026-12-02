@@ -16,6 +16,9 @@
 
 import { log, measureExternal } from '../logging';
 import { getApiKey as getStepFunApiKey } from '../course/config';
+// 出站走统一出站层（LANGROCK_EGRESS 决定 direct/proxy/auto）；本地模型地址在
+// NO_PROXY（127.0.0.1/localhost）里，proxy 模式下也不会被绕进代理。
+import { egressFetch } from '../ai/egress';
 import { localChatConfig, localChatSelected, LOCAL_CHAT_ID, LOCAL_CHAT_LABEL } from '../ai/local-chat';
 
 /** Logical model tier, mapped to a concrete model name per provider. */
@@ -137,7 +140,7 @@ async function callProvider(p: Provider, o: ChatOptions, noteStatus: (status: nu
 
   try {
     const local = p.component === LOCAL_CHAT_ID;
-    const res = await fetch(p.baseUrl, {
+    const res = await egressFetch(p.baseUrl, {
       method: 'POST',
       ...(local && { redirect: 'manual' }),
       headers: {

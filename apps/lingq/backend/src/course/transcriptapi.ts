@@ -14,6 +14,8 @@
 // 搜索/字幕结果带磁盘缓存，重复访问不消耗额度。
 import crypto from 'node:crypto';
 import { getTranscriptApiKey } from './config';
+// 出站走统一出站层（LANGROCK_EGRESS 决定 direct/proxy/auto），与 ai/adapters/transcriptapi.ts 同口径。
+import { egressFetch } from '../ai/egress';
 import { readCache, writeCache } from './lib/transcript-cache';
 import { shareInFlight } from './lib/in-flight';
 
@@ -76,7 +78,7 @@ async function fetchTranscriptApi(url: URL, key: string): Promise<any> {
   let res: Response;
   let text = '';
   try {
-    res = await fetch(url, {
+    res = await egressFetch(url, {
       headers: { Authorization: `Bearer ${key}`, 'User-Agent': 'Immerso/1.0' },
       signal: AbortSignal.timeout(10_000), // 单点慢不影响整体（BUG-05）
     });
@@ -84,6 +86,10 @@ async function fetchTranscriptApi(url: URL, key: string): Promise<any> {
     else await res.body?.cancel().catch(() => {});
   } catch {
     // 网络层失败（DNS/连接重置/出站被屏蔽）——与 Key 是否有效无关。
+    // 注意：这里刻意不回显上游错误细节（cause.code/message 可能是任意上游文本）。
+    // 字幕路由有隐私回归测试（video-plan-performance.test.ts「keeps network
+    // diagnostics private」）：对外只给笼统文案。真实错误码与出口由统一出站层
+    // 归一后留在 err.cause / getLastEgress() 与服务端日志里，供排查而非展示。
     throw Object.assign(
       new Error('无法连接到 transcriptapi.com（网络连接失败或超时）。'
         + '如果你在自己的电脑上运行 npm start，请确认该网络可以访问 transcriptapi.com；'
