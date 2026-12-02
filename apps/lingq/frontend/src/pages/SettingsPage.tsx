@@ -7,6 +7,7 @@ import {
   updateAiProvider,
   testAiProvider,
   AiConfig,
+  AiEgressStatus,
 } from '../api/client';
 import Card from '../components/ui/Card';
 import { useMinimalist } from '../hooks/useMinimalist';
@@ -54,6 +55,35 @@ const AI_FIELD_LABELS: Record<string, string> = {
 };
 
 const aiFieldLabel = (field: string): string => AI_FIELD_LABELS[field] || field;
+
+// 出站线路卡片（第二批）：展示统一出站层的模式与最近一次出站结果。
+// 为什么露出真实错误码：网络层失败曾被上游守卫报成「不支持语言」，把排查方向
+// 带偏（见后端 ai/egress.ts 头注）；这里直接给 ECONNRESET/ENOTFOUND 等真实原因。
+const EGRESS_MODE_LABELS: Record<string, string> = {
+  direct: '直连（默认）',
+  proxy: '代理',
+  auto: '自动（直连失败转代理）',
+};
+
+const EGRESS_ROUTE_LABELS: Record<string, string> = { direct: '直连', proxy: '代理' };
+
+/** 卡片文案抽成纯函数导出，便于单测断言口径（模式/结果/错误码/时间）。 */
+export function egressSummaryLines(egress: AiEgressStatus): string[] {
+  const modeLabel = EGRESS_MODE_LABELS[egress.mode] || egress.mode;
+  const lines = [`当前出口模式：${modeLabel}`];
+  const last = egress.last;
+  if (!last) {
+    lines.push('最近一次出站：暂无记录');
+    return lines;
+  }
+  const routeLabel = EGRESS_ROUTE_LABELS[last.route] || last.route;
+  const time = new Date(last.at).toLocaleTimeString('zh-CN', { hour12: false });
+  const outcome = last.ok
+    ? '成功'
+    : `失败${last.causeCode ? `，错误码 ${last.causeCode}` : ''}`;
+  lines.push(`最近一次出站：${last.host}（出口 ${routeLabel}）${outcome}，${time}`);
+  return lines;
+}
 
 export default function SettingsPage() {
   const minimalist = useMinimalist();
@@ -546,6 +576,21 @@ export default function SettingsPage() {
               </li>
             ))}
           </ul>
+        </Card>
+      )}
+
+      {/* 出站线路：出口模式 + 最近一次出站结果（真实错误码）。旧后端无 egress 字段时不渲染 */}
+      {ai.config?.egress && (
+        <Card className="settings-card" padding="md" style={{ marginBottom: spacing.xl }}>
+          <h3 style={{ ...styles.infoTitle, color: c.textPrimary }}>出站线路</h3>
+          <ul style={{ ...styles.infoList, color: c.textSecondary }}>
+            {egressSummaryLines(ai.config.egress).map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ul>
+          <p style={{ ...styles.minimalHint, color: c.textMuted }}>
+            出口模式由服务器环境变量 LANGROCK_EGRESS 决定。错误码是真实网络层原因，与 API Key 或语言支持无关。
+          </p>
         </Card>
       )}
 

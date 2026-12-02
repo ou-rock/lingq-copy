@@ -13,12 +13,15 @@
 //           usage: { input_tokens, output_tokens } }
 // 注意 questions 是**字典**不是数组；每个问题的 ID 由调用方自取，只用于对齐返回。
 //
-// 依赖：只用 node 内置 fetch，不引入任何第三方包——course 模块被 shell 以
-// createRequire(shell/server.mjs) 挂载，解析根在 shell/，那里只有 express。
+// 依赖：出站走统一出站层 egressFetch（ai/egress.ts，LANGROCK_EGRESS 决定
+// direct/proxy/auto），与 course/stepfun、course/transcriptapi 同口径。course 已并入
+// reader 后端、以 backend/dist 产物被 shell 挂载，模块解析根在 backend 而非 shell/；
+// undici 只在 proxy/auto 真正走代理时动态 import，direct（默认）路径零第三方依赖。
 import fs from 'node:fs';
 import path from 'node:path';
 import { RUNTIME_DIR } from './paths';
 import { shareInFlight } from './lib/in-flight';
+import { egressFetch } from '../ai/egress';
 
 const pendingDecisions = new Map<string, Promise<JudgeResult>>();
 
@@ -203,7 +206,7 @@ async function fetchDecision(
   const signal = AbortSignal.timeout(timeout);
   let res: Response;
   try {
-    res = await fetch(url, {
+    res = await egressFetch(url, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${apiKey}`,
@@ -212,9 +215,11 @@ async function fetchDecision(
       body,
       signal,
     });
-  } catch {
+  } catch (err) {
+    // 超时/中止原样走既有分支；网络层失败对外保持笼统文案（判定降级路径依赖它），
+    // cause 链保留 egress 归一错误（带 cause.code），真实诊断在 getLastEgress()/日志。
     if (signal.aborted) throw new DOMException('TypeSafe 请求超时', 'TimeoutError');
-    throw new TypeError('无法连接到 TypeSafe 服务');
+    throw Object.assign(new TypeError('无法连接到 TypeSafe 服务'), { cause: err });
   }
 
   if (!res.ok) {

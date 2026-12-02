@@ -21,6 +21,7 @@ import {
 } from '../ai';
 import type { ProviderConfig, ProviderStatus, AiAdapter } from '../ai/types';
 import { LOCAL_CHAT_ID } from '../ai/local-chat';
+import { egressMode, getLastEgress } from '../ai/egress';
 import { TargetLanguage } from '../types';
 import { requireAuth } from '../middleware/auth';
 import { rateLimiter } from '../middleware/rate-limit';
@@ -145,11 +146,37 @@ function providerStatus(adapter: AiAdapter): ProviderStatus {
   };
 }
 
+/**
+ * 出站诊断视图（第二批）：当前出口模式 + 最近一次出站结果，供设置页展示
+ * 「真实错误码」而不是被守卫文案带偏。新增字段，不改 providers/capabilities 语义。
+ *
+ * 回环 host 不外泄：local-chat 的隐私回归（local-chat.test.ts）禁止设置响应出现
+ * 127.0.0.1 / 本地模型地址。本地模型属于服务器自管配置，这里统一显示 'local'；
+ * 外部 host（api.stepfun.com 等）原样展示，完整 key 依旧绝不出现在响应里。
+ */
+function egressStatus() {
+  const mode = egressMode();
+  const last = getLastEgress();
+  if (!last) return { mode, last: null };
+  const loopback = /^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/.test(last.host);
+  return {
+    mode,
+    last: {
+      route: last.route,
+      ok: last.ok,
+      causeCode: last.causeCode ?? null,
+      host: loopback ? 'local' : last.host,
+      at: last.at,
+    },
+  };
+}
+
 router.get('/ai', (_req: Request, res: Response) => {
   try {
     return res.json({
       providers: getAdapters().map(providerStatus),
       capabilities: capabilityStatus(),
+      egress: egressStatus(),
     });
   } catch (error: any) {
     const msg = '读取 AI 提供方配置失败: ' + (error.message || '未知错误');

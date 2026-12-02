@@ -85,6 +85,32 @@ location / {
 
 如需恢复原有云端聊天提供方，在网关的启动环境中移除 `LANGROCK_CHAT_MODE`，保留所需云端提供方的凭据并重启网关。手机沿用同一 HTTPS 地址和登录方式。
 
+## 5. 云端出站的出口模式（LANGROCK_EGRESS）
+
+网关的 HTTP 出站（云端聊天、Jisho 词典、字幕采集、StepFun 语音、Jev 判定、第三方登录）统一走出口层 `apps/lingq/backend/src/ai/egress.ts`，由网关进程环境变量 `LANGROCK_EGRESS` 声明出口策略。代码每次调用现读该变量，无导入期快照；部署时写入服务环境并重启网关生效。
+
+| 模式 | 行为 | 适用场景 |
+| --- | --- | --- |
+| `direct`（默认） | 原生直连，不附加 per-request 代理，不覆盖全局 dispatcher | 网络可直达目标 API |
+| `proxy` | 每个请求附加 undici `EnvHttpProxyAgent`，读 `HTTPS_PROXY` / `HTTP_PROXY` / `NO_PROXY` | 直连被 DNS 劫持或防火墙阻断，本机有可用代理 |
+| `auto` | 先直连，仅网络层失败时改走代理重试一次；超时、中止与 HTTP 错误不重试 | 希望尽量直连，又要代理兜底 |
+
+未知模式值一律按 `direct` 兜底；`auto` 未配置代理环境变量时等价 `direct`。不做隐式探测切换。
+
+典型场景：部署网络把 `api.stepfun.com` 的 DNS 劫持到内网地址，直连 TLS 被重置（`ECONNRESET`），同一台机器上「有的 AI 功能通、有的不通」。此时声明 `proxy` 并指向本机代理；不想让全部流量强制走代理就用 `auto`。网络层失败会归一为带真实错误码（`ECONNRESET` / `ENOTFOUND` 等）与实际出口的错误，不再被上游守卫误报成「不支持语言」。
+
+```bash
+export LANGROCK_EGRESS=proxy
+export HTTPS_PROXY=http://127.0.0.1:12334
+export NO_PROXY=127.0.0.1,localhost
+```
+
+回环地址由 `EnvHttpProxyAgent` 按 `NO_PROXY` 放行直连，本地 llama-server 不会被绕进代理；建议显式设置 `NO_PROXY=127.0.0.1,localhost`。调用方未自带超时信号时，出口层补 `LANGROCK_EGRESS_TIMEOUT_MS`（默认 30000 毫秒）。
+
+Reader 设置页的「出站线路」卡片展示当前出口模式与最近一次出站结果（host、实际出口、成败、真实错误码）；回环 host 统一显示 `local`，不外泄本地模型地址。
+
+例外：Edge 语音合成走 WebSocket，仍按 `HTTPS_PROXY` 使用 `https-proxy-agent`，不受 `LANGROCK_EGRESS` 控制；本地聊天的回环请求始终直连。
+
 ## 验证范围
 
 已在 WSL2 Ubuntu、Linux Node.js 22.22.1 下加载生产网关和编译后的 Reader。隔离目录使用本地缓存中的同版本 Linux 原生绑定 better-sqlite3 11.10.0（ABI 127，SQLite 3.49.2）。网关健康检查返回 200，临时账号注册返回 201，匿名句译返回 401，带会话的德语句译通过本地聊天端点返回 200。模拟模型服务返回 503 时，该业务接口返回 500。模型共收到两次请求，全程仅访问回环地址。[本次 Linux 网关脱敏验证日志](../tmp/linux-native-gateway-validation-20261124-FdEome.log)

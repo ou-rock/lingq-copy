@@ -11,13 +11,13 @@
 **铁律：做 demo / 录 GIF / 调试只用 4320；不要停、不要重启、不要改 4310 的配置。**
 
 ## 真 Key 位置（4310 的生效来源）
-- `var/course/stepfun.json` —— StepFun：同时供 `services/llm-client.ts`（chat）与 `services/tts-service.ts`（日语 TTS），另含 TranscriptAPI key。
+- `var/ai.json` —— **AI 层与设置页的实际读写位置**（`ai/config.ts`）：DeepSeek / Ark / StepFun / TranscriptAPI。环境变量（`DEEPSEEK_API_KEY` / `ARK_API_KEY` / `STEPFUN_API_KEY` / `TRANSCRIPT_API_KEY`）优先级最高；首次读取时若 `var/ai.json` 不存在，会把旧 `var/course/stepfun.json` 迁移进来（原文件保留不删）。
+- `var/course/stepfun.json` —— course 侧仍读这里（`course/config.ts`）：供 `services/tts-service.ts`（日语 TTS，经 `course/stepfun.ts`）与 `services/llm-client.ts` 的 StepFun chat 兜底，另含 TranscriptAPI key。设置页保存只写 `var/ai.json`，两处并存时各读各的。
 - `var/course/typesafe.json` —— 真 Jev（`https://api.typesafe.ai`）。
-- **不要**把 key 写进 `var/ai.json`——那不是真 key 的家。
 - 启动 4310 **不需要**手传任何 API key 环境变量。
 
 ## ⚠️ 曾经的坑（勿再犯）
-密钥/模型配置目录由 `RUNTIME_DIR = IMMERSO_DATA_DIR || <repo>/var/course` 决定。一旦给服务传了 `IMMERSO_DATA_DIR=/tmp/demo/course-data` 之类覆写，就会**离开 `var/course`**，读不到 `stepfun.json` / `typesafe.json` → AI / Jev "全没有"。**看似丢 key，实为指错数据目录**，与重启、env 无关。
+密钥/模型配置目录由 `RUNTIME_DIR = IMMERSO_DATA_DIR || <repo>/var/course` 决定。一旦给服务传了 `IMMERSO_DATA_DIR=/tmp/demo/course-data` 之类覆写，就会**离开 `var/course`**，读不到 `stepfun.json` / `typesafe.json` → course 侧 AI / Jev "全没有"。**看似丢 key，实为指错数据目录**，与重启、env 无关。（AI 层的 `var/ai.json` 在仓库根，不受此覆写影响。）
 
 ## 启动方式
 - **4310（WSL，仓库根，不带任何数据目录覆写）**：`node shell/server.mjs` 或 `bash start-gateway.sh`；Windows：`npm run dev` / `start.ps1`。

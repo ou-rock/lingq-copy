@@ -10,6 +10,10 @@ import crypto from 'crypto';
 import { v4 as uuidv4 } from 'uuid';
 import { getDatabase } from '../db/database';
 import { measureExternal } from '../logging';
+// 出站走统一出站层（ai/egress.ts，LANGROCK_EGRESS 决定 direct/proxy/auto）。
+// 对外文案保持笼统（第三方登录错误不回显上游细节）；真实网络错误码在
+// err.cause / getLastEgress() / 服务端日志，与第一批字幕路由的隐私口径一致。
+import { egressFetch } from '../ai/egress';
 import {
   isSetupRequired,
   createSession,
@@ -340,7 +344,7 @@ async function fetchJson(
   timer.unref();
   try {
     return await measureExternal(provider, operation, async (noteStatus, noteFailure) => {
-      const response = await fetch(url, { ...init, signal: controller.signal });
+      const response = await egressFetch(url, { ...init, signal: controller.signal });
       noteStatus(response.status);
       const body = (await response.json().catch(() => {
         noteFailure();
@@ -358,12 +362,17 @@ async function fetchJson(
     });
   } catch (error) {
     if (error instanceof OAuthServiceError) throw error;
-    throw new OAuthServiceError(
-      '无法连接第三方登录服务',
-      error instanceof Error && error.name === 'AbortError'
-        ? 'PROVIDER_TIMEOUT'
-        : 'PROVIDER_NETWORK_ERROR',
-      502
+    // cause 链保留（egress 归一错误带 cause.code），供服务端日志/ getLastEgress 排查；
+    // 对外仍只有笼统文案与 PROVIDER_* 错误码，不回显上游细节。
+    throw Object.assign(
+      new OAuthServiceError(
+        '无法连接第三方登录服务',
+        error instanceof Error && error.name === 'AbortError'
+          ? 'PROVIDER_TIMEOUT'
+          : 'PROVIDER_NETWORK_ERROR',
+        502
+      ),
+      { cause: error }
     );
   } finally {
     clearTimeout(timer);

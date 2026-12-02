@@ -108,7 +108,16 @@ function cacheKey(text: string, voice: string, rate: number, provider: string): 
     .slice(0, 32);
 }
 
-/** Proxy support: this machine reaches the service through a local proxy. */
+/**
+ * Proxy support: this machine reaches the service through a local proxy.
+ *
+ * 第二批出站收敛的刻意保留：这里唯一的出站点是 Edge TTS 的 WebSocket（MsEdgeTTS
+ * 的 agent 选项要的是 http.Agent，走 CONNECT 隧道），egressFetch 只覆盖 HTTP fetch，
+ * undici 的 EnvHttpProxyAgent 不能给 ws 用——稳定性第一，不为了收敛冒险换传输层。
+ * StepFun 路径已经由 course/stepfun.ts 走 egressFetch（第一批）。因此这里维持
+ * 「有代理 env 就走 https-proxy-agent」的旧行为，不读 LANGROCK_EGRESS，默认行为
+ * 与第一批完全一致。后续若要收敛，应在 egress 层加 WS 专用 agent 助手再迁。
+ */
 function getAgent(): any {
   const proxy =
     process.env.https_proxy ||

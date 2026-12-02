@@ -806,9 +806,32 @@ export interface AiProviderStatus {
   fields: string[];
 }
 
+/** 统一出站层（后端 ai/egress.ts）的出口模式。 */
+export type AiEgressMode = 'direct' | 'proxy' | 'auto';
+
+/**
+ * 最近一次出站结果。causeCode 是真实网络错误码（ECONNRESET/ENOTFOUND/…），
+ * HTTP 4xx/5xx 不算出口失败（ok=true）。host 为回环时服务端统一显示 'local'
+ * （本地模型地址不外泄）。at 为毫秒时间戳。
+ */
+export interface AiEgressLast {
+  route: 'direct' | 'proxy';
+  ok: boolean;
+  causeCode: string | null;
+  host: string;
+  at: number;
+}
+
+/** 出站诊断：新增字段，旧后端没有 egress 时 UI 不渲染该卡片。 */
+export interface AiEgressStatus {
+  mode: AiEgressMode;
+  last: AiEgressLast | null;
+}
+
 export interface AiConfig {
   providers: AiProviderStatus[];
   capabilities: AiCapabilityStatus[];
+  egress?: AiEgressStatus;
 }
 
 /** 读取全部提供方状态与能力可用性（响应只含掩码 key）。 */

@@ -7,6 +7,10 @@
 
 import { TargetLanguage } from '../types';
 import { measureExternal } from '../logging';
+// 出站走统一出站层（ai/egress.ts，LANGROCK_EGRESS 决定 direct/proxy/auto）。
+// 词典结果跨读者缓存，对外文案保持笼统（只露 HTTP 状态码，不露上游网络细节）；
+// 真实错误码在 err.cause / getLastEgress() / 服务端日志。
+import { egressFetch } from '../ai/egress';
 import { chat, primaryProviderName } from './llm-client';
 import { localChatSelected, LOCAL_CHAT_LABEL } from '../ai/local-chat';
 import { getCachedWordDefinitions, setCachedWordDefinitions } from './translation-cache';
@@ -151,7 +155,7 @@ async function fetchJisho(word: string): Promise<DictionaryResult> {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), DICT_FETCH_TIMEOUT_MS);
       try {
-        const response = await fetch(url, {
+        const response = await egressFetch(url, {
           signal: controller.signal,
           headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
         });
