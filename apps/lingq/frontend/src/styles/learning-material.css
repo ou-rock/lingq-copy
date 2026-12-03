@@ -127,3 +127,131 @@ html[data-theme="dark"] [data-material-surface="reader"] {
   padding: 0.6rem 1rem;
   overflow-wrap: anywhere;
 }
+
+/* ── 学习页元信息条（天气 / 城市 / 时间，LRC-1）────────────────────────────
+   reader 与 course 共用同一个组件（components/shared/StudyMetaBar.tsx）与同一份样式，
+   配色全部走 --material-* 令牌，所以两侧各自换肤但形态、口径完全一致。
+   收起态是固定定位的小胶囊：不参与布局流，因此不挤占学习内容。 */
+.study-meta {
+  --study-meta-ink: var(--material-ink, #233c51);
+  --study-meta-muted: var(--material-secondary, #4b6271);
+  --study-meta-rule: var(--material-rule, #b9cbd5);
+  --study-meta-wash: var(--material-wash, #e8f1f6);
+  --study-meta-paper: var(--material-paper, #fff);
+  --study-meta-accent: var(--material-blue, #326487);
+  font-family: var(--material-font, inherit);
+  color: var(--study-meta-ink);
+}
+.study-meta-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .45rem;
+  flex: 0 0 auto;
+  padding: .28rem .9rem;
+  border-bottom: 1px solid var(--study-meta-rule);
+  background: color-mix(in srgb, var(--study-meta-wash) 60%, transparent);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.study-meta-weather,
+.study-meta-place,
+.study-meta-clock {
+  display: inline-flex;
+  align-items: baseline;
+  gap: .3rem;
+  white-space: nowrap;
+}
+.study-meta-icon { font-size: 14px; line-height: 1; }
+.study-meta-temp { font-weight: 700; font-variant-numeric: tabular-nums; }
+.study-meta-source { margin-inline-start: .25rem; color: var(--study-meta-muted); font-size: 11px; }
+.study-meta-detail { color: var(--study-meta-muted); font-size: 11px; }
+.study-meta-detail::before { content: '（'; }
+.study-meta-detail::after { content: '）'; }
+.study-meta-sep { color: var(--study-meta-rule); }
+.study-meta-date { color: var(--study-meta-muted); font-size: 11.5px; }
+.study-meta-time { font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.study-meta-actions { display: inline-flex; gap: .3rem; margin-inline-start: auto; }
+.study-meta-actions button,
+.study-meta-editor button {
+  padding: .1rem .55rem;
+  border: 1px solid var(--study-meta-rule);
+  border-radius: 999px;
+  background: var(--study-meta-paper);
+  color: var(--study-meta-muted);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.study-meta-actions button:hover,
+.study-meta-editor button:hover:not(:disabled) {
+  border-color: var(--study-meta-accent);
+  color: var(--study-meta-ink);
+}
+.study-meta-actions button:disabled,
+.study-meta-editor button:disabled { opacity: .45; cursor: default; }
+.study-meta-editor {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: .35rem;
+  padding-block-start: .25rem;
+}
+.study-meta-editor input {
+  flex: 1 1 12rem;
+  min-width: 0;
+  padding: .2rem .5rem;
+  border: 1px solid var(--study-meta-rule);
+  border-radius: .4rem;
+  background: var(--study-meta-paper);
+  color: var(--study-meta-ink);
+  font: inherit;
+  font-size: 12.5px;
+}
+.study-meta-pill {
+  position: fixed;
+  left: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  /* 20：压在 reader 底部翻页条（z-index 15）之上，但让位于 course 的 .tabbar（z-index 30）。 */
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .2rem .7rem;
+  border: 1px solid var(--study-meta-rule);
+  border-radius: 999px;
+  background: var(--study-meta-paper);
+  background: color-mix(in srgb, var(--study-meta-paper) 90%, transparent);
+  box-shadow: 0 2px 8px #233c5126;
+  font: inherit;
+  font-size: 12px;
+  color: var(--study-meta-ink);
+  cursor: pointer;
+}
+/* course 答题页顶栏是 flex row：元信息条独占一行，不与分数/引擎徽章抢位。
+   .player-top 自己已经有一层 wash 底色和下边框，这里再叠一层会出现「同色块套同色块 + 双下边框」。 */
+[data-material-surface="course"] .player-top > .study-meta {
+  flex: 1 1 100%;
+  padding-inline: 0;
+  border-bottom: 0;
+  background: transparent;
+}
+/* VideoLearnView 把元信息条包在 .study-meta-slot 里；收起态是 fixed 胶囊，
+   这个占位容器要跟着消失，否则会留一条 12px 空档。 */
+.study-meta-slot { margin-bottom: 12px; }
+.study-meta-slot:has(.study-meta-pill) { display: none; }
+@media (max-width: 767px) {
+  .study-meta-bar { gap: .35rem; padding: .25rem .6rem; font-size: 12px; }
+  .study-meta-date,
+  .study-meta-source { display: none; }
+  .study-meta-actions button { padding: .15rem .5rem; }
+  /* reader 移动端底部有 64px 的翻页条：胶囊抬到它上面，不抢「上一页」的点击。 */
+  .study-meta-pill { bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 900px) {
+  /* course 移动端底部有 .tabbar（约 60px + 安全区）：同样让位。
+     答题页 .player 下 tabbar 被 body:has(.player) 隐藏，多留的间距无害。 */
+  [data-material-surface="course"] .study-meta-pill {
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  }
+}

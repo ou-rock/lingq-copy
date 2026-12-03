@@ -43,8 +43,8 @@ app.use((_req, res, next) => {
 });
 app.use(requestLogging(log, {
   mounts: ['', '/reader'].flatMap(prefix => [
-    '/api', '/api/auth', '/api/auth/oauth', '/api/discovery', '/api/lessons', '/api/folders', '/api/review',
-    '/api/stats', '/api/settings', '/api/tts', '/api/writing',
+    '/api', '/api/auth', '/api/auth/oauth', '/api/weather', '/api/discovery', '/api/lessons', '/api/folders',
+    '/api/review', '/api/stats', '/api/settings', '/api/tts', '/api/writing',
   ].map(mount => prefix + mount)),
   quietRoutes: ['/health', '/reader/health'],
 }));
@@ -60,6 +60,9 @@ app.get('/health', (_req, res) => {
 
 // API Routes
 app.use('/api/auth', authRouter);
+// 学习页元信息（天气/城市）：不含用户数据、不需密钥、上游域名写死，且 course 学习页在
+// 首管注册之前也要能用——所以与 /api/auth 同层公开，跨站拒绝与限流在路由内部（routes/weather.ts）。
+app.use('/api/weather', lazyRouter(() => import('./routes/weather')));
 // Public authentication stops above. Every other API surface is user data and
 // must be closed even before the first administrator has been created.
 app.use('/api', requireSession);

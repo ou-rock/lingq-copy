@@ -99,43 +99,64 @@ function networkError(err: any, route: EgressRoute, host: string) {
   );
 }
 
-async function run(url: string | URL, init: RequestInit, route: EgressRoute, host: string): Promise<Response> {
+async function run(
+  url: string | URL,
+  init: RequestInit,
+  route: EgressRoute,
+  host: string,
+  record: boolean,
+): Promise<Response> {
   const mode = egressMode();
   try {
     // 走 globalThis.fetch：既有测试以 stub fetch 断网，per-request dispatcher 经
     // init 传入（undici 约定），不覆盖全局 dispatcher，与外部 preload 注入共存。
     const res = await globalThis.fetch(url, init);
-    lastEgress = { mode, route, host, ok: true, at: Date.now() };
+    if (record) lastEgress = { mode, route, host, ok: true, at: Date.now() };
     return res;
   } catch (err: any) {
     if (isAbort(err)) {
-      lastEgress = { mode, route, host, ok: false, causeCode: err?.name, at: Date.now() };
+      if (record) lastEgress = { mode, route, host, ok: false, causeCode: err?.name, at: Date.now() };
       throw err;
     }
     const normalized = networkError(err, route, host);
-    lastEgress = { mode, route, host, ok: false, causeCode: normalized.causeCode, at: Date.now() };
+    if (record) lastEgress = { mode, route, host, ok: false, causeCode: normalized.causeCode, at: Date.now() };
     throw normalized;
   }
+}
+
+export interface EgressOptions {
+  /**
+   * 是否把本次出站写进 `getLastEgress()`（设置页「出口可视化」读的就是那一个全局槽）。
+   * 默认 true。高频、且与 AI 连通性诊断无关的出站（例如学习页每 10 分钟一次的天气轮询）
+   * 应传 false——否则那个槽会长期停在天气域名上，真正排查 AI 出口时看到的是误导信息。
+   * 出口模式/代理/超时/错误归一/EXTERNAL_* 日志一律不受影响。
+   */
+  recordLast?: boolean;
 }
 
 /**
  * 统一出站 fetch。签名与原生 fetch 兼容（string | URL + RequestInit），
  * 调用方只需把 `fetch(` 换成 `egressFetch(`，请求体/超时/HTTP 错误处理全部不变。
  */
-export async function egressFetch(url: string | URL, init: RequestInit = {}): Promise<Response> {
+export async function egressFetch(
+  url: string | URL,
+  init: RequestInit = {},
+  options: EgressOptions = {},
+): Promise<Response> {
   const mode = egressMode();
   const host = hostOf(url);
+  const record = options.recordLast !== false;
   // 调用方自带 signal 时原样尊重；没带时补统一超时兜底。
   const baseInit: RequestInit = { ...init, signal: init.signal ?? AbortSignal.timeout(timeoutMs()) };
 
   if (mode === 'proxy') {
     const dispatcher = await getProxyAgent();
-    return run(url, { ...baseInit, dispatcher } as RequestInit, 'proxy', host);
+    return run(url, { ...baseInit, dispatcher } as RequestInit, 'proxy', host, record);
   }
 
   if (mode === 'auto' && proxyEnvPresent()) {
     try {
-      return await run(url, baseInit, 'direct', host);
+      return await run(url, baseInit, 'direct', host, record);
     } catch (err: any) {
       // 仅网络层失败才换出口：超时/中止与 HTTP 错误不重试（重试无益且放大延迟）。
       if (isAbort(err) || err?.code !== 'NETWORK') throw err;
@@ -147,10 +168,10 @@ export async function egressFetch(url: string | URL, init: RequestInit = {}): Pr
         reason: 'direct-network-failure-retry-proxy',
       });
       const dispatcher = await getProxyAgent();
-      return run(url, { ...baseInit, dispatcher } as RequestInit, 'proxy', host);
+      return run(url, { ...baseInit, dispatcher } as RequestInit, 'proxy', host, record);
     }
   }
 
   // direct（默认），以及未配代理 env 的 auto：不附加 dispatcher，跟随全局。
-  return run(url, baseInit, 'direct', host);
+  return run(url, baseInit, 'direct', host, record);
 }

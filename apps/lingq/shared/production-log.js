@@ -53,6 +53,7 @@
     deepseek: ['llm-chat'], ark: ['llm-chat'], 'local-chat': ['llm-chat'], jisho: ['lookup'],
     google: ['oauth-token', 'oauth-userinfo'], wechat: ['oauth-token', 'oauth-userinfo'],
     'web-importer': ['download'], 'edge-tts': ['synthesize'],
+    weather: ['forecast', 'geocode', 'reverse-geocode', 'ip-locate'],
     stepfun: ['synthesize', 'transcribe', 'llm-chat'],
     transcriptapi: ['search', 'transcript', 'info', 'channel-resolve', 'channel-latest'],
     immerso: ['health', 'transcript', 'plan', 'due-reviews', 'tts', 'search'],

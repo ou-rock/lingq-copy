@@ -6,6 +6,7 @@ import ArticleArea, { TokenData } from '../components/Reader/ArticleArea';
 import CardArea from '../components/Reader/CardArea';
 import ReadingAidPanel from '../components/Reader/ReadingAidPanel';
 import ReaderTopBar from '../components/Reader/ReaderTopBar';
+import StudyMetaBar from '../components/shared/StudyMetaBar';
 import TrackedAudio from '../components/Reader/TrackedAudio';
 import WordListPanel, { WordListEntry, type KeyBlockerInfo, type BlockerSnapshotMeta } from '../components/Reader/WordListPanel';
 import { isNonWordToken, joinExampleSentence } from '../utils/token-classify';
@@ -860,6 +861,8 @@ function LessonReader({ id }: { id: string }) {
             onSimplify={handleSimplify}
             simplifying={simplifying}
           />
+          {/* 学习页元信息：天气 / 城市 / 时间（与 course 学习页共用同一组件与数据源，LRC-1） */}
+          <StudyMetaBar />
           {lesson.sourceUrl && (
             <div style={{
               padding: '6px 16px',
