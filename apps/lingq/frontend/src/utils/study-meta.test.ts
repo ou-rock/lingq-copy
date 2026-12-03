@@ -7,6 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   PLACE_MAX_AGE_MS,
+  COURSE_WEATHER_ENDPOINT,
   WEATHER_ENDPOINT,
   buildWeatherUrl,
   fetchStudyWeather,
@@ -93,8 +94,10 @@ describe('buildWeatherUrl', () => {
     expect(buildWeatherUrl({ latitude: Number.NaN, longitude: 121.47 })).toBe(WEATHER_ENDPOINT);
   });
 
-  it('端点固定走 reader 后端，course 页也打同一个地址（共用数据来源）', () => {
-    expect(buildWeatherUrl({ city: 'Tokyo' }, '/reader/api/weather')).toContain('/reader/api/weather');
+  it('默认走 reader 后端；传入 course 端点时不硬走 /reader/...', () => {
+    expect(buildWeatherUrl({ city: 'Tokyo' })).toBe(`${WEATHER_ENDPOINT}?city=Tokyo`);
+    expect(buildWeatherUrl({ city: 'Tokyo' }, COURSE_WEATHER_ENDPOINT))
+      .toBe(`${COURSE_WEATHER_ENDPOINT}?city=Tokyo`);
   });
 });
 
@@ -224,6 +227,13 @@ describe('fetchStudyWeather', () => {
     const result = await fetchStudyWeather({ city: '上海' });
     expect(result).toMatchObject({ ok: false, message: '天气服务不可用（网络）' });
   });
+
+  it('可以改打 course 的 /api/weather（独立部署不经网关）', async () => {
+    const urls = stubFetch();
+    const result = await fetchStudyWeather({ city: '上海', endpoint: COURSE_WEATHER_ENDPOINT });
+    expect(result.ok).toBe(true);
+    expect(urls).toEqual([`${COURSE_WEATHER_ENDPOINT}?city=%E4%B8%8A%E6%B5%B7`]);
+  });
 });
 
 describe('requestDevicePosition', () => {
@@ -331,5 +341,14 @@ describe('loadStudyWeather 位置优先级', () => {
 
     expect(snapshot.outcome.ok).toBe(false);
     expect(snapshot.placeToStore).toBeNull();
+  });
+
+  it('传入 endpoint 后按该路径请求（course 页走 /api/weather）', async () => {
+    const urls = stubFetch();
+    await loadStudyWeather(
+      { collapsed: false, city: '上海', place: null },
+      { endpoint: COURSE_WEATHER_ENDPOINT },
+    );
+    expect(urls).toEqual([`${COURSE_WEATHER_ENDPOINT}?city=%E4%B8%8A%E6%B5%B7`]);
   });
 });

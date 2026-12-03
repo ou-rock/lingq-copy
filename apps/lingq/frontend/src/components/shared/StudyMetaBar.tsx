@@ -2,9 +2,11 @@
  * 学习页元信息条：天气 + 城市 + 当前时间（LRC-1）。
  *
  * reader（pages/ReaderPage.tsx）与 course（course/views/LessonView.tsx、VideoLearnView.tsx）
- * 共用这一个组件、同一套数据层（utils/study-meta.ts）与同一个后端端点，所以两侧看到的
- * 城市、天气、时间必然一致；样式令牌挂在共享的 styles/learning-material.css 上，
- * 两个入口都已经引入它，各自按 data-material-surface 换肤。
+ * 共用这一个组件与同一套数据层（utils/study-meta.ts）。天气接口按入口分开：
+ * reader 走 /reader/api/weather，course 走 /api/weather（独立部署与经网关都能用）。
+ * 样式令牌挂在共享的 styles/learning-material.css 上，两个入口都已经引入它，
+ * 各自按 data-material-surface 换肤。沉浸（zen）模式不显示完整条，只在顶栏放一个小时钟
+ *（见导出的 StudyMetaClock）。
  *
  * 硬约束：
  *   · 时钟只在本地跑，直接写 DOM（不 setState），断网/后端挂掉也照样每秒更新；
@@ -23,6 +25,7 @@ import {
   geolocationGranted,
   isSamePlace,
   loadStudyMeta,
+  WEATHER_ENDPOINT,
   loadStudyWeather,
   requestDevicePosition,
   resolveLearnerTimeZone,
@@ -64,7 +67,64 @@ function mergeView(previous: ViewState, outcome: StudyWeatherOutcome): ViewState
   return { status: 'partial', outcome: { ...outcome, place: kept } };
 }
 
-export default function StudyMetaBar() {
+export interface StudyMetaClockProps {
+  className?: string;
+  /** 默认 study-meta-clock，zen 顶栏传入 study-meta-zen-clock 以免和完整条的测试钩子撞车。 */
+  testId?: string;
+}
+
+/**
+ * 只显示学习者时区的当前时间：每秒直接写 DOM，回到页面立刻纠正到当前值。
+ * 给 reader 沉浸（zen）顶栏用；不展示天气/城市，尽量不挤占正文。
+ */
+export function StudyMetaClock({ className, testId = 'study-meta-clock' }: StudyMetaClockProps) {
+  const timeRef = useRef<HTMLTimeElement | null>(null);
+  const timeZoneRef = useRef<string>(resolveLearnerTimeZone());
+
+  const paintClock = useCallback(() => {
+    const now = new Date();
+    if (timeRef.current) {
+      timeRef.current.dateTime = now.toISOString();
+      timeRef.current.textContent = formatStudyTime(now, timeZoneRef.current);
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    paintClock();
+    const timer = window.setInterval(paintClock, 1000);
+    return () => window.clearInterval(timer);
+  }, [paintClock]);
+
+  useEffect(() => {
+    const onVisibilityChange = () => {
+      if (document.visibilityState !== 'visible') return;
+      timeZoneRef.current = resolveLearnerTimeZone();
+      paintClock();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, [paintClock]);
+
+  return (
+    <time
+      ref={timeRef}
+      className={className ?? 'study-meta-time'}
+      data-testid={testId}
+      title={`学习者时区：${timeZoneRef.current}`}
+    >
+      --:--:--
+    </time>
+  );
+}
+
+export interface StudyMetaBarProps {
+  /** 天气接口路径。reader 默认 /reader/api/weather；course 页传入 /api/weather。 */
+  weatherEndpoint?: string;
+}
+
+export default function StudyMetaBar({ weatherEndpoint = WEATHER_ENDPOINT }: StudyMetaBarProps) {
+  const endpointRef = useRef(weatherEndpoint);
+  endpointRef.current = weatherEndpoint;
   const [prefs, setPrefs] = useState(loadStudyMeta);
   const [view, setView] = useState<ViewState>({ status: 'loading', outcome: null });
   const [editing, setEditing] = useState(false);
@@ -130,6 +190,7 @@ export default function StudyMetaBar() {
     const { outcome, placeToStore } = await loadStudyWeather(current, {
       relocate: options.relocate,
       signal: controller.signal,
+      endpoint: endpointRef.current,
     });
     if (!aliveRef.current || controller.signal.aborted) return;
     commit(outcome, placeToStore);
@@ -159,6 +220,7 @@ export default function StudyMetaBar() {
       latitude: position.latitude,
       longitude: position.longitude,
       signal: controller.signal,
+      endpoint: endpointRef.current,
     });
     if (isCancelled() || !aliveRef.current || controller.signal.aborted) return;
     if (loadStudyMeta().city) return; // 定位期间用户换了城市：以用户的为准

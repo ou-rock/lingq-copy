@@ -14,7 +14,9 @@ import { revisedPictureChoices } from '../shared/picture-choice';
 import { Dots } from '../components/Dots';
 import { LoadingBox } from '../components/LoadingBox';
 // reader 与 course 共用同一个元信息条（天气/城市/时间，LRC-1）：同一组件、同一数据源。
+// course 页走 /api/weather，独立部署与经网关都能用（不要硬走 /reader/...）。
 import StudyMetaBar from '../../components/shared/StudyMetaBar';
+import { COURSE_WEATHER_ENDPOINT } from '../../utils/study-meta';
 import { DiffLine } from '../components/DiffLine';
 import { toast } from '../components/ToastHost';
 import {
@@ -570,7 +572,7 @@ function Player({ course, unit, lesson, initialSettings }: {
           {engineLabel === 'stepfun' ? '🔊 StepFun' : engineLabel === 'browser' ? '🔊 浏览器语音' : '🔊 —'}
         </span>
         {/* 学习页元信息：天气 / 城市 / 时间（与 reader 阅读页共用同一组件与数据源，LRC-1） */}
-        <StudyMetaBar />
+        <StudyMetaBar weatherEndpoint={COURSE_WEATHER_ENDPOINT} />
       </>
     );
   }

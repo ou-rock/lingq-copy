@@ -17,6 +17,7 @@ import { servePublicCatalog } from './public-catalog';
 import express, { type Express, type Request, type Response, type NextFunction } from 'express';
 import { withCourseOwner } from './lib/account-context';
 import { courseApi } from './routes/api';
+import weatherRouter from '../routes/weather';
 import { PUBLIC_DIR, CONTENT_DIR, SHARED_DIR, assertStaticRoots } from './paths';
 
 const WRAPPED_HANDLERS = new WeakSet<Function>();
@@ -159,6 +160,10 @@ export function createCourseApp(resolveOwner?: (req: Request) => Promise<string 
   wrapAsyncHandlers(courseApi);
 
   app.use(servePublicCatalog);
+  // LRC-1：与 reader 共用同一套天气路由。独立部署时前端打 /api/weather；
+  // 经网关挂载后由 course.html 的适配器改写成 /course/api/weather。
+  // 必须挂在 resolveOwner 与 courseApi 之前：天气是公开元信息，不依赖课程账户。
+  app.use('/api/weather', weatherRouter);
   if (resolveOwner) {
     app.use('/api', (req: Request, res: Response, next: NextFunction) => {
       // The public catalog and its offline cache are shared across all sessions.

@@ -861,7 +861,8 @@ function LessonReader({ id }: { id: string }) {
             onSimplify={handleSimplify}
             simplifying={simplifying}
           />
-          {/* 学习页元信息：天气 / 城市 / 时间（与 course 学习页共用同一组件与数据源，LRC-1） */}
+          {/* 学习页元信息：天气 / 城市 / 时间（与 course 学习页共用同一组件与数据源，LRC-1）。
+              沉浸模式下完整条随顶栏一起隐藏，小时钟改挂在 zen 顶栏（ArticleArea）。 */}
           <StudyMetaBar />
           {lesson.sourceUrl && (
             <div style={{

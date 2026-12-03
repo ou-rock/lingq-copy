@@ -4,8 +4,9 @@
  *
  * 口径：
  *   · 时间：完全在本地按「学习者时区」跑，不依赖后端、不依赖网络，每秒刷新；
- *   · 天气/城市：统一从 reader 后端 `GET /reader/api/weather` 取（后端再去 Open-Meteo 等免密钥源），
- *     前端不直连第三方，也不持有任何密钥；
+ *   · 天气/城市：前端只打自己的后端（再去 Open-Meteo 等免密钥源），不直连第三方，也不持有任何密钥；
+ *     reader 页走 `GET /reader/api/weather`，course 页走 `GET /api/weather`
+ *     （独立部署即该路径；经网关时由 course 挂载适配器改写成 /course/api/weather）；
  *   · 位置：手动城市 > 上次解析出的位置（localStorage 缓存） > 设备定位 > 后端 IP 兜底；
  *   · 天气不按秒刷新：挂载时取一次，之后每 10 分钟一次，页面重新可见且已过期时补一次，
  *     手动换城/重新定位时立即刷新；
@@ -14,8 +15,15 @@
 
 import { clientDegraded } from './client-log';
 
-/** 网关下 reader 后端的固定前缀；course 页也直接打这里（course 的挂载适配器只改写 /api 与 /data）。 */
-export const WEATHER_ENDPOINT = '/reader/api/weather';
+/** 网关下 reader 后端的天气接口。 */
+export const READER_WEATHER_ENDPOINT = '/reader/api/weather';
+/**
+ * course 应用自身的天气接口。源码里不写网关前缀：独立部署就是 /api/weather，
+ * 经网关时由 course.html 的挂载适配器统一加上 /course。
+ */
+export const COURSE_WEATHER_ENDPOINT = '/api/weather';
+/** 未声明入口时默认走 reader，避免误打到不存在的路径。 */
+export const WEATHER_ENDPOINT = READER_WEATHER_ENDPOINT;
 /** 天气定期刷新间隔（毫秒）。时间每秒刷新，天气绝不。 */
 export const WEATHER_REFRESH_MS = 10 * 60 * 1000;
 /** 上次自动定位结果的可用期；超过就在下次加载时重新定位。 */
@@ -227,6 +235,8 @@ export interface StudyWeatherQuery {
   latitude?: number | null;
   longitude?: number | null;
   signal?: AbortSignal;
+  /** 覆盖默认的天气接口路径；course 页传入 COURSE_WEATHER_ENDPOINT。 */
+  endpoint?: string;
 }
 
 function text(value: unknown): string | null {
@@ -303,7 +313,7 @@ export function buildWeatherUrl(query: StudyWeatherQuery, endpoint: string = WEA
 /** 取一次天气。永不抛异常；被中止时返回 message:'aborted'，调用方据此忽略。 */
 export async function fetchStudyWeather(query: StudyWeatherQuery): Promise<StudyWeatherOutcome> {
   try {
-    const response = await fetch(buildWeatherUrl(query), {
+    const response = await fetch(buildWeatherUrl(query, query.endpoint ?? WEATHER_ENDPOINT), {
       ...(query.signal ? { signal: query.signal } : {}),
       headers: { Accept: 'application/json' },
     });
@@ -355,19 +365,19 @@ export function toStoredPlace(outcome: StudyWeatherOutcome): StoredPlace | null 
  */
 export async function loadStudyWeather(
   prefs: StudyMetaPrefs,
-  options: { relocate?: boolean; signal?: AbortSignal } = {},
+  options: { relocate?: boolean; signal?: AbortSignal; endpoint?: string } = {},
 ): Promise<StudyMetaSnapshot> {
-  const { signal } = options;
+  const { signal, endpoint } = options;
 
   if (prefs.city) {
-    return { outcome: await fetchStudyWeather({ city: prefs.city, signal }), placeToStore: null };
+    return { outcome: await fetchStudyWeather({ city: prefs.city, signal, endpoint }), placeToStore: null };
   }
 
   if (!options.relocate && placeIsFresh(prefs.place)) {
     const cached = prefs.place as StoredPlace;
     return {
       outcome: await fetchStudyWeather({
-        latitude: cached.latitude, longitude: cached.longitude, signal,
+        latitude: cached.latitude, longitude: cached.longitude, signal, endpoint,
       }),
       placeToStore: null,
     };
@@ -378,13 +388,13 @@ export async function loadStudyWeather(
 
   if (position) {
     const outcome = await fetchStudyWeather({
-      latitude: position.latitude, longitude: position.longitude, signal,
+      latitude: position.latitude, longitude: position.longitude, signal, endpoint,
     });
     return { outcome, placeToStore: toStoredPlace(outcome) };
   }
 
   // 设备定位不可用/被拒：交给后端用请求 IP 兜底（内网或回环时后端会直接说定位失败）。
-  const outcome = await fetchStudyWeather({ signal });
+  const outcome = await fetchStudyWeather({ signal, endpoint });
   return { outcome, placeToStore: toStoredPlace(outcome) };
 }
 

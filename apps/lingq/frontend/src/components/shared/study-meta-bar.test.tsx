@@ -7,8 +7,8 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import StudyMetaBar from './StudyMetaBar';
-import { WEATHER_ENDPOINT, WEATHER_REFRESH_MS, formatStudyTime, resolveLearnerTimeZone } from '../../utils/study-meta';
+import StudyMetaBar, { StudyMetaClock } from './StudyMetaBar';
+import { COURSE_WEATHER_ENDPOINT, WEATHER_ENDPOINT, WEATHER_REFRESH_MS, formatStudyTime, resolveLearnerTimeZone } from '../../utils/study-meta';
 
 const STORAGE_KEY = 'langrock.study-meta';
 /** 期望值跟着本机时区走，测试因此在任何 TZ（本地 UTC+8 / CI UTC）下都成立。 */
@@ -45,9 +45,9 @@ function stubWeather(payload: unknown = okPayload, status = 200) {
   }));
 }
 
-async function mount() {
+async function mount(props: { weatherEndpoint?: string } = {}) {
   await act(async () => {
-    root.render(<StudyMetaBar />);
+    root.render(<StudyMetaBar {...props} />);
     await vi.advanceTimersByTimeAsync(0);
   });
 }
@@ -302,3 +302,40 @@ describe('手动指定城市', () => {
     expect(urls.at(-1)).toBe(WEATHER_ENDPOINT);
   });
 });
+
+describe('course 入口走 /api/weather', () => {
+  it('传入 course 端点后不再打 /reader/api/weather', async () => {
+    stubWeather();
+    await mount({ weatherEndpoint: COURSE_WEATHER_ENDPOINT });
+    expect(urls).toEqual([COURSE_WEATHER_ENDPOINT]);
+    expect(host.textContent).toContain('上海');
+  });
+});
+
+describe('沉浸模式小时钟（StudyMetaClock）', () => {
+  it('只显示时间，没有天气/城市条，且每秒更新、回到页面立刻纠正', async () => {
+    await act(async () => {
+      root.render(<StudyMetaClock testId="study-meta-zen-clock" />);
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    const clock = () => host.querySelector('[data-testid="study-meta-zen-clock"]')?.textContent ?? '';
+    expect(clock()).toBe(expectedClock('2026-12-03T06:00:00.000Z'));
+    expect(host.textContent).not.toContain('天气');
+    expect(host.textContent).not.toContain('上海');
+    expect(host.querySelector('[data-testid="study-meta"]')).toBeNull();
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1000);
+    });
+    expect(clock()).toBe(expectedClock('2026-12-03T06:00:01.000Z'));
+
+    vi.setSystemTime(new Date('2026-12-03T06:05:00.000Z'));
+    Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(clock()).toBe(expectedClock('2026-12-03T06:05:00.000Z'));
+  });
+});
+

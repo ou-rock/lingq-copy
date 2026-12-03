@@ -22,6 +22,7 @@ import TokenWithAids from './TokenWithAids';
 import { consolidatingBadgeText, reunionBadgeText, shouldMarkSeed, type LessonSeedItem } from './SeedCompanions';
 import { useMinimalist } from '../../hooks/useMinimalist';
 import { useDarkMode } from '../../hooks/useDarkMode';
+import { StudyMetaClock } from '../shared/StudyMetaBar';
 
 export interface TokenData {
   text: string;
@@ -922,9 +923,12 @@ export default function ArticleArea({
       <div className="reader-article reader-zen" style={styles.zenContainer}>
         {/* Zen toolbar - minimal, Readify-style */}
         <div className="reader-zen-toolbar" style={styles.zenToolbar}>
-          <button className="reader-zen-back" onClick={() => setViewMode('page')} style={styles.zenBackBtn}>
-            ← 退出沉浸
-          </button>
+          <div className="reader-zen-toolbar-start" style={styles.zenToolbarStart}>
+            <button className="reader-zen-back" onClick={() => setViewMode('page')} style={styles.zenBackBtn}>
+              ← 退出沉浸
+            </button>
+            <StudyMetaClock className="study-meta-zen-clock" testId="study-meta-zen-clock" />
+          </div>
           <div className="reader-zen-type-controls" style={styles.zenControls}>
             <select
               value={zenFontFamily}
@@ -1818,6 +1822,12 @@ const styles: Record<string, React.CSSProperties> = {
     borderBottom: '1px solid #f0ece4',
     backgroundColor: '#FFFDF7',
     flexShrink: 0,
+  },
+  zenToolbarStart: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+    minWidth: 0,
   },
   zenBackBtn: {
     padding: '6px 14px',

@@ -9,6 +9,71 @@
 `StudyMetaBar`，挂到阅读页、课程答题页、视频闭环页三处。天气与城市来自后端同一份缓存，
 时间在浏览器本地按学习者时区每秒走；任何一环失败都只降级成占位文案，学习流程不受影响。
 
+## 补丁（2026-12-03 20:49 CST / 上海时间）：course 独立部署接通天气；zen 模式保留小时钟
+
+在 `f5534b1` 之上补了主人后提的两点，没有另起一套天气实现，继续用 Claude 原有的 weather 路由与服务。
+
+### 1. course 独立部署也要能拿到天气
+
+原先 `StudyMetaBar` 固定请求 `/reader/api/weather`。经网关（4310/4320）没问题，但 course
+根路径直开时没有这条路径，天气不可用。
+
+- 后端：`createCourseApp` 把同一份 `routes/weather.ts` 挂到 `/api/weather`（在 `resolveOwner`
+  与 `courseApi` 之前，公开、不依赖课程账户）。
+- 前端：reader 页仍走 `READER_WEATHER_ENDPOINT`（`/reader/api/weather`）；
+  `LessonView` / `VideoLearnView` 传入 `COURSE_WEATHER_ENDPOINT`（`/api/weather`）。
+  源码不写网关前缀——独立部署就是 `/api/weather`，经网关时由 course.html 的挂载适配器改写成
+  `/course/api/weather`。
+- `shell/lib/course-url-check.mjs` 增补 `GET /api/weather`；既有端点与 404 信封检查未改口径。
+  实跑：`course URL 自检通过：29 个端点 + 5 组静态别名 + 404 信封`，其中 `GET /api/weather → 200`。
+
+### 2. 沉浸（zen）模式保留一个小时钟
+
+原先完整条被 `!zenMode` 和顶栏一起藏掉。现在：
+
+- 退出 zen 后仍显示原来的完整条（天气 + 城市 + 时间，可收起）。
+- 进入 zen 后，`ArticleArea` 顶栏「退出沉浸」按钮右侧放一个 `StudyMetaClock`：只显示学习者时区的
+  当前时间，每秒直接写 DOM，标签页回到前台立刻纠正到当前值；不展开天气/城市，不占正文流，
+  也不抢顶栏按钮的点击（`pointer-events: none`）。
+- course 没有与 reader 对应的沉浸/全屏学习模式，没有擅自发明一个。
+
+### 本补丁改动文件
+
+| 文件 | 说明 |
+| --- | --- |
+| `apps/lingq/backend/src/course/app.ts` | 挂载 `/api/weather` |
+| `apps/lingq/backend/src/course/weather-mount.test.ts` | **新增** 5 例：独立应用无会话可读、带 resolveOwner 仍公开、跨站拒绝、回环不打上游、404 信封不变 |
+| `apps/lingq/backend/src/routes/weather.ts` | 注释补上 course 独立应用挂载点（实现未改） |
+| `apps/lingq/frontend/src/utils/study-meta.ts` | 拆出 `COURSE_WEATHER_ENDPOINT`，`fetchStudyWeather` / `loadStudyWeather` 可改打该路径 |
+| `apps/lingq/frontend/src/components/shared/StudyMetaBar.tsx` | `weatherEndpoint` 属性；导出 `StudyMetaClock` |
+| `apps/lingq/frontend/src/course/views/LessonView.tsx`、`VideoLearnView.tsx` | 传入 `/api/weather` |
+| `apps/lingq/frontend/src/components/Reader/ArticleArea.tsx` | zen 顶栏挂小时钟 |
+| `apps/lingq/frontend/src/pages/ReaderPage.tsx` | 注释说明 zen 下完整条隐藏、时钟改挂顶栏 |
+| `apps/lingq/frontend/src/styles/learning-material.css` | `.study-meta-zen-clock` 样式 |
+| `apps/lingq/frontend/src/utils/study-meta.test.ts`、`…/study-meta-bar.test.tsx` | 补 course 端点与 zen 小时钟单测（前端这两份现为 47 例全绿） |
+| `shell/lib/course-url-check.mjs` | 登记 `GET /api/weather` |
+| `apps/immerso/public/{index.html,sw.js,js/course-u6GE--v-.js,js/course-n3OK341k.css,js/shell-9953a876….html}` | 按现有流程重建并发布的 course 产物（外壳仍 4806B；旧哈希资产按惯例保留） |
+
+### 本补丁验证（本机实跑，上海时间 20:48–20:49）
+
+```
+# 前端定向（含新增用例）
+npx vitest run src/utils/study-meta.test.ts src/components/shared/study-meta-bar.test.tsx
+  Test Files  2 passed (2)
+       Tests  47 passed (47)     # 原 43 + course 端点 / zen 时钟等 4 例
+
+# 后端定向（含新挂载测试；未跑 library.test.ts，不碰那条既有夹具失败）
+npx vitest run src/course/weather-mount.test.ts src/routes/weather.test.ts src/course/api.test.ts
+  Test Files  3 passed (3)
+       Tests  51 passed (51)     # weather-mount 5 + weather 路由 17 + course API 29（路由清单未改，天气是独立 Router）
+
+npm run build:backend --prefix apps/lingq     # tsc 通过
+npm run build:course --prefix apps/lingq      # vite + publish-course，外壳 4806B
+node shell/lib/course-url-check.mjs           # ✓ 29 个端点（含 GET /api/weather → 200）+ 5 组静态别名 + 404 信封
+```
+
+未跑后端全量（避免被 `library.test.ts` 那条既有 `/workspace/` 夹具失败打断），也未重新做真网点验。
+
 ---
 
 ## 1. 改了什么
@@ -45,14 +110,14 @@ GET /reader/api/weather                        # 都不带 → 后端用请求�
 | `apps/lingq/frontend/src/utils/study-meta.ts` | **新增**。共用数据层：偏好读写（`localStorage['langrock.study-meta']`）、时区/时间格式化、设备定位封装、后端响应收口、位置优先级编排（`loadStudyWeather`）。reader 与 course 都只从这里取数，保证「同一套数据来源和展示规则」 |
 | `apps/lingq/frontend/src/components/shared/StudyMetaBar.tsx` | **新增**。共用组件：天气 + 城市 + 时间 + 换城市/重新定位/收起。时钟**直接写 DOM，不 setState**（每秒零重渲染，也不会在测试里触发 act 警告），首帧用 `useLayoutEffect` 画，不闪 `--:--:--` |
 | `apps/lingq/frontend/src/styles/learning-material.css` | 追加 `.study-meta*` 样式。选这个文件是因为它已被 reader(`main.tsx`) 与 course(`main-course.tsx`) **两个入口同时 import**，且配色全走 `--material-*` 令牌 → 两侧按各自 `data-material-surface` 换肤但形态一致；同时不会给 course 外壳 index.html 增加新的 css link（那里有 4806 字节硬断言） |
-| `apps/lingq/frontend/src/pages/ReaderPage.tsx` | 阅读页：`ReaderTopBar` 之后插入（与既有「来源」「原文音频」两条信息条同一形态，天然被 `!zenMode` 包住） |
+| `apps/lingq/frontend/src/pages/ReaderPage.tsx` | 阅读页：`ReaderTopBar` 之后插入（与既有「来源」「原文音频」两条信息条同一形态；完整条仍随 `!zenMode` 隐藏，小时钟改挂 zen 顶栏，见上方补丁） |
 | `apps/lingq/frontend/src/course/views/LessonView.tsx` | 课程答题页：`renderTop()` 里作为 `.player-top` 的第三个 chip（CSS 让它独占一行，不与分数/引擎徽章抢位） |
 | `apps/lingq/frontend/src/course/views/VideoLearnView.tsx` | 视频闭环学习页：`shell()` 顶部工具条之后 |
 | `…/utils/study-meta.test.ts`、`…/components/shared/study-meta-bar.test.tsx` | **新增** 43 例（28 + 15） |
 | `apps/immerso/public/{index.html,sw.js,js/course-CgC3OJMO.js,js/course-UHFBkeez.css,js/shell-5c7078….html}` | course 构建产物（本仓惯例：course 产物入库，reader 产物 gitignore）。由 `npm run build` → `publish-course.mjs` 生成，外壳仍是 4806B |
 
 未改：`packages/shared/contract.js`（契约表只管 `/api/v1/*` 7 条，reader 侧路由不在其中）、
-`shell/server.mjs`、`shell/lib/course-url-check.mjs`（没有新增 course 端点）。
+`shell/server.mjs`。`shell/lib/course-url-check.mjs` 在后续补丁中登记了 `GET /api/weather`。
 
 ---
 
@@ -153,12 +218,11 @@ node shell/server.mjs
 
 ## 4. 已知限制
 
-1. **reader 沉浸(zen)模式下不显示**：与顶栏、「来源」条、「原文音频」条一致地被 `!zenMode` 隐藏。
-   沉浸模式的设计意图就是去掉一切非学习 chrome；如果要求 zen 下也留一个时钟胶囊，需要再加一个
-   `forceCollapsed` 入口（组件已具备收起态，改动很小）。
-2. **course 独立部署（不经网关、根路径直开）时天气不可用**：组件固定打 `/reader/api/weather`，
-   独立部署下没有这个路径 → 只显示时间 + 「天气暂不可用」占位。经网关（唯一正式入口 4310）时正常；
-   course 的 Service Worker 已经把 `/reader/api/*` 归到「私有 API 直通、不缓存」，不受影响。
+1. **reader 沉浸(zen)模式下的完整条仍隐藏**（与顶栏、「来源」条、「原文音频」条一致），
+   但 **2026-12-03 补丁已在 zen 顶栏放一个小时钟**（只显示时间，不展开天气/城市）。
+2. **course 独立部署的天气路径已接通**（2026-12-03 补丁）：course 应用挂载 `/api/weather`，
+   前端 course 页改打该路径。经网关时由挂载适配器加上 `/course` 前缀。reader 页仍走
+   `/reader/api/weather`。
 3. **纯 LAN 的 http 部署下自动定位拿不到**（`http://192.168.x.x:4310` 这类访问）：浏览器只在
    secure context 下给 `getCurrentPosition`，http + 非 localhost 会被直接拒；同时客户端是内网地址，
    IP 兜底也不适用（内网 IP 不外发给第三方，是刻意的）。这类用户会看到「位置未获取」，

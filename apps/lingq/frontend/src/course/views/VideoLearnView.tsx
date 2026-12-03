@@ -8,7 +8,9 @@ import { useSettings } from '../store/hooks';
 import { SceneNode } from '../components/SceneNode';
 import { LoadingBox } from '../components/LoadingBox';
 // reader 与 course 共用同一个元信息条（天气/城市/时间，LRC-1）：同一组件、同一数据源。
+// course 页走 /api/weather，独立部署与经网关都能用（不要硬走 /reader/...）。
 import StudyMetaBar from '../../components/shared/StudyMetaBar';
+import { COURSE_WEATHER_ENDPOINT } from '../../utils/study-meta';
 import { ComprehensionProfileCard, PostWatchFeedbackCard } from '../components/ComprehensionPanel';
 import { toast } from '../components/ToastHost';
 import {
@@ -276,7 +278,7 @@ export function VideoLearnView({ videoId, lang: initialLang = 'ja' }: RouteParam
       {/* 学习页元信息：天气 / 城市 / 时间（与 reader 阅读页共用同一组件与数据源，LRC-1）。
           收起态是 fixed 胶囊，.study-meta-slot 会用 :has() 自己让位，不留空档。 */}
       <div className="study-meta-slot">
-        <StudyMetaBar />
+        <StudyMetaBar weatherEndpoint={COURSE_WEATHER_ENDPOINT} />
       </div>
       {children}
     </div>

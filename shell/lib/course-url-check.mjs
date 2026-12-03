@@ -30,6 +30,8 @@ const ENDPOINTS = [
   ['GET', '/api/courses'],
   ['GET', '/api/courses/:courseId'],
   ['GET', '/api/courses/:courseId/vocab'],
+  // LRC-1：与 reader 共用的天气路由，挂在 course 独立应用上（不是原 immerso API 面）。
+  ['GET', '/api/weather'],
   ['GET', '/api/progress'],
   ['GET', '/api/review/due'],
   ['GET', '/api/speech/config'],

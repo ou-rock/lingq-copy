@@ -9,13 +9,13 @@
 //   SHELL_VERSION 行 → v2-<djb2(资产清单)>（外壳版本，激活时清理旧版缓存）
 //   SHELL_ASSETS 数组 → JSON 数组字面量（保持可 JSON.parse，守卫套件校验与真实产物一致）
 // SHELL_ASSETS 保持为可 JSON.parse 的字面量，守卫套件校验它与真实产物一致。
-const SHELL_VERSION = 'v2-p5wd4d';
+const SHELL_VERSION = 'v2-2ridgh';
 const AUDIO_CACHE = 'langrock-standalone-public-audio-v2';
 const learningSnapshots = new Map();
 
 const SHELL_ASSETS = [
-  "/js/course-CgC3OJMO.js",
-  "/js/course-UHFBkeez.css",
+  "/js/course-n3OK341k.css",
+  "/js/course-u6GE--v-.js",
   "/js/sha2-BvyLhvwn.js",
   "/index.html",
   "/manifest.webmanifest",
@@ -23,7 +23,7 @@ const SHELL_ASSETS = [
   "/icons/icon-512.png",
   "/icons/apple-touch-icon.png",
   "/shared/difficulty.js",
-  "/js/shell-5c7078adca1c1a9ba44c4bc731d8800856869c9e6943f94e52f542651634706b.html"
+  "/js/shell-9953a87696de74c350e677070cd50bdc8b8f0eb58c898da289fe04d4ec6f6e8e.html"
 ];
 
 self.addEventListener('install', (event) => {

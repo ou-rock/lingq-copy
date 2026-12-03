@@ -228,6 +228,21 @@ html[data-theme="dark"] [data-material-surface="reader"] {
   color: var(--study-meta-ink);
   cursor: pointer;
 }
+/* reader 沉浸（zen）顶栏里的小时钟：只显示时间，不占正文流，也不抢顶栏按钮的点击。 */
+.study-meta-zen-clock {
+  font-size: 13px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .04em;
+  color: #8B7E6A;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+@media (max-width: 767px) {
+  .study-meta-zen-clock { font-size: 12px; }
+}
+
 /* course 答题页顶栏是 flex row：元信息条独占一行，不与分数/引擎徽章抢位。
    .player-top 自己已经有一层 wash 底色和下边框，这里再叠一层会出现「同色块套同色块 + 双下边框」。 */
 [data-material-surface="course"] .player-top > .study-meta {

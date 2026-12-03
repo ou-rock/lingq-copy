@@ -1,10 +1,13 @@
 /**
  * 学习页元信息接口：GET /api/weather —— 天气 + 城市。
  *
- * 挂载位置刻意在 `app.use('/api', requireSession)` 之前（见 server.ts）：
+ * 挂载位置：
+ *   · reader：在 `app.use('/api', requireSession)` 之前（见 server.ts），网关下即 /reader/api/weather；
+ *   · course 独立应用：同样挂在 /api/weather（见 course/app.ts），根路径直开时也能用。
+ * 设计取舍：
  *   · 响应里没有任何用户数据，只有公开天气与城市名；
- *   · course 学习页在「首管尚未注册」时也可访问（shell 的 resolveCourseOwner 此时给 null），
- *     若挂在会话边界之后，那一态下 course 的天气永远 401；
+ *   · 经网关时 course 学习页在「首管尚未注册」也可访问（shell 的 resolveCourseOwner 此时给 null），
+ *     若挂在会话边界之后，那一态下经网关打 /reader/api/weather 会 401；
  *   · 上游域名写死在服务里，query 只能是数字坐标或短城市名，不构成 SSRF 跳板。
  * 因此这里自带三道闸：
  *   1. 拒绝跨站发起的读取（防第三方页面把本机当天气代理）；
