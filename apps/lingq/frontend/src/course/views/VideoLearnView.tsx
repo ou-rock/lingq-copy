@@ -22,6 +22,7 @@ import type { LibraryPlan, PlanWord, PlanStats, TranscriptSentence } from '../ty
 import type { RecordingHandle } from '../speech/speech';
 import type { VadHandle } from '../speech/vad';
 import { KeySettingsLink } from '../components/KeySettingsLink';
+import { YouTubeEmbed, type YouTubeEmbedHandle } from '../components/YouTubeEmbed';
 
 const SPEECH_LANG: Record<string, string> = { ja: 'ja-JP', de: 'de-DE' };
 const LANG_LABEL: Record<string, string> = { ja: '🇯🇵 日语', de: '🇩🇪 德语' };
@@ -647,11 +648,6 @@ function sceneFor(surface: string, courseId: string): string | null {
   return null;
 }
 
-function clipSrc(videoId: string, clip: { start: number; end?: number }): string {
-  const start = Math.max(0, Math.floor(Number(clip.start) || 0));
-  const end = clip.end ? Math.ceil(Number(clip.end)) : start + 6;
-  return `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1&autoplay=1&start=${start}&end=${end}`;
-}
 
 function ClozeStep({
   word, words, idx, videoId, sentences, speechLang, voice, tone, slowRecommended, onAnswer, onAdvance,
@@ -673,6 +669,7 @@ function ClozeStep({
   const [typed, setTyped] = useState('');
   const [checked, setChecked] = useState(false);
   const [ok, setOk] = useState(false);
+  const playerRef = useRef<YouTubeEmbedHandle>(null);
 
   const blanked = sentence ? sentence.text.split(word.surface).join('＿＿＿') : '（该词未在字幕中定位到，直接凭记忆输入）';
 
@@ -697,21 +694,17 @@ function ClozeStep({
     <div className="cloze-stage">
       <div className="cloze-layout">
         <div>
-          <iframe
-            src={clip ? clipSrc(videoId, clip) : `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1`}
+          <YouTubeEmbed
+            ref={playerRef}
+            videoId={videoId}
+            start={clip?.start}
+            end={clip?.end}
+            autoplay={Boolean(clip)}
             title="video clip"
-            referrerPolicy="origin"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media"
-            allowFullScreen
-            style={{ width: '100%', aspectRatio: '16/9', border: 'none', borderRadius: '14px', background: '#000', maxWidth: '520px' }}
+            style={{ maxWidth: '520px', borderRadius: '14px' }}
           />
           <div style={{ marginTop: '8px', display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-            <button className="btn btn-ghost" onClick={(e) => {
-              if (!clip) return;
-              const frame = (e.currentTarget.closest('.cloze-layout')?.querySelector('iframe') as HTMLIFrameElement | null);
-              if (frame) frame.src = clipSrc(videoId, clip);
-            }}
-            >
+            <button className="btn btn-ghost" onClick={() => { if (clip) playerRef.current?.replay(); }}>
               再听一次
             </button>
             {sentence && (
@@ -773,6 +766,7 @@ function ShadowStep({ word, words, idx, videoId, speechLang, onAdvance, recordin
   const clip = word.clips?.[0];
   const [note, setNote] = useState('');
   const [result, setResult] = useState<React.ReactNode>(null);
+  const playerRef = useRef<YouTubeEmbedHandle>(null);
 
   const showScore = (score: number, transcript: string, engine: string) => {
     const v = verdictOf(score);
@@ -878,21 +872,17 @@ function ShadowStep({ word, words, idx, videoId, speechLang, onAdvance, recordin
     <div className="shadow-stage">
       <div className="cloze-layout">
         <div>
-          <iframe
-            src={clip ? clipSrc(videoId, clip) : `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1`}
+          <YouTubeEmbed
+            ref={playerRef}
+            videoId={videoId}
+            start={clip?.start}
+            end={clip?.end}
+            autoplay={Boolean(clip)}
             title="shadow clip"
-            referrerPolicy="origin"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media"
-            allowFullScreen
-            style={{ width: '100%', aspectRatio: '16/9', border: 'none', borderRadius: '14px', background: '#000', maxWidth: '520px' }}
+            style={{ maxWidth: '520px', borderRadius: '14px' }}
           />
           <div style={{ marginTop: '8px' }}>
-            <button className="mini-btn" onClick={(e) => {
-              if (!clip) return;
-              const frame = (e.currentTarget.closest('.cloze-layout')?.querySelector('iframe') as HTMLIFrameElement | null);
-              if (frame) frame.src = clipSrc(videoId, clip);
-            }}
-            >
+            <button className="mini-btn" onClick={() => { if (clip) playerRef.current?.replay(); }}>
               🔁 再播一次
             </button>
           </div>
@@ -999,6 +989,7 @@ function RewatchPanel({
   onGistResult: (r: { correct: boolean; selectedIndex: number }) => void;
   onFinish: () => void;
 }) {
+  const playerRef = useRef<YouTubeEmbedHandle>(null);
   const modes = [
     { key: 'off' as const, label: '🚫 无字幕盲听' },
     { key: 'captions' as const, label: '💬 外语字幕' },
@@ -1019,13 +1010,11 @@ function RewatchPanel({
       </div>
       <div className="rewatch-layout">
         <div>
-          <iframe
-            src={`https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1`}
+          <YouTubeEmbed
+            ref={playerRef}
+            videoId={videoId}
             title="authentic video"
-            referrerPolicy="origin"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture"
-            allowFullScreen
-            style={{ width: '100%', aspectRatio: '16/9', border: 'none', borderRadius: '16px', background: '#000', boxShadow: 'var(--shadow-lg)' }}
+            style={{ borderRadius: '16px', boxShadow: 'var(--shadow-lg)' }}
           />
           <PostWatchFeedbackCard
             videoId={videoId}
@@ -1061,9 +1050,8 @@ function RewatchPanel({
                     className="story-line"
                     style={{ cursor: 'pointer' }}
                     key={i}
-                    onClick={(e) => {
-                      const frame = (e.currentTarget.closest('.rewatch-layout')?.querySelector('iframe') as HTMLIFrameElement | null);
-                      if (frame) frame.src = `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1&autoplay=1&start=${Math.floor(s.start || 0)}`;
+                    onClick={() => {
+                      playerRef.current?.seek(Math.max(0, Math.floor(s.start || 0)));
                     }}
                   >
                     <div className="text">{s.text}</div>

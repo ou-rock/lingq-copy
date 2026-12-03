@@ -4,6 +4,7 @@ import { act } from 'react';
 import { cleanup, flush, installDom, noErrors, render } from './harness';
 import { initState } from '../store/store';
 import { courses } from './harness';
+import { YouTubeEmbed } from '../components/YouTubeEmbed';
 import { LibraryView } from '../views/LibraryView';
 import { LibraryVideoView } from '../views/LibraryVideoView';
 import { VideoLearnView } from '../views/VideoLearnView';
@@ -152,5 +153,50 @@ describe('学习页：导出与课程包快照重算入口', () => {
     });
     expect(plans.some((u) => u.includes('recompute=1'))).toBe(true);
     noErrors('video learn pack snapshot', dom.errors);
+  });
+});
+
+describe('YouTube 嵌入失败可恢复', () => {
+  it('超时后展示失败提示，重试会再加载 iframe', async () => {
+    const page = await render(<YouTubeEmbed videoId="SmxSCZzV7j0" readyTimeoutMs={30} packed />);
+    await act(async () => {
+      await new Promise((r) => { setTimeout(r, 50); });
+    });
+    expect(page.textContent).toContain('视频暂时无法嵌入播放');
+    expect(page.textContent).toContain('可以先继续学习');
+    const retry = [...page.querySelectorAll('button')].find((b) => b.textContent === '重试播放');
+    expect(retry).not.toBeNull();
+    await act(async () => {
+      retry!.click();
+      await new Promise((r) => { setTimeout(r, 10); });
+    });
+    expect(page.querySelector('iframe'), '重试后应重新挂上 iframe').not.toBeNull();
+    expect((page.querySelector('iframe') as HTMLIFrameElement).getAttribute('referrerpolicy')).toBe('strict-origin-when-cross-origin');
+    noErrors('youtube embed failure', dom.errors);
+  });
+
+  it('收到播放器 onError 消息时进入失败态', async () => {
+    const page = await render(<YouTubeEmbed videoId="ebshL-ngwzM" readyTimeoutMs={5000} />);
+    await act(async () => {
+      window.dispatchEvent(new MessageEvent('message', {
+        origin: 'https://www.youtube.com',
+        data: JSON.stringify({ event: 'onError', info: 153 }),
+      }));
+      await new Promise((r) => { setTimeout(r, 10); });
+    });
+    expect(page.textContent).toContain('视频暂时无法嵌入播放');
+    noErrors('youtube embed onError', dom.errors);
+  });
+
+  it('字幕浏览页使用同一嵌入组件，并提供导出按钮', async () => {
+    const page = await render(<LibraryVideoView videoId="dQw4w9WgXcQ" />);
+    await flush(60);
+    const frame = page.querySelector('iframe') as HTMLIFrameElement | null;
+    expect(frame, '应渲染嵌入播放器').not.toBeNull();
+    expect(frame!.src).toContain('https://www.youtube.com/embed/dQw4w9WgXcQ');
+    expect(frame!.src).toContain('enablejsapi=1');
+    expect(frame!.getAttribute('referrerpolicy')).toBe('strict-origin-when-cross-origin');
+    expect([...page.querySelectorAll('button')].some((b) => b.textContent === '导出课程包')).toBe(true);
+    noErrors('library video embed', dom.errors);
   });
 });

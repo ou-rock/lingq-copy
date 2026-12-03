@@ -1,6 +1,6 @@
 // 语料库视频页：从 public/js/views/library.js 的 renderLibraryVideo 移植。
 // 播放器 + 可点击字幕 + 理解度缺口分析 + 学习闭环入口（BUG-R20-01：入口带语种）。
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   downloadCoursePack, fetchLibraryPlan, fetchTranscript, postPhrase, postVideoSession,
 } from '../api/api';
@@ -13,6 +13,7 @@ import { speak, ttsVoiceFor } from '../speech/speech';
 import type { RouteParams } from '../routes';
 import type { LibraryPlan, PlanWord, PlanStats, Transcript } from '../types';
 import { KeySettingsLink } from '../components/KeySettingsLink';
+import { YouTubeEmbed, type YouTubeEmbedHandle } from '../components/YouTubeEmbed';
 
 const LANG_OPTIONS = [
   { value: 'ja', label: '🇯🇵 日语' },
@@ -76,7 +77,7 @@ export function LibraryVideoView({ videoId }: RouteParams) {
   const [learned, setLearned] = useState<Set<string>>(new Set());
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [seekTo, setSeekTo] = useState<number | null>(null);
+  const playerRef = useRef<YouTubeEmbedHandle>(null);
   const [title, setTitle] = useState('');
   const [author, setAuthor] = useState('');
   const [rewatchRating, setRewatchRating] = useState<number | null>(null);
@@ -157,7 +158,6 @@ export function LibraryVideoView({ videoId }: RouteParams) {
   }
 
   const pageTitle = title || transcript.title || videoId || '';
-  const frameSrc = `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1${seekTo !== null ? `&autoplay=1&start=${Math.max(0, Math.floor(seekTo))}` : ''}`;
   const speechLang = SPEECH_LANG[transcript.lang || ''] || (transcript.lang === 'de' ? 'de-DE' : 'ja-JP');
   const words: PlanWord[] = plan?.analysis?.keyWords || [];
   const covBefore = plan?.analysis?.coverageBefore ?? 0;
@@ -229,13 +229,12 @@ export function LibraryVideoView({ videoId }: RouteParams) {
       <div className="lib-grid" style={{ display: 'grid', gridTemplateColumns: 'minmax(0,5fr) minmax(0,4fr)', gap: '20px', alignItems: 'start' }}>
         <style>{'@media (max-width:900px){.lib-grid{grid-template-columns:1fr !important}}'}</style>
         <div>
-          <iframe
-            src={frameSrc}
+          <YouTubeEmbed
+            ref={playerRef}
+            videoId={videoId || ''}
             title={pageTitle}
-            referrerPolicy="origin"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; picture-in-picture"
-            allowFullScreen
-            style={{ width: '100%', aspectRatio: '16/9', border: 'none', borderRadius: '16px', background: '#000', boxShadow: 'var(--shadow-lg)' }}
+            packed={plan?.pack?.source === 'pack' || plan?.pack?.source === 'pack-recomputed'}
+            style={{ borderRadius: '16px', boxShadow: 'var(--shadow-lg)' }}
           />
           <div className="speech-note" style={{ marginTop: '10px' }}>
             {`共 ${transcript.sentences.length} 句字幕${transcript.cached ? '（缓存）' : ''}。点字幕可跳到对应片段。`}
@@ -255,7 +254,7 @@ export function LibraryVideoView({ videoId }: RouteParams) {
               key={i}
               onClick={(e) => {
                 if ((e.target as HTMLElement).closest('button')) return;
-                if (s.start !== null) setSeekTo(s.start);
+                if (s.start !== null) playerRef.current?.seek(s.start);
               }}
             >
               <div style={{ flex: 1 }}>
@@ -353,7 +352,7 @@ export function LibraryVideoView({ videoId }: RouteParams) {
                       className="tile"
                       title={`${w.reason || `${w.count} 次出现`}${clip ? ' · 点击跳转原视频' : ''}`}
                       onClick={() => {
-                        if (clip && typeof clip.start === 'number') setSeekTo(clip.start);
+                        if (clip && typeof clip.start === 'number') playerRef.current?.seek(clip.start);
                         speak(w.surface, { lang: speechLang, speed: state.settings.speechRate, voiceURI: state.settings.voiceURI, voice: ttsVoiceFor(speechLang, state.settings), tone: state.settings.tone });
                       }}
                     >
