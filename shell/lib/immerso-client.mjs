@@ -1,6 +1,6 @@
 // course 模块（原 Immerso）客户端。
 //
-// 融合前：融合层通过 HTTP 调用独立部署的 Immerso（:3210）。
+// 融合前：融合层通过 HTTP 调用独立部署的 Immerso（:3210，该独立入口已废弃）。
 // 融合后：course 由 shell 进程内挂载于 /course，客户端默认**自引用**
 // （http://127.0.0.1:<shellPort>/course）；设置 IMMERSO_URL 可指向独立部署的
 // course 实例（此时不加 /course 前缀），便于单独开发/调试 course。

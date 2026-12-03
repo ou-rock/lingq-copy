@@ -19,7 +19,8 @@
 ## 1. 快速开始
 
 ```bash
-npm run setup      # 安装 apps/lingq、apps/immerso、shell 三处依赖（含 @langrock/shared 链接）
+npm run setup      # 安装 apps/lingq、apps/immerso、shell 三处依赖（含 @langrock/shared 链接），并启用 .githooks
+# setup 会执行 git config core.hooksPath .githooks：提交前跑 npm run check 与密钥扫描
 npm run dev        # 一条命令拉起统一入口 → http://127.0.0.1:4310
 ```
 
@@ -139,7 +140,7 @@ langRock/                     # 产品名 langRock；当前检出目录仍为 li
 
 - **契约先行**：`packages/shared/contract.js` 声明 `API_VERSION`、模块挂载点、路由表与统一错误信封
   `{ error: { code, message, ... } }`；shell 注册路由与契约表双向一致，
-  `shell/lib/contract-check.mjs` 在测试中逐条校验「契约里有的路由必须真实注册」。
+  `shell/lib/contract-check.mjs` 在测试中校验「契约 ↔ server 注册 ↔ docs/API.md」三方一致。
 - **模块挂载**：course 的 Express 应用由 shell 在 `/course` **进程内挂载**（开发态与生产态同一路径）；
   reader 在生产态进程内挂载 `backend/dist` 应用并以静态产物 + SPA fallback 伺服 `/reader`，
   开发态则代理到 reader 的 API 与 dev server。

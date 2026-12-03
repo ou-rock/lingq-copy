@@ -1,0 +1,10 @@
+#!/bin/sh
+# langRock pre-commit：静态检查 + 暂存区密钥/禁路径扫描。
+# 由 npm run setup 执行 git config core.hooksPath .githooks 后生效。
+set -e
+cd "$(git rev-parse --show-toplevel)"
+npm run check
+node scripts/guardrails/scan-staged.mjs
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks protect --staged --no-banner --redact
+fi

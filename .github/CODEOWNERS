@@ -1,0 +1,8 @@
+# 守门脚本与基线：防止在未评审的情况下被放宽。
+# 需配合 GitHub ruleset 的 required code owner review 才强制生效。
+scripts/guardrails/**    @ou-rock
+.githooks/**             @ou-rock
+.github/workflows/**     @ou-rock
+AGENTS.md                @ou-rock
+docs/agents/**           @ou-rock
+.agents/skills/**        @ou-rock
