@@ -19,6 +19,7 @@ process.env.CALIBRATION_PATH = path.join(tmpDir, 'calibration.jsonl');
 process.env.LEARNER_PROFILE_PATH = path.join(tmpDir, 'learner-profile.json');
 process.env.TEXT_DEMAND_CACHE_DIR = path.join(tmpDir, 'text-demand');
 process.env.GIST_QUIZ_CACHE_DIR = path.join(tmpDir, 'gist-quiz');
+process.env.IMPORTED_PACKS_DIR = path.join(tmpDir, 'imported-packs');
 // reader 词库（SQLite）必须隔离：course 的缺口分析现在会直读 reader 的 words 表，
 // 不隔离就等于让单元测试依赖开发者本机的真实学习数据。
 process.env.LINGQ_DATA_DIR = path.join(tmpDir, 'reader');
@@ -53,6 +54,12 @@ const JA_CAPTIONS = [
 ];
 
 // 只桩掉外部的 TranscriptAPI 调用（原实现的本地放行分支因改用 supertest 已不需要）。
+function captionSourceFetches() {
+  return vi.mocked(fetch).mock.calls
+    .map(([input]) => String(input))
+    .filter((url) => /\/youtube\/(info|transcript|search)|transcriptapi/i.test(url));
+}
+
 function stubFetch() {
   vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request) => {
     const u = String(input);
@@ -91,7 +98,7 @@ beforeAll(async () => {
 afterAll(() => {
   vi.unstubAllGlobals();
   fs.rmSync(tmpDir, { recursive: true, force: true });
-  for (const k of ['PROGRESS_STORE_PATH', 'STEPFUN_CONFIG_PATH', 'LIBRARY_CACHE_DIR', 'TTS_CACHE_DIR', 'IMMERSO_DATA_DIR', 'CALIBRATION_PATH', 'LEARNER_PROFILE_PATH', 'TEXT_DEMAND_CACHE_DIR', 'GIST_QUIZ_CACHE_DIR', 'TRANSCRIPT_API_KEY', 'LINGQ_DATA_DIR', 'TYPESAFE_CONFIG_PATH', 'JEV_CACHE_DIR']) {
+  for (const k of ['PROGRESS_STORE_PATH', 'STEPFUN_CONFIG_PATH', 'LIBRARY_CACHE_DIR', 'TTS_CACHE_DIR', 'IMMERSO_DATA_DIR', 'CALIBRATION_PATH', 'LEARNER_PROFILE_PATH', 'TEXT_DEMAND_CACHE_DIR', 'GIST_QUIZ_CACHE_DIR', 'IMPORTED_PACKS_DIR', 'TRANSCRIPT_API_KEY', 'LINGQ_DATA_DIR', 'TYPESAFE_CONFIG_PATH', 'JEV_CACHE_DIR']) {
     delete process.env[k];
   }
 });
@@ -650,4 +657,221 @@ describe('course API：导入策略', () => {
     expect(progress.settings.ttsVoices.ja).toBe('local-ja-voice');
     expect(progress.stats.xp).toBe(10);
   });
+});
+
+
+describe('course API：自包含课程包', () => {
+  beforeEach(() => {
+    fs.rmSync(process.env.IMPORTED_PACKS_DIR!, { recursive: true, force: true });
+    fs.rmSync(process.env.GIST_QUIZ_CACHE_DIR!, { recursive: true, force: true });
+    fs.rmSync(process.env.LIBRARY_CACHE_DIR!, { recursive: true, force: true });
+  });
+
+  const pack = {
+    kind: 'langrock-course-pack',
+    version: 1,
+    exportedAt: '2026-12-02T00:00:00.000Z',
+    course: {
+      videoId: 'SmxSCZzV7j0',
+      lang: 'ja',
+      title: 'Bite Size Japanese',
+      author: 'Bite Size Japanese',
+      thumbnail: 'https://i.ytimg.com/vi/SmxSCZzV7j0/sddefault.jpg',
+    },
+    transcript: {
+      lang: 'ja',
+      sentences: [
+        { text: 'こんにちは', start: 0, duration: 1.2 },
+        { text: '今日はいい天気ですね', start: 1.2, duration: 2.4 },
+      ],
+    },
+    plan: {
+      textDemand: { version: 'v1', lang: 'ja', source: 'heuristic', syntaxDemand: 0.4 },
+      analysis: {
+        lang: 'ja',
+        coverageBefore: 10,
+        coverageAfter: 40,
+        keyWords: [{ key: '天気', surface: '天気', count: 1, clips: [{ start: 1.2, end: 3.6, sentenceIndex: 1 }] }],
+        sentences: [
+          { text: 'こんにちは', start: 0, duration: 1.2 },
+          { text: '今日はいい天気ですね', start: 1.2, duration: 2.4 },
+        ],
+      },
+    },
+  };
+
+  it('POST /api/library/import-pack 写入本地后，plan/transcript 不再回源', async () => {
+    const imported = await request(app).post('/api/library/import-pack').send(pack);
+    expect(imported.status).toBe(200);
+    expect(imported.body.ok).toBe(true);
+    expect(imported.body.videoId).toBe('SmxSCZzV7j0');
+    expect(imported.body.learnPath).toBe('#/library/learn/SmxSCZzV7j0/ja');
+
+    vi.mocked(fetch).mockClear();
+    const plan = await request(app).get('/api/library/plan?video=SmxSCZzV7j0&courseId=ja');
+    expect(plan.status).toBe(200);
+    expect(plan.body.pack.source).toBe('pack');
+    expect(plan.body.video.title).toBe('Bite Size Japanese');
+    expect(plan.body.analysis.keyWords[0].key).toBe('天気');
+    expect(fetch).not.toHaveBeenCalled();
+
+    const transcript = await request(app).get('/api/library/transcript?video=SmxSCZzV7j0&courseId=ja');
+    expect(transcript.status).toBe(200);
+    expect(transcript.body.source).toBe('pack');
+    expect(transcript.body.sentences).toHaveLength(2);
+    expect(fetch).not.toHaveBeenCalled();
+
+    const listed = await request(app).get('/api/library/imported-packs');
+    expect(listed.status).toBe(200);
+    expect(listed.body.packs.some((item: { videoId: string }) => item.videoId === 'SmxSCZzV7j0')).toBe(true);
+
+    const exported = await request(app).get('/api/library/export-pack?video=SmxSCZzV7j0&courseId=ja');
+    expect(exported.status).toBe(200);
+    expect(exported.body.kind).toBe('langrock-course-pack');
+    expect(JSON.stringify(exported.body)).not.toMatch(/youtube\.com|youtu\.be/i);
+    expect(exported.headers['content-disposition']).toMatch(/langrock-ja-SmxSCZzV7j0/);
+  });
+
+  it('缺字幕的课程包返回 400 PACK_TRANSCRIPT', async () => {
+    const res = await request(app).post('/api/library/import-pack').send({
+      kind: 'langrock-course-pack',
+      version: 1,
+      course: { videoId: 'ebshL-ngwzM', lang: 'de', title: 'x' },
+      transcript: { lang: 'de', sentences: [] },
+      plan: { analysis: {} },
+    });
+    expect(res.status).toBe(400);
+    expect(res.body.code).toBe('PACK_TRANSCRIPT');
+  });
+
+  it('重复导入返回 409，覆盖后可删除', async () => {
+    const first = await request(app).post('/api/library/import-pack').send(pack);
+    expect(first.status).toBe(200);
+    const conflict = await request(app).post('/api/library/import-pack').send({
+      ...pack,
+      course: { ...pack.course, title: '覆盖标题' },
+    });
+    expect(conflict.status).toBe(409);
+    expect(conflict.body.code).toBe('PACK_EXISTS');
+    expect(conflict.body.title).toBe('Bite Size Japanese');
+
+    const overwritten = await request(app).post('/api/library/import-pack?overwrite=1').send({
+      ...pack,
+      course: { ...pack.course, title: '覆盖标题' },
+    });
+    expect(overwritten.status).toBe(200);
+    expect(overwritten.body.overwritten).toBe(true);
+    expect(overwritten.body.title).toBe('覆盖标题');
+
+    const removed = await request(app).delete('/api/library/imported-pack?video=SmxSCZzV7j0&courseId=ja');
+    expect(removed.status).toBe(200);
+    expect(removed.body.ok).toBe(true);
+    const listed = await request(app).get('/api/library/imported-packs');
+    expect(listed.body.packs.some((item: { videoId: string }) => item.videoId === 'SmxSCZzV7j0')).toBe(false);
+    const missing = await request(app).delete('/api/library/imported-pack?video=SmxSCZzV7j0&courseId=ja');
+    expect(missing.status).toBe(404);
+    expect(missing.body.code).toBe('PACK_NOT_FOUND');
+  });
+
+  it('已导入课程的 gist-quiz 使用包内字幕，不请求 TranscriptAPI', async () => {
+    const imported = await request(app).post('/api/library/import-pack').send(pack);
+    expect(imported.status).toBe(200);
+    vi.mocked(fetch).mockClear();
+    const quiz = await request(app).get('/api/library/gist-quiz?video=SmxSCZzV7j0&courseId=ja');
+    expect(quiz.status).toBe(200);
+    expect(quiz.body.quiz).toBeTruthy();
+    expect(quiz.body.quiz.options).toHaveLength(4);
+    expect(quiz.body.quiz).not.toHaveProperty('answerIndex');
+    expect(captionSourceFetches()).toEqual([]);
+  });
+
+
+  it('按我的词库重算使用包内字幕，且不回源 TranscriptAPI', async () => {
+    const imported = await request(app).post('/api/library/import-pack').send(pack);
+    expect(imported.status).toBe(200);
+    vi.mocked(fetch).mockClear();
+    const plan = await request(app).get('/api/library/plan?video=SmxSCZzV7j0&courseId=ja&recompute=1');
+    expect(plan.status).toBe(200);
+    expect(plan.body.pack.source).toBe('pack-recomputed');
+    expect(plan.body.analysis.sentences.length).toBeGreaterThan(0);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('导入请求体允许超过 1MB', async () => {
+    const chunk = 'あいうえお学習テキスト。'.repeat(50_000);
+    const big = {
+      ...pack,
+      course: { ...pack.course, videoId: 'AAAAAAAAAAA', title: '大字幕课' },
+      transcript: {
+        lang: 'ja',
+        sentences: [
+          { text: chunk, start: 0, duration: 1 },
+          { text: 'こんにちは', start: 1, duration: 1 },
+        ],
+      },
+      plan: { analysis: { lang: 'ja', sentences: [{ text: 'こんにちは', start: 1, duration: 1 }] } },
+    };
+    expect(Buffer.byteLength(JSON.stringify(big))).toBeGreaterThan(1_000_000);
+    const res = await request(app).post('/api/library/import-pack').send(big);
+    expect(res.status).toBe(200);
+    expect(res.body.videoId).toBe('AAAAAAAAAAA');
+    expect(res.body.sentenceCount).toBe(2);
+  });
+
+  it('两份官方课程包导入后 plan/transcript/info/gist-quiz 均走 pack 且不回源', async () => {
+    const fsMod = await import('node:fs');
+    const pathMod = await import('node:path');
+    const roots = [
+      pathMod.resolve('/workspace/ling-copy/var/exported-packs'),
+      pathMod.resolve('/workspace/pack-handoff/packs'),
+    ];
+    const files = [
+      'langrock-ja-SmxSCZzV7j0-Bite-Size-Japanese.langrock-pack.json',
+      'langrock-de-ebshL-ngwzM-Lets-GO-Deutsch.langrock-pack.json',
+    ];
+    const expected = [
+      { videoId: 'SmxSCZzV7j0', lang: 'ja', minSentences: 300 },
+      { videoId: 'ebshL-ngwzM', lang: 'de', minSentences: 100 },
+    ];
+    for (let i = 0; i < files.length; i += 1) {
+      const file = roots.map((dir) => pathMod.join(dir, files[i])).find((candidate) => fsMod.existsSync(candidate));
+      expect(file, `找不到官方包 ${files[i]}`).toBeTruthy();
+      const raw = JSON.parse(fsMod.readFileSync(file!, 'utf8'));
+      expect(JSON.stringify(raw)).not.toMatch(/youtube\.com|youtu\.be/i);
+      const imported = await request(app).post('/api/library/import-pack?overwrite=1').send(raw);
+      expect(imported.status).toBe(200);
+      expect(imported.body.videoId).toBe(expected[i].videoId);
+      expect(imported.body.lang).toBe(expected[i].lang);
+      expect(imported.body.sentenceCount).toBeGreaterThanOrEqual(expected[i].minSentences);
+
+      vi.mocked(fetch).mockClear();
+      const listed = await request(app).get('/api/library/imported-packs');
+      expect(listed.body.packs.some((item: { videoId: string; lang: string }) => item.videoId === expected[i].videoId && item.lang === expected[i].lang)).toBe(true);
+
+      const plan = await request(app).get(`/api/library/plan?video=${expected[i].videoId}&courseId=${expected[i].lang}`);
+      expect(plan.status).toBe(200);
+      expect(plan.body.pack.source).toBe('pack');
+      expect((plan.body.analysis.sentences || []).length).toBeGreaterThan(0);
+
+      const transcript = await request(app).get(`/api/library/transcript?video=${expected[i].videoId}&courseId=${expected[i].lang}`);
+      expect(transcript.status).toBe(200);
+      expect(transcript.body.source).toBe('pack');
+      expect(transcript.body.sentences.length).toBeGreaterThanOrEqual(expected[i].minSentences);
+
+      const info = await request(app).get(`/api/library/info?video=${expected[i].videoId}`);
+      expect(info.status).toBe(200);
+      expect(info.body.source).toBe('pack');
+
+      const quiz = await request(app).get(`/api/library/gist-quiz?video=${expected[i].videoId}&courseId=${expected[i].lang}`);
+      expect(quiz.status).toBe(200);
+      expect(quiz.body.quiz.options).toHaveLength(4);
+
+      const exported = await request(app).get(`/api/library/export-pack?video=${expected[i].videoId}&courseId=${expected[i].lang}`);
+      expect(exported.status).toBe(200);
+      expect(exported.body.kind).toBe('langrock-course-pack');
+      expect(JSON.stringify(exported.body)).not.toMatch(/youtube\.com|youtu\.be/i);
+      expect(captionSourceFetches()).toEqual([]);
+    }
+  });
+
 });

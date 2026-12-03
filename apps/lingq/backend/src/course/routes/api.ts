@@ -39,6 +39,19 @@ import { capabilities as typesafeCapabilities } from '../typesafe';
 import { analyzeVideo, analyzeCandidates, userKnownIndex, wordId } from '../library/analyze';
 import { buildExport } from '../library/export';
 import {
+  CoursePackError,
+  deleteImportedPack,
+  exportCoursePack,
+  importCoursePack,
+  infoFromPack,
+  listImportedPacks,
+  packFileName,
+  planFromPack,
+  readImportedPack,
+  resolvePlanLang,
+  transcriptFromPack,
+} from '../library/course-pack';
+import {
   validateProgressSnapshot, summarizeProgress, mergeProgress, buildExportSnapshot,
 } from '../lib/merge';
 import * as stepfun from '../stepfun';
@@ -68,6 +81,25 @@ function clampLimit(value: unknown, { min = 1, max = 24, def = 12 }: { min?: num
 function errCode(err: unknown): string {
   return String((err as { code?: unknown } | null | undefined)?.code || '');
 }
+
+function planLangOrReject(res: Response, courseId?: string): 'ja' | 'de' | null {
+  const lang = resolvePlanLang(courseId);
+  if (!lang) {
+    res.status(400).json({ error: `学习计划目前只支持日语和德语，收到的语种是 ${courseId}`, code: 'PACK_LANG' });
+    return null;
+  }
+  return lang;
+}
+
+function wantsOverwrite(value: unknown): boolean {
+  const raw = Array.isArray(value) ? value[0] : value;
+  return raw === '1' || raw === 'true' || raw === true;
+}
+
+function wantsRecompute(value: unknown): boolean {
+  return wantsOverwrite(value);
+}
+
 
 // 错误文案：有 message 取 message，否则整体字符串化（与原有 String(err.message || err) 同口径）。
 function errText(err: unknown): string {
@@ -567,6 +599,8 @@ courseApi.get('/speech/config', (_req: Request, res: Response) => {
 courseApi.post('/speech/config', (req: Request, res: Response) => {
   const { apiKey, transcriptApiKey, ttsModel, ttsVoice, asrModel } = req.body || {};
   // publicStatus() 不接参数（原 JS 里多传的 saveConfig 返回值本就被忽略）：先落盘，再读状态。
+  // 钥匙统一（第三批）：saveConfig 委托 ai/config.setProviderConfig 写 var/ai.json，
+  // 与阅读器设置页同一事实源；旧 var/course/stepfun.json 只读兼容、不再写。
   saveConfig({ apiKey, transcriptApiKey, ttsModel, ttsVoice, asrModel });
   const status = publicStatus();
   res.json({ config: status, saved: true });
@@ -628,6 +662,8 @@ courseApi.get('/library/transcript', async (req: Request, res: Response) => {
   if (courseId && !findCourse(courseId)) {
     return res.status(404).json({ error: `课程不存在: ${courseId}` });
   }
+  const pack = readImportedPack(video, courseId || null);
+  if (pack) return res.json(transcriptFromPack(pack));
   try {
     const course = courseId ? findCourse(courseId) : null;
     const lang = course?.speechLang?.split('-')[0] || '';
@@ -767,6 +803,8 @@ courseApi.post('/library/contexts', async (req: Request, res: Response) => {
 courseApi.get('/library/info', async (req: Request, res: Response) => {
   const { video } = req.query as Record<string, string | undefined>;
   if (!video) return res.status(400).json({ error: 'video is required' });
+  const pack = readImportedPack(video);
+  if (pack) return res.json(infoFromPack(pack));
   try {
     res.json(await transcriptapi.getVideoInfo(video));
   } catch (err) {
@@ -787,16 +825,33 @@ courseApi.get('/library/plan', async (req: Request, res: Response) => {
   if (courseId && !findCourse(courseId)) {
     return res.status(404).json({ error: `课程不存在: ${courseId}` });
   }
-  const lang = courseId === 'de' ? 'de' : 'ja';
+  const lang = planLangOrReject(res, courseId);
+  if (!lang) return;
+
+  const imported = readImportedPack(video, lang);
+  const recompute = wantsRecompute((req.query as Record<string, unknown>).recompute);
+  if (imported && !recompute) {
+    const resolvedVideoId = imported.course.videoId;
+    const session = getProgress().videoSessions.find(
+      (s: any) => s.videoId === resolvedVideoId && s.courseId === lang,
+    ) || null;
+    return res.json(planFromPack(imported, session));
+  }
 
   // 元信息只补全标题和语种警告。提取字幕无需等待预检。
+  // 已导入课程包且用户明确选择「按我的词库重算」时，只用包内字幕，不回源 TranscriptAPI。
   let info: any = null;
   let transcript: any;
   try {
-    [info, transcript] = await Promise.all([
-      transcriptapi.getVideoInfo(video).catch(() => null),
-      transcriptapi.getTranscript(video, { language: lang }),
-    ]);
+    if (imported) {
+      info = infoFromPack(imported);
+      transcript = transcriptFromPack(imported);
+    } else {
+      [info, transcript] = await Promise.all([
+        transcriptapi.getVideoInfo(video).catch(() => null),
+        transcriptapi.getTranscript(video, { language: lang }),
+      ]);
+    }
   } catch (err) {
     const code = errCode(err);
     // 链接无法解析成视频 ID 属于调用方错误（400），其余按上游状态映射
@@ -934,7 +989,75 @@ courseApi.get('/library/plan', async (req: Request, res: Response) => {
     comprehensionProfile,
     analysis: { ...analysis, sentences, sentencesTruncated },
     session,
+    ...(imported ? {
+      pack: {
+        kind: imported.kind,
+        version: imported.version,
+        exportedAt: imported.exportedAt,
+        source: 'pack-recomputed',
+      },
+    } : {}),
   });
+});
+
+/* ---------------- 课程包：自包含字幕 + 学习计划，导入不回源 YouTube ---------------- */
+
+courseApi.get('/library/imported-packs', (_req: Request, res: Response) => {
+  res.json({ packs: listImportedPacks() });
+});
+
+courseApi.post('/library/import-pack', (req: Request, res: Response) => {
+  try {
+    const overwrite = wantsOverwrite((req.query as Record<string, unknown>).overwrite);
+    const { pack, summary, overwritten } = importCoursePack(req.body, { overwrite });
+    res.json({ ok: true, ...summary, overwritten, packKind: pack.kind, version: pack.version });
+  } catch (err) {
+    if (err instanceof CoursePackError) {
+      return res.status(err.status).json({ error: err.message, code: err.code, ...(err.details || {}) });
+    }
+    throw err;
+  }
+});
+
+courseApi.delete('/library/imported-pack', (req: Request, res: Response) => {
+  const { video, courseId } = req.query as Record<string, string | undefined>;
+  if (!video) return res.status(400).json({ error: 'video is required' });
+  if (courseId && !findCourse(courseId)) {
+    return res.status(404).json({ error: `课程不存在: ${courseId}` });
+  }
+  const lang = planLangOrReject(res, courseId);
+  if (!lang) return;
+  try {
+    const summary = deleteImportedPack(video, lang);
+    res.json({ ok: true, ...summary });
+  } catch (err) {
+    if (err instanceof CoursePackError) {
+      return res.status(err.status).json({ error: err.message, code: err.code });
+    }
+    throw err;
+  }
+});
+
+courseApi.get('/library/export-pack', (req: Request, res: Response) => {
+  const { video, courseId } = req.query as Record<string, string | undefined>;
+  if (!video) return res.status(400).json({ error: 'video is required' });
+  if (courseId && !findCourse(courseId)) {
+    return res.status(404).json({ error: `课程不存在: ${courseId}` });
+  }
+  const lang = planLangOrReject(res, courseId);
+  if (!lang) return;
+  try {
+    const pack = exportCoursePack(video, lang);
+    const filename = packFileName(pack.course.lang, pack.course.videoId, pack.course.title);
+    res.setHeader('content-type', 'application/json; charset=utf-8');
+    res.setHeader('content-disposition', `attachment; filename="${filename}"`);
+    res.json(pack);
+  } catch (err) {
+    if (err instanceof CoursePackError) {
+      return res.status(err.status).json({ error: err.message, code: err.code });
+    }
+    throw err;
+  }
 });
 
 /* ---------------- 可选 1 题 L1（简体中文）篇章主旨微测（设计文档 §14.3 B #2） ---------------- */
@@ -945,7 +1068,8 @@ courseApi.get('/library/gist-quiz', async (req: Request, res: Response) => {
   if (courseId && !findCourse(courseId)) {
     return res.status(404).json({ error: `课程不存在: ${courseId}` });
   }
-  const lang: 'ja' | 'de' = courseId === 'de' ? 'de' : 'ja';
+  const lang = planLangOrReject(res, courseId);
+  if (!lang) return;
   const parsedId = transcriptapi.parseVideoId(video) || video;
 
   // 优先命中永久磁盘缓存，避免重复拉字幕或调模型
@@ -956,10 +1080,16 @@ courseApi.get('/library/gist-quiz', async (req: Request, res: Response) => {
 
   let sentences: Array<{ text: string }> = [];
   let resolvedTitle = title || null;
+  const packed = readImportedPack(video, lang);
   try {
-    const transcript = await transcriptapi.getTranscript(video, { language: lang });
-    sentences = Array.isArray(transcript?.sentences) ? transcript.sentences : [];
-    resolvedTitle = resolvedTitle || transcript?.title || null;
+    if (packed) {
+      sentences = packed.transcript.sentences;
+      resolvedTitle = resolvedTitle || packed.course.title || null;
+    } else {
+      const transcript = await transcriptapi.getTranscript(video, { language: lang });
+      sentences = Array.isArray(transcript?.sentences) ? transcript.sentences : [];
+      resolvedTitle = resolvedTitle || transcript?.title || null;
+    }
   } catch (err) {
     const code = errCode(err);
     if (code === 'BAD_VIDEO') {
@@ -988,11 +1118,12 @@ courseApi.post('/library/gist-quiz/answer', (req: Request, res: Response) => {
   if (courseId && !findCourse(courseId)) {
     return res.status(404).json({ error: `课程不存在: ${courseId}` });
   }
+  const lang = planLangOrReject(res, courseId);
+  if (!lang) return;
   const idx = Number(selectedIndex);
   if (!Number.isInteger(idx) || idx < 0 || idx > 3) {
     return res.status(400).json({ error: 'selectedIndex must be an integer between 0 and 3' });
   }
-  const lang: 'ja' | 'de' = courseId === 'de' ? 'de' : 'ja';
   const quiz = readGistQuizCache(lang, String(videoId));
   if (!quiz) {
     return res.status(404).json({ error: 'gist quiz not found; fetch /api/library/gist-quiz first' });

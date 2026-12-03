@@ -266,8 +266,10 @@ export async function fetchLibraryInfo(video: string): Promise<{ title?: string;
 }
 
 // 理解度缺口分析 + 预习微课蓝图。
-export async function fetchLibraryPlan(video: string, courseId = 'ja'): Promise<LibraryPlan> {
-  const res = await fetch(`${BASE}/api/library/plan?video=${encodeURIComponent(video)}&courseId=${encodeURIComponent(courseId)}`);
+export async function fetchLibraryPlan(video: string, courseId = 'ja', opts?: { recompute?: boolean }): Promise<LibraryPlan> {
+  const params = new URLSearchParams({ video, courseId });
+  if (opts?.recompute) params.set('recompute', '1');
+  const res = await fetch(`${BASE}/api/library/plan?${params}`);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `分析失败（HTTP ${res.status}）`);
   return data;
@@ -315,4 +317,104 @@ export async function postGistQuizAnswer(payload: {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || `作答提交失败（HTTP ${res.status}）`);
   return data as GistQuizGradeResult;
+}
+
+
+export interface ImportedCoursePack {
+  videoId: string;
+  lang: string;
+  title: string;
+  author?: string;
+  thumbnail?: string | null;
+  sentenceCount: number;
+  exportedAt?: string;
+  learnPath: string;
+}
+
+export async function fetchImportedPacks(): Promise<ImportedCoursePack[]> {
+  const res = await fetch(`${BASE}/api/library/imported-packs`);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `课程包列表加载失败（HTTP ${res.status}）`);
+  return Array.isArray(data.packs) ? data.packs as ImportedCoursePack[] : [];
+}
+
+export class CoursePackExistsError extends Error {
+  code = 'PACK_EXISTS';
+  videoId?: string;
+  lang?: string;
+  title?: string;
+  constructor(message: string, extra: { videoId?: string; lang?: string; title?: string } = {}) {
+    super(message);
+    this.name = 'CoursePackExistsError';
+    this.videoId = extra.videoId;
+    this.lang = extra.lang;
+    this.title = extra.title;
+  }
+}
+
+export async function importCoursePack(payload: unknown, opts?: { overwrite?: boolean }): Promise<ImportedCoursePack & { ok: boolean; overwritten?: boolean }> {
+  const url = `${BASE}/api/library/import-pack${opts?.overwrite ? '?overwrite=1' : ''}`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 409 || data.code === 'PACK_EXISTS') {
+    throw new CoursePackExistsError(data.error || '该课程已导入。确认覆盖后再导入。', data);
+  }
+  if (!res.ok) throw new Error(data.error || `课程包导入失败（HTTP ${res.status}）`);
+  return data as ImportedCoursePack & { ok: boolean; overwritten?: boolean };
+}
+
+export async function importCoursePackFile(file: File, opts?: { overwrite?: boolean }): Promise<ImportedCoursePack & { ok: boolean; overwritten?: boolean }> {
+  const text = await file.text();
+  let payload: unknown;
+  try {
+    payload = JSON.parse(text);
+  } catch {
+    throw new Error('这不是有效的 JSON 课程包');
+  }
+  return importCoursePack(payload, opts);
+}
+
+function filenameFromDisposition(header: string | null, fallback: string): string {
+  if (!header) return fallback;
+  const star = header.match(/filename\*=UTF-8''([^;]+)/i);
+  if (star) {
+    try { return decodeURIComponent(star[1]); } catch { /* 保持原值 */ }
+  }
+  const plain = header.match(/filename="?([^";]+)"?/i);
+  return plain ? plain[1] : fallback;
+}
+
+export async function downloadCoursePack(video: string, courseId = 'ja'): Promise<string> {
+  const params = new URLSearchParams({ video, courseId });
+  const res = await fetch(`${BASE}/api/library/export-pack?${params}`);
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error((data as { error?: string }).error || `导出课程包失败（HTTP ${res.status}）`);
+  }
+  const blob = await res.blob();
+  const filename = filenameFromDisposition(
+    res.headers.get('content-disposition'),
+    `langrock-${courseId}-${video}.langrock-pack.json`,
+  );
+  const href = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = href;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(href);
+  return filename;
+}
+
+export async function deleteImportedPack(video: string, courseId = 'ja'): Promise<ImportedCoursePack & { ok: boolean }> {
+  const params = new URLSearchParams({ video, courseId });
+  const res = await fetch(`${BASE}/api/library/imported-pack?${params}`, { method: 'DELETE' });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `删除课程包失败（HTTP ${res.status}）`);
+  return data as ImportedCoursePack & { ok: boolean };
 }

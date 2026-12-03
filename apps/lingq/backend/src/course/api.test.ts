@@ -17,6 +17,8 @@ import path from 'node:path';
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'course-api-test-'));
 process.env.PROGRESS_STORE_PATH = path.join(tmpDir, 'progress.json');
 process.env.STEPFUN_CONFIG_PATH = path.join(tmpDir, 'stepfun.json');
+// 钥匙统一（第三批）：speech/config 的生效来源是 var/ai.json，同样指向临时目录。
+process.env.AI_CONFIG_PATH = path.join(tmpDir, 'ai.json');
 process.env.LIBRARY_CACHE_DIR = path.join(tmpDir, 'library-cache');
 process.env.TTS_CACHE_DIR = path.join(tmpDir, 'tts-cache');
 process.env.IMMERSO_DATA_DIR = path.join(tmpDir, 'runtime');
@@ -39,7 +41,7 @@ beforeAll(async () => {
 
 afterAll(() => {
   fs.rmSync(tmpDir, { recursive: true, force: true });
-  for (const k of ['PROGRESS_STORE_PATH', 'STEPFUN_CONFIG_PATH', 'LIBRARY_CACHE_DIR', 'TTS_CACHE_DIR', 'IMMERSO_DATA_DIR']) {
+  for (const k of ['PROGRESS_STORE_PATH', 'STEPFUN_CONFIG_PATH', 'AI_CONFIG_PATH', 'LIBRARY_CACHE_DIR', 'TTS_CACHE_DIR', 'IMMERSO_DATA_DIR']) {
     delete process.env[k];
   }
 });
@@ -407,7 +409,7 @@ describe('course API：末级 404 信封', () => {
 describe('course API：路由清单（路径与方法逐条锁定）', () => {
   // 原 apps/immerso/server/routes/api.js 注册的全部端点。迁移后 URL 契约零变化：
   // course 应用内部仍以 /api 注册，经 shell 的 /course 前缀对外暴露为 /course/api/*。
-  const EXPECTED: Array<[ 'get' | 'post', string ]> = [
+  const EXPECTED: Array<[ 'get' | 'post' | 'delete', string ]> = [
     ['get', '/courses'],
     ['get', '/courses/:courseId'],
     ['get', '/courses/:courseId/vocab'],
@@ -434,13 +436,17 @@ describe('course API：路由清单（路径与方法逐条锁定）', () => {
     ['get', '/export.jsonl'],
     ['get', '/library/info'],
     ['get', '/library/plan'],
+    ['get', '/library/imported-packs'],
+    ['post', '/library/import-pack'],
+    ['delete', '/library/imported-pack'],
+    ['get', '/library/export-pack'],
     ['get', '/models'],
     ['post', '/library/contexts'],
     ['get', '/library/gist-quiz'],
     ['post', '/library/gist-quiz/answer'],
   ];
 
-  it('30 个端点全部在册，且方法一致', async () => {
+  it('34 个端点全部在册，且方法一致', async () => {
     const { courseApi } = await import('./routes/api');
     const registered = (courseApi as unknown as { stack: Array<{ route?: { path: string; methods: Record<string, boolean> } }> }).stack
       .filter((layer) => layer.route)

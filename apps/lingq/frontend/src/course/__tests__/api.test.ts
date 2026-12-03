@@ -267,6 +267,40 @@ describe('语料库 / 频道 / 词库端点', () => {
     const api = await freshApi();
     expect(await api.postLibraryTest()).toEqual({ ok: true, message: '通了' });
   });
+
+  it('课程包导入 / 覆盖 / 删除走对应接口', async () => {
+    const pack = { kind: 'langrock-course-pack', version: 1 };
+    fetchMock.mockImplementation(async (url: string, opts: RequestInit = {}) => {
+      const u = String(url);
+      if (u === '/api/library/imported-packs') return json({ packs: [{ videoId: 'SmxSCZzV7j0', lang: 'ja', title: 'Bite Size Japanese', sentenceCount: 2, learnPath: '#/library/learn/SmxSCZzV7j0/ja' }] });
+      if (u === '/api/library/import-pack') {
+        expect(opts.method).toBe('POST');
+        return json({ error: '该课程已导入', code: 'PACK_EXISTS', title: 'Bite Size Japanese' }, 409);
+      }
+      if (u === '/api/library/import-pack?overwrite=1') {
+        expect(opts.method).toBe('POST');
+        return json({ ok: true, overwritten: true, videoId: 'SmxSCZzV7j0', lang: 'ja', title: 'Bite Size Japanese', sentenceCount: 2, learnPath: '#/library/learn/SmxSCZzV7j0/ja' });
+      }
+      if (u === '/api/library/imported-pack?video=SmxSCZzV7j0&courseId=ja' && opts.method === 'DELETE') {
+        return json({ ok: true, videoId: 'SmxSCZzV7j0', lang: 'ja', title: 'Bite Size Japanese', sentenceCount: 2, learnPath: '#/library/learn/SmxSCZzV7j0/ja' });
+      }
+      throw new Error(`unexpected ${u} ${opts.method}`);
+    });
+    const api = await freshApi();
+    expect((await api.fetchImportedPacks())[0].videoId).toBe('SmxSCZzV7j0');
+    await expect(api.importCoursePack(pack)).rejects.toMatchObject({ code: 'PACK_EXISTS', title: 'Bite Size Japanese' });
+    expect((await api.importCoursePack(pack, { overwrite: true })).overwritten).toBe(true);
+    expect((await api.deleteImportedPack('SmxSCZzV7j0', 'ja')).ok).toBe(true);
+  });
+
+  it('fetchLibraryPlan 仅在明确选择时带 recompute', async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      expect(String(url)).toBe('/api/library/plan?video=v1&courseId=de&recompute=1');
+      return json({ pack: { source: 'pack-recomputed' }, analysis: { keyWords: [] } });
+    });
+    const api = await freshApi();
+    expect((await api.fetchLibraryPlan('v1', 'de', { recompute: true })).pack?.source).toBe('pack-recomputed');
+  });
 });
 
 describe('移植不变量', () => {

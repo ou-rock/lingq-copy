@@ -1,11 +1,16 @@
 // 真实语料库：从 public/js/views/library.js 移植。
 // TranscriptAPI（YouTube 官方字幕）驱动的沉浸输入。
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  fetchChannel, fetchChannelLatest, fetchLibrarySearch,
+  CoursePackExistsError,
+  deleteImportedPack,
+  downloadCoursePack,
+  fetchChannel, fetchChannelLatest, fetchImportedPacks, fetchLibrarySearch, importCoursePackFile,
+  type ImportedCoursePack,
 } from '../api/api';
 import { toast } from '../components/ToastHost';
 import type { LibraryVideo } from '../types';
+import { READER_SETTINGS_HREF, isTranscriptNetworkError } from '../components/KeySettingsLink';
 
 const LANG_OPTIONS = [
   { value: 'ja', label: '🇯🇵 日语' },
@@ -68,6 +73,69 @@ export function LibraryView() {
   const [channelResults, setChannelResults] = useState<LibraryVideo[]>([]);
   const [tracking, setTracking] = useState(false);
   const [showSearchGuide, setShowSearchGuide] = useState(false);
+
+  const [packs, setPacks] = useState<ImportedCoursePack[]>([]);
+  const [packStatus, setPackStatus] = useState('');
+  const [importing, setImporting] = useState(false);
+
+  const reloadPacks = async () => {
+    try {
+      setPacks(await fetchImportedPacks());
+    } catch {
+      setPacks([]);
+    }
+  };
+
+  useEffect(() => {
+    void reloadPacks();
+  }, []);
+
+  const onPickPack = async (file?: File | null, overwrite = false) => {
+    if (!file) return;
+    setImporting(true);
+    setPackStatus(overwrite ? `正在覆盖导入 ${file.name}…` : `正在导入 ${file.name}…`);
+    try {
+      const result = await importCoursePackFile(file, { overwrite });
+      setPackStatus(`已导入《${result.title}》，共 ${result.sentenceCount} 句。无需 YouTube 或 API Key。`);
+      toast(`已导入《${result.title}》`, 'ok');
+      await reloadPacks();
+    } catch (err) {
+      if (!overwrite && err instanceof CoursePackExistsError) {
+        const title = err.title || file.name;
+        const ok = window.confirm(`《${title}》已经导入过。覆盖后会替换本地课程包，确定吗？`);
+        if (ok) {
+          await onPickPack(file, true);
+          return;
+        }
+        setPackStatus('已取消覆盖导入。');
+      } else {
+        setPackStatus(`导入失败：${(err as Error).message}`);
+        toast('课程包导入失败', 'warn');
+      }
+    } finally {
+      setImporting(false);
+    }
+  };
+
+  const onExportPack = async (item: ImportedCoursePack) => {
+    try {
+      const name = await downloadCoursePack(item.videoId, item.lang);
+      toast(`已导出 ${name}`, 'ok');
+    } catch (err) {
+      toast(`导出失败：${(err as Error).message}`, 'warn');
+    }
+  };
+
+  const onDeletePack = async (item: ImportedCoursePack) => {
+    if (!window.confirm(`删除已导入的《${item.title}》？本地课程包会被移除，学习可以从其它来源重新导入。`)) return;
+    try {
+      await deleteImportedPack(item.videoId, item.lang);
+      toast(`已删除《${item.title}》`, 'ok');
+      await reloadPacks();
+    } catch (err) {
+      toast(`删除失败：${(err as Error).message}`, 'warn');
+    }
+  };
 
   // queryOverride：推荐词芯片「先填词再搜索」用（setState 异步，不能依赖闭包里的旧 q）
   const doSearch = async (queryOverride?: string) => {
@@ -132,7 +200,57 @@ export function LibraryView() {
       </div>
       <h1 className="page-title">视频语料</h1>
 
-      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', margin: '12px 0 4px' }}>
+      <div className="section-head" style={{ marginTop: '8px' }}><h2>导入课程包</h2></div>
+      <div className="speech-note">
+        下载的 <code>.langrock-pack.json</code> 是自包含课程（字幕 + 学习计划）。导入后可直接学习，不必填写 TranscriptAPI Key，也不会再去 YouTube 拉字幕。
+      </div>
+      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center', marginTop: '10px' }}>
+        <label className="btn btn-primary" style={{ cursor: importing ? 'default' : 'pointer', opacity: importing ? 0.7 : 1 }}>
+          {importing ? '正在导入…' : '选择课程包'}
+          <input
+            type="file"
+            accept=".json,application/json,.langrock-pack.json"
+            disabled={importing}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = '';
+              void onPickPack(file);
+            }}
+            style={{ display: 'none' }}
+          />
+        </label>
+      </div>
+      {packStatus && <div className="speech-note" style={{ marginTop: '8px' }}>{packStatus}</div>}
+      {packs.length > 0 && (
+        <div className="story-grid" style={{ marginTop: '14px' }}>
+          {packs.map((item) => (
+            <div className="story-card" key={`${item.lang}-${item.videoId}`}>
+              <a href={item.learnPath} style={{ color: 'inherit', textDecoration: 'none' }}>
+                {item.thumbnail ? (
+                  <img
+                    src={item.thumbnail}
+                    alt=""
+                    loading="lazy"
+                    style={{ width: '100%', borderRadius: '12px', aspectRatio: '16/9', objectFit: 'cover', background: 'var(--bg-3)' }}
+                  />
+                ) : (
+                  <div className="cover">📦</div>
+                )}
+                <h3 style={{ fontSize: '17px', marginTop: '12px' }}>{item.title}</h3>
+                <small style={{ color: 'var(--muted)' }}>
+                  {[item.author, item.lang === 'de' ? '德语' : item.lang === 'ja' ? '日语' : item.lang, `${item.sentenceCount} 句`].filter(Boolean).join(' · ')}
+                </small>
+              </a>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '10px' }}>
+                <button type="button" className="mini-btn" onClick={() => { void onExportPack(item); }}>导出课程包</button>
+                <button type="button" className="mini-btn" onClick={() => { void onDeletePack(item); }}>删除</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', margin: '28px 0 4px' }}>
         <span className="speech-note" style={{ alignSelf: 'center' }}>试试：</span>
         {presets.map((w) => (
           <button
@@ -180,9 +298,13 @@ export function LibraryView() {
         {showSearchGuide && (
           <>
             <br />
-            <a href="#/settings" style={{ color: 'var(--green)' }}>
-              {status.includes('TranscriptAPI Key') ? '填写 TranscriptAPI Key' : '检查设置'}
-            </a>
+            {isTranscriptNetworkError(status) ? (
+              <span>这是网络问题，钥匙已经保存，不必再填一遍。请确认可以访问 transcriptapi.com 后重试。</span>
+            ) : status.includes('TranscriptAPI Key') ? (
+              <a href={READER_SETTINGS_HREF} style={{ color: 'var(--green)' }}>去阅读器设置配置 TranscriptAPI Key</a>
+            ) : (
+              <a href="#/settings" style={{ color: 'var(--green)' }}>检查设置</a>
+            )}
           </>
         )}
       </div>

@@ -81,7 +81,7 @@ export function createApp() {
   //     对不上，下游解析器会硬读已消耗的流而 500：stream is not readable）。
   // 因此 body 解析改为按需挂载：仅 /api/v1、/api/bridge（本文件内的 POST 处理器）。
   // /course 不在此列：其应用（express 4 + body-parser 1）自行解析，limit 在
-  // apps/lingq/backend/src/course/app.ts 内统一为 1mb；shell 前置解析反而会抢走流。
+  // apps/lingq/backend/src/course/app.ts 内统一为 8mb（长字幕课程包）；shell 前置解析反而会抢走流。
   const jsonBody = express.json({ limit: '1mb' });
 
   /* ---------------- course 模块：进程内挂载 ---------------- */

@@ -90,6 +90,7 @@ export function wrapAsyncHandlers(router: {
 }
 
 const requestTimeoutMs = () => Number(process.env.COURSE_REQUEST_TIMEOUT_MS) || 45_000;
+export const COURSE_JSON_LIMIT = '8mb';
 /** 构造 course 应用（可被测试反复调用，每次返回全新实例）。 */
 export function createCourseApp(resolveOwner?: (req: Request) => Promise<string | null>): Express {
   // 静态资产缺失时显式失败：默认值靠 __dirname 上溯回 apps/immerso，仓库搬移或
@@ -135,7 +136,7 @@ export function createCourseApp(resolveOwner?: (req: Request) => Promise<string 
     next();
   });
 
-  app.use(express.json({ limit: '1mb' }));
+  app.use(express.json({ limit: COURSE_JSON_LIMIT }));
 
   // ── 退出兜底：请求级悬挂超时保护 ──────────────────────────────────────
   // 若下游异步链路意外未 settle 且未抛错，到时主动以 504 收尾，绝不让客户端连接永久挂死。
@@ -186,9 +187,13 @@ export function createCourseApp(resolveOwner?: (req: Request) => Promise<string 
   // JSON 错误中间件：同步/异步抛错不再落到 express 默认 HTML 错误页（会泄露栈）。
   // err.code 带 'HTTP_' 前缀时取其后状态码，其余回落 500；headersSent 时收尾连接不再写头。
   // 错误体刻意不含 path 与栈——那是 404 中间件的信封，不是错误现场。
-  app.use((err: Error & { code?: string; status?: number }, _req: Request, res: Response, _next: NextFunction) => {
+  app.use((err: Error & { code?: string; status?: number; type?: string }, _req: Request, res: Response, _next: NextFunction) => {
     if (res.headersSent) {
       if (!res.writableEnded) res.end();
+      return;
+    }
+    if (err.type === 'entity.too.large' || err.status === 413) {
+      res.status(413).json({ error: '课程包太大，请将 JSON 控制在 8MB 以内', code: 'PACK_TOO_LARGE' });
       return;
     }
     const raw = err.code?.startsWith('HTTP_') ? err.code.slice(5) : undefined;

@@ -2,7 +2,7 @@
 // 播放器 + 可点击字幕 + 理解度缺口分析 + 学习闭环入口（BUG-R20-01：入口带语种）。
 import { useEffect, useState } from 'react';
 import {
-  fetchLibraryPlan, fetchTranscript, postPhrase, postVideoSession,
+  downloadCoursePack, fetchLibraryPlan, fetchTranscript, postPhrase, postVideoSession,
 } from '../api/api';
 import { getState, setProgress } from '../store/store';
 import { LoadingBox } from '../components/LoadingBox';
@@ -12,6 +12,7 @@ import { toast } from '../components/ToastHost';
 import { speak, ttsVoiceFor } from '../speech/speech';
 import type { RouteParams } from '../routes';
 import type { LibraryPlan, PlanWord, PlanStats, Transcript } from '../types';
+import { KeySettingsLink } from '../components/KeySettingsLink';
 
 const LANG_OPTIONS = [
   { value: 'ja', label: '🇯🇵 日语' },
@@ -137,9 +138,7 @@ export function LibraryVideoView({ videoId }: RouteParams) {
           <div className="big">😕</div>
           <b>字幕加载失败</b>
           <p>{loadError}</p>
-          <p style={{ marginTop: '12px' }}>
-            <a className="btn btn-ghost" href="#/settings">检查 TranscriptAPI Key</a>
-          </p>
+          <KeySettingsLink error={loadError} />
         </div>
       </div>
     );
@@ -209,6 +208,20 @@ export function LibraryVideoView({ videoId }: RouteParams) {
     <div className="page">
       <div style={{ marginBottom: '18px', display: 'flex', gap: '10px', alignItems: 'center' }}>
         <a className="mini-btn" href="#/library">← 返回搜索</a>
+        <button
+          type="button"
+          className="mini-btn"
+          onClick={async () => {
+            try {
+              const name = await downloadCoursePack(videoId || '', analysisCourse);
+              toast(`已导出 ${name}`, 'ok');
+            } catch (err) {
+              toast(`导出失败：${(err as Error).message}`, 'warn');
+            }
+          }}
+        >
+          导出课程包
+        </button>
         <span className="eyebrow" style={{ margin: 0 }}>{`${author ? `${author} · ` : ''}${videoId}`}</span>
       </div>
       <h1 className="page-title" style={{ fontSize: '26px' }}>{pageTitle}</h1>

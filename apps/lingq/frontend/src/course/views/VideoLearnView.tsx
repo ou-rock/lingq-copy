@@ -2,7 +2,7 @@
 // 阶段：analyze（理解度缺口）→ intro（图音初识）→ cloze（原视频切片听辨）
 //       → shadow（原声影子跟读）→ quiz（快速复测）→ rewatch（二刷原视频验收）。
 import { useEffect, useRef, useState } from 'react';
-import { fetchCourse, fetchLibraryPlan, fetchShard, postVideoSession } from '../api/api';
+import { downloadCoursePack, fetchCourse, fetchLibraryPlan, fetchShard, postVideoSession } from '../api/api';
 import { getState, setProgress } from '../store/store';
 import { useSettings } from '../store/hooks';
 import { SceneNode } from '../components/SceneNode';
@@ -21,6 +21,7 @@ import type { RouteParams } from '../routes';
 import type { LibraryPlan, PlanWord, PlanStats, TranscriptSentence } from '../types';
 import type { RecordingHandle } from '../speech/speech';
 import type { VadHandle } from '../speech/vad';
+import { KeySettingsLink } from '../components/KeySettingsLink';
 
 const SPEECH_LANG: Record<string, string> = { ja: 'ja-JP', de: 'de-DE' };
 const LANG_LABEL: Record<string, string> = { ja: '🇯🇵 日语', de: '🇩🇪 德语' };
@@ -81,6 +82,7 @@ export function VideoLearnView({ videoId, lang: initialLang = 'ja' }: RouteParam
   const [phase, setPhase] = useState<Phase>('loading');
   const [plan, setPlan] = useState<LibraryPlan | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [recomputing, setRecomputing] = useState(false);
   const [words, setWords] = useState<PlanWord[]>([]);
   const [sentences, setSentences] = useState<TranscriptSentence[]>([]);
 
@@ -125,18 +127,7 @@ export function VideoLearnView({ videoId, lang: initialLang = 'ja' }: RouteParam
       try {
         const p = await fetchLibraryPlan(videoId || '', courseId);
         if (!alive) return;
-        setPlan(p);
-        const analysis = p.analysis || {};
-        setWords(analysis.keyWords || []);
-        setSentences(analysis.sentences || []);
-        if (p.comprehensionProfile?.primaryBottleneck === 'discourse') {
-          setSlowMode(true);
-        }
-        if (!(analysis.keyWords || []).length && !p.comprehensionProfile) {
-          setPhase('done'); // 无生词且无四维画像：直接「都掌握了」空态
-        } else {
-          setPhase('analyze');
-        }
+        applyPlan(p);
       } catch (err) {
         if (alive) setLoadError((err as Error).message);
       }
@@ -153,6 +144,34 @@ export function VideoLearnView({ videoId, lang: initialLang = 'ja' }: RouteParam
     if (recordingRef.current) {
       try { recordingRef.current.stop(); } catch { /* 已停止 */ }
       recordingRef.current = null;
+    }
+  };
+
+  const applyPlan = (p: LibraryPlan) => {
+    setPlan(p);
+    const analysis = p.analysis || {};
+    setWords(analysis.keyWords || []);
+    setSentences(analysis.sentences || []);
+    if (p.comprehensionProfile?.primaryBottleneck === 'discourse') {
+      setSlowMode(true);
+    }
+    if (!(analysis.keyWords || []).length && !p.comprehensionProfile) {
+      setPhase('done');
+    } else {
+      setPhase('analyze');
+    }
+  };
+
+  const recomputePlan = async () => {
+    setRecomputing(true);
+    try {
+      const p = await fetchLibraryPlan(videoId || '', courseId, { recompute: true });
+      applyPlan(p);
+      toast(p.pack?.source === 'pack-recomputed' ? '已按你当前词库重算学习计划' : '已重新分析学习计划', 'ok');
+    } catch (err) {
+      toast(`重算失败，仍使用课程包快照：${(err as Error).message}`, 'warn');
+    } finally {
+      setRecomputing(false);
     }
   };
 
@@ -236,6 +255,20 @@ export function VideoLearnView({ videoId, lang: initialLang = 'ja' }: RouteParam
       <div style={{ marginBottom: '18px', display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
         <a className="mini-btn" href="#/library">← 返回语料库</a>
         <a className="mini-btn" href={`#/library/video/${videoId}`}>字幕浏览</a>
+        <button
+          type="button"
+          className="mini-btn"
+          onClick={async () => {
+            try {
+              const name = await downloadCoursePack(videoId || '', courseId);
+              toast(`已导出 ${name}`, 'ok');
+            } catch (err) {
+              toast(`导出失败：${(err as Error).message}`, 'warn');
+            }
+          }}
+        >
+          导出课程包
+        </button>
       </div>
       {children}
     </div>
@@ -252,9 +285,7 @@ export function VideoLearnView({ videoId, lang: initialLang = 'ja' }: RouteParam
         <div className="big">😕</div>
         <b>无法加载学习计划</b>
         <p>{loadError}</p>
-        <p style={{ marginTop: '12px' }}>
-          <a className="btn btn-ghost" href="#/settings">检查 TranscriptAPI Key</a>
-        </p>
+        <KeySettingsLink error={loadError} />
       </div>,
     );
   }
@@ -284,6 +315,18 @@ export function VideoLearnView({ videoId, lang: initialLang = 'ja' }: RouteParam
         {header('视频理解度与预习')}
         {langBar()}
         {stepper()}
+        {plan!.pack?.source && (
+          <div className="speech-note" style={{ marginBottom: '12px' }}>
+            {plan!.pack.source === 'pack-recomputed'
+              ? '已按你当前词库重算学习计划。课程包里的原快照仍保留，无 API Key 也可继续学习。'
+              : '当前学习计划来自课程包导出时的快照，没有 API Key 也可以完整学习。'}
+            <div style={{ marginTop: '8px' }}>
+              <button type="button" className="mini-btn" disabled={recomputing} onClick={() => { void recomputePlan(); }}>
+                {recomputing ? '正在按词库重算…' : '按我的词库重算'}
+              </button>
+            </div>
+          </div>
+        )}
         {plan!.comprehensionProfile && (
           <ComprehensionProfileCard
             profile={plan!.comprehensionProfile}

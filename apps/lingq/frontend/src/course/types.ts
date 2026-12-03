@@ -291,6 +291,12 @@ export interface LibraryPlan {
     speechCps?: number | null;
   };
   session?: { rewatchCompleted?: boolean } | null;
+  pack?: {
+    kind?: string;
+    version?: number;
+    exportedAt?: string;
+    source?: 'pack' | 'pack-recomputed' | string;
+  };
 }
 
 export interface VocabWord {
