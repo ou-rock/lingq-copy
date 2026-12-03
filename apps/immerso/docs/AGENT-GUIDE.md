@@ -1,3 +1,5 @@
+> **已废弃：** course 独立监听端口 3210 已删除，shell 是唯一入口；下文历史审计中出现的 3210 仅作当时记录，不要再启动独立 course 服务。
+
 # 给协作 Agent 的工程指南
 
 > 适用对象：正在改造 `rosetta-clone`（沉浸语 Immerso）与 `lingq-rosetta/apps/immerso` 的各协作 Agent。

@@ -205,11 +205,3 @@ export function createCourseApp(resolveOwner?: (req: Request) => Promise<string 
 }
 
 export default createCourseApp;
-
-// 直接运行（而非被 import）时才监听端口。
-if (require.main === module) {
-  const PORT = Number(process.env.PORT || 3210);
-  createCourseApp().listen(PORT, () => {
-    console.log(`沉浸语 Immerso 已启动: http://localhost:${PORT}`);
-  });
-}

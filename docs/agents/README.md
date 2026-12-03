@@ -50,10 +50,13 @@
 ## 守门命令
 
 ```bash
-npm run check:agent-docs
-npm run test:agent-docs
+npm run check
+npm run test:guardrails
+npm run typecheck
 npm test
 npm run build
 ```
 
-`check:agent-docs` 检查本目录、GLOSSARY、ADR 和 Skills 的本地 Markdown 链接。CI 必须通过该检查。
+`npm run check` 依次运行 skill 格式、spec/ticket 结构、模块边界、测试路径与 Agent 文档链接等静态检查，不依赖 `node_modules`。CI 在安装依赖前执行该命令。
+
+`npm run setup` 会执行 `git config core.hooksPath .githooks`，此后每次提交前自动运行 `npm run check` 并对暂存 diff 做密钥与禁路径扫描。若只想临时关闭，可把 `core.hooksPath` 改回默认。

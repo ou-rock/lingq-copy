@@ -39,7 +39,7 @@ const argOf = (name, def) => {
   return i >= 0 && process.argv[i + 1] ? process.argv[i + 1] : def;
 };
 const SHELL = argOf('--shell', 'http://127.0.0.1:4310');
-const STANDALONE = argOf('--standalone', 'http://127.0.0.1:3210');
+const STANDALONE = argOf('--standalone', 'http://127.0.0.1:3210'); // 3210 独立入口已废弃，仅作历史对照默认值
 
 const findings = []; // {id, severity, area, page, title, detail}
 const envNotes = []; // jsdom 环境限制导致的噪音（非产品缺陷）

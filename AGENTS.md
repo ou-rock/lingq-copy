@@ -33,4 +33,4 @@
 - 双轴审查：`docs/agents/review.md`。
 - 本地任务：`.scratch/<feature>/spec.md` + `.scratch/<feature>/issues/NN-*.md`。
 - 核心 skills：`.agents/skills/{grill-with-docs,to-spec,to-tickets,tdd,code-review,retro}`。
-- 文档守门：`npm run check:agent-docs`。
+- 文档守门：`npm run check`（含 skill / artifact / 边界 / 文档链接）。

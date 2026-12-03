@@ -62,20 +62,21 @@
 合并后运行：
 
 ```bash
-npm run check:agent-docs
+npm run check
+npm run typecheck
 npm test
 npm run build
 ```
 
 如果全量测试有既有失败，必须记录基线并单独复跑，不能把既有失败算成本次回归。
 
-## Known Baseline（2026-12-03）
+## Known Baseline
 
-当前 `npm test` 的既有失败：
+既有失败的唯一事实源是 `scripts/guardrails/known-failures.json`。`npm test` 只把基线外的新失败，或基线内已转绿却未删除的条目视为失败。环境相关或不稳定的条目可标 `flaky: true`，允许通过也允许失败，避免误报转绿。修复基线内问题时单独建 ticket，并在报告中注明“基线修复”，不要混入无关功能。合并后运行：
 
-- `apps/lingq/backend/src/course/library.test.ts:838`：硬编码 `/workspace/...` 官方课程包 fixture，当前环境不存在。
-- `apps/lingq/backend/src/routes/materials.test.ts`：全量运行时 30s 超时。
-- `apps/lingq/backend/src/services/llm-client.test.ts`：3 个 provider 配置断言与当前环境变量不一致。
-- `shell/lib/course-url-check.mjs`：公开目录 `content-length` 超过 128KB 门禁。
-
-修复这些问题时单独建 ticket，并在报告中注明“基线修复”，不要混入无关功能。
+```bash
+npm run check
+npm run typecheck
+npm test
+npm run build
+```

@@ -27,5 +27,5 @@ disable-model-invocation: true
 
 - [ ] 每个分支都有明确答案或明确的 Out of Scope。
 - [ ] GLOSSARY 已记录新术语或冲突已解决。
-- 必要 ADR 已写入 `docs/adr/`。
+- [ ] 必要 ADR 已写入 `docs/adr/`。
 - [ ] 用户确认可以进入 Spec 或实施。

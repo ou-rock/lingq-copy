@@ -33,11 +33,12 @@ jobs:
             shell/package-lock.json
             packages/shared/package-lock.json
 
+      # 静态检查不依赖 node_modules，放在 npm ci 之前
       # 与 `npm run setup` 等价，但用 npm ci 保证按 lockfile 安装
       # packages/shared 自带依赖（ts-fsrs），需要单独安装
       # CI 不需要 Electron 二进制，跳过下载以提速
-      - name: Check agent docs
-        run: npm run check:agent-docs
+      - name: Check
+        run: npm run check
 
       - name: Install dependencies
         env:
@@ -51,6 +52,9 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Typecheck
+        run: npm run typecheck
 
       - name: Test
         run: npm test
