@@ -23,3 +23,14 @@
 - **4310（WSL，仓库根，不带任何数据目录覆写）**：`node shell/server.mjs` 或 `bash start-gateway.sh`；Windows：`npm run dev` / `start.ps1`。
 - **4320**：带上表 demo 数据目录 + `LANGROCK_PORT=4320` 起 `shell/server.mjs`。
 - 录 GIF 用 skill：`.agents/skills/demo-gif-recorder`（默认打 4320 这类 demo 实例）。
+
+## Agent 工程体系
+
+- 领域术语：`GLOSSARY.md`；架构决策：`docs/adr/`。
+- 工作流与模板：`docs/agents/README.md`、`docs/agents/workflow.md`。
+- Spec / ticket / review / retro 模板：`docs/agents/templates/`。
+- 测试 seam 与验证纪律：`docs/agents/testing.md`。
+- 双轴审查：`docs/agents/review.md`。
+- 本地任务：`.scratch/<feature>/spec.md` + `.scratch/<feature>/issues/NN-*.md`。
+- 核心 skills：`.agents/skills/{grill-with-docs,to-spec,to-tickets,tdd,code-review,retro}`。
+- 文档守门：`npm run check:agent-docs`。

@@ -36,6 +36,9 @@ jobs:
       # 与 `npm run setup` 等价，但用 npm ci 保证按 lockfile 安装
       # packages/shared 自带依赖（ts-fsrs），需要单独安装
       # CI 不需要 Electron 二进制，跳过下载以提速
+      - name: Check agent docs
+        run: npm run check:agent-docs
+
       - name: Install dependencies
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
