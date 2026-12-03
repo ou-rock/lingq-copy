@@ -6,6 +6,7 @@ import ArticleArea, { TokenData } from '../components/Reader/ArticleArea';
 import CardArea from '../components/Reader/CardArea';
 import ReadingAidPanel from '../components/Reader/ReadingAidPanel';
 import ReaderTopBar from '../components/Reader/ReaderTopBar';
+import TrackedAudio from '../components/Reader/TrackedAudio';
 import WordListPanel, { WordListEntry, type KeyBlockerInfo, type BlockerSnapshotMeta } from '../components/Reader/WordListPanel';
 import { isNonWordToken, joinExampleSentence } from '../utils/token-classify';
 import { wordKey } from '../utils/word-key';
@@ -886,7 +887,7 @@ function LessonReader({ id }: { id: string }) {
               justifyContent: 'space-between',
             }}>
               <span style={{ fontSize: '13px', color: '#15803d', fontWeight: 600 }}>原文音频</span>
-              <audio controls src={lesson.audioUrl} style={{ height: '32px' }} />
+              <TrackedAudio src={lesson.audioUrl} language={lesson.language} />
             </div>
           )}
 

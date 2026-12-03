@@ -189,6 +189,19 @@ CREATE TABLE IF NOT EXISTS review_records (
   last_reviewed_at TEXT
 );
 
+-- Reader audio listening time. event_id makes client retries idempotent.
+CREATE TABLE IF NOT EXISTS listening_time_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  event_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  language TEXT NOT NULL,
+  seconds INTEGER NOT NULL CHECK (seconds BETWEEN 1 AND 300),
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  UNIQUE (user_id, event_id)
+);
+CREATE INDEX IF NOT EXISTS idx_listening_time_user_language
+  ON listening_time_events(user_id, language);
+
 -- Retrying one logical import returns its committed lesson IDs.
 CREATE TABLE IF NOT EXISTS material_import_receipts (
   owner TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

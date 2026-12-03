@@ -6,6 +6,7 @@ import { getLanguageStats, getLessonCounts, getLessonPage, LanguageStats, Lesson
 import Card from '../components/ui/Card';
 import { useDarkMode } from '../hooks/useDarkMode';
 import { colors, darkColors, spacing, typography, transitions } from '../styles/tokens';
+import { formatListeningDuration } from '../utils/listening-time';
 
 const LANGUAGES = [
   { value: 'cantonese', label: '粤语', color: colors.langCantonese },
@@ -20,7 +21,9 @@ const DEFAULT_LANGUAGE = LANGUAGES[0].value;
 
 function hasStatsData(stats: LanguageStats | null): boolean {
   if (!stats) return false;
-  return stats.knownWordsCount > 0 || (stats.distribution?.total ?? 0) > 0;
+  return stats.knownWordsCount > 0
+    || (stats.distribution?.total ?? 0) > 0
+    || stats.listenSeconds > 0;
 }
 
 export default function StatsPage() {
@@ -149,6 +152,14 @@ export default function StatsPage() {
                 <div style={{ ...styles.statLabel, color: c.textMuted }}>课程数</div>
               </div>
             </Card>
+            <Card className="stats-card" padding="lg">
+              <div style={styles.statCard}>
+                <div style={{ ...styles.statNumber, color: c.primary, fontSize: typography.xl }}>
+                  {formatListeningDuration(stats?.listenSeconds ?? 0)}
+                </div>
+                <div style={{ ...styles.statLabel, color: c.textMuted }}>累计收听</div>
+              </div>
+            </Card>
           </div>
 
           {/* Distribution */}
@@ -269,7 +280,7 @@ const styles: Record<string, React.CSSProperties> = {
   // Dashboard
   dashboardGrid: {
     display: 'grid',
-    gridTemplateColumns: 'repeat(4, 1fr)',
+    gridTemplateColumns: 'repeat(5, 1fr)',
     gap: spacing.lg,
     marginBottom: spacing.xl,
   },

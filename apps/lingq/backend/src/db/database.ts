@@ -20,6 +20,7 @@ export const USER_SCOPED_TABLES = [
   'word_definitions',
   'word_contexts',
   'review_records',
+  'listening_time_events',
   'phrases',
   'settings',
   'discovery_sources',

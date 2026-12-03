@@ -5,11 +5,36 @@
 
 import { Router, Request, Response } from 'express';
 import { getKnownWordsCount, getLessonProgress, getVocabularyDistribution, getAhaMetrics } from '../services/statistics-service';
-import { TargetLanguage } from '../types';
+import { getListeningSeconds, recordListeningTime } from '../services/listening-service';
+import { TargetLanguage, isTargetLanguage } from '../types';
 import { requireAuth } from '../middleware/auth';
 
 const router = Router();
 router.use(requireAuth);
+
+router.post('/listening', (req: Request, res: Response) => {
+  const { eventId, language, deltaSec } = req.body || {};
+  if (typeof eventId !== 'string' || !eventId.trim() || eventId.length > 128) {
+    return res.status(400).json({ error: 'eventId 无效' });
+  }
+  if (typeof language !== 'string' || !isTargetLanguage(language)) {
+    return res.status(400).json({ error: '不支持的目标语言' });
+  }
+  if (typeof deltaSec !== 'number' || !Number.isInteger(deltaSec) || deltaSec < 1 || deltaSec > 300) {
+    return res.status(400).json({ error: 'deltaSec 必须是 1–300 的整数' });
+  }
+
+  try {
+    const listenSeconds = recordListeningTime(req.user!.id, {
+      eventId: eventId.trim(),
+      language: language as TargetLanguage,
+      deltaSec,
+    });
+    return res.json({ listenSeconds });
+  } catch (error: any) {
+    return res.status(500).json({ error: '记录收听时长失败: ' + (error.message || '未知错误') });
+  }
+});
 
 /**
  * GET /api/stats/seed-metrics?since=&until= — aha-loop metric aggregation
@@ -34,10 +59,12 @@ router.get('/:language', (req: Request, res: Response) => {
     const language = req.params.language as TargetLanguage;
     const distribution = getVocabularyDistribution(language, req.user?.id);
     const knownWordsCount = getKnownWordsCount(language, req.user?.id);
+    const listenSeconds = getListeningSeconds(language, req.user!.id);
 
     return res.json({
       distribution,
       knownWordsCount,
+      listenSeconds,
     });
   } catch (error: any) {
     return res.status(500).json({ error: '获取统计数据失败: ' + (error.message || '未知错误') });

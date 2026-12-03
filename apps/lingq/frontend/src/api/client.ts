@@ -452,6 +452,24 @@ export function getReviewCount(language: string, signal?: AbortSignal): Promise<
 export interface LanguageStats {
   knownWordsCount: number;
   distribution: { level1: number; level2: number; level3: number; level4: number; total: number };
+  listenSeconds: number;
+}
+
+export interface ListeningTimePayload {
+  eventId: string;
+  language: string;
+  deltaSec: number;
+}
+
+export function recordListeningTime(
+  payload: ListeningTimePayload,
+  keepalive = false,
+): Promise<{ listenSeconds: number }> {
+  return request<{ listenSeconds: number }>('/stats/listening', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+    keepalive,
+  });
 }
 
 export interface LessonStats {
