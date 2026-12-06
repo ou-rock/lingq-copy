@@ -17,6 +17,7 @@ interface CardAreaProps {
   level: number;
   definitions: string[];
   contextSentence: string;
+  contextTranslation?: string;
   origin?: WordOrigin;
   language: string;
   onStatusChange: (word: string, newLevel: number, newDefinition?: string) => void;
@@ -47,6 +48,7 @@ export default function CardArea({
   level,
   definitions,
   contextSentence,
+  contextTranslation,
   origin,
   language,
   onStatusChange,
@@ -269,6 +271,7 @@ export default function CardArea({
         <div style={styles.wordRow}>
           <h2 style={{ ...styles.wordText, color: sf.text }}>{word}</h2>
           <button
+            className="reader-card-speak"
             onClick={() => word && speak(language === 'japanese' && reading ? reading : word, language)}
             style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '16px', padding: '0 2px' }}
             title="朗读单词"
@@ -282,7 +285,7 @@ export default function CardArea({
               词组
             </span>
           ) : (
-            <span style={{
+            <span className="reader-card-coin" style={{
               ...styles.levelBadge,
               backgroundColor: isBlue ? '#6cb0ff' : isLearning ? '#ffff00' : '#4caf50',
               color: isBlue ? '#fff' : '#333',
@@ -305,7 +308,7 @@ export default function CardArea({
 
       {/* Part of speech and base form */}
       {(partOfSpeech || showBaseForm) && (
-        <div style={styles.metaRow}>
+        <div className="lq-sheet-meta" style={styles.metaRow}>
           {partOfSpeech && (
             <span style={{ ...styles.posTag, backgroundColor: dark ? 'rgba(63,81,181,0.2)' : '#e8eaf6', color: dark ? '#9FA8DA' : '#3f51b5' }}>{partOfSpeech}</span>
           )}
@@ -332,7 +335,7 @@ export default function CardArea({
 
       {/* Blue word prompt */}
       {isBlue && (
-        <div style={{ ...styles.bluePrompt, backgroundColor: dark ? 'rgba(108,176,255,0.12)' : '#e8f4fd' }}>
+        <div className="lq-sheet-blueprompt" style={{ ...styles.bluePrompt, backgroundColor: dark ? 'rgba(108,176,255,0.12)' : '#e8f4fd' }}>
           <p style={{ ...styles.bluePromptText, color: dark ? '#8FC0FF' : '#1976d2' }}>保存释义后，这个词会加入词汇表。</p>
         </div>
       )}
@@ -361,7 +364,7 @@ export default function CardArea({
           In immersion mode these are native-language, so they stay hidden until
           explicitly requested. */}
       {definitions.length > 0 && nativeVisible && (
-        <div style={styles.section}>
+        <div className="lq-sheet-meaning" style={styles.section}>
           <div style={{
             ...(isLearning ? styles.definitionBoxHighlight : styles.definitionBox),
             backgroundColor: isLearning ? (dark ? 'rgba(255,235,59,0.08)' : '#fffde7') : sf.card,
@@ -393,7 +396,19 @@ export default function CardArea({
       )}
 
       {/* Add definition input */}
-      <div style={styles.section}>
+      <div className="lq-sheet-notes" style={styles.section}>
+        <div className="lq-sheet-notes-head">
+          <span>笔记</span>
+          <button
+            type="button"
+            className="lq-generate-btn"
+            onClick={() => {
+              const first = dictResults.flatMap(r => r.definitions)[0];
+              if (first) setNewDefinition(first);
+              else { setLookupAttempt(a => a + 1); inputRef.current?.focus(); }
+            }}
+          >生成</button>
+        </div>
         <div style={styles.inputRow}>
           <input
             ref={inputRef}
@@ -421,7 +436,22 @@ export default function CardArea({
       </div>
 
       {/* Level selector - horizontal slider */}
-      <div style={styles.section}>
+      <div className="lq-sheet-status" style={styles.section}>
+        <div className="lq-stepper" aria-label="词汇状态">
+          <button type="button" aria-label="编辑笔记" onClick={() => inputRef.current?.focus()}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L20 8l-4-4L4 16z" /><path d="m13.5 6.5 4 4" /></svg>
+          </button>
+          {[1, 2, 3, 4].map(lvl => (
+            <button
+              key={lvl} type="button" aria-label={`状态 ${lvl}`} aria-pressed={level === lvl}
+              className={level === lvl ? 'is-active' : ''}
+              onClick={() => void handleLevelChange(lvl)}
+            >{lvl}</button>
+          ))}
+          <button type="button" aria-label="标记为已掌握" onClick={() => void handleMarkKnown()}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m4.5 12.5 5 5 10-11" /></svg>
+          </button>
+        </div>
         <div style={styles.levelRow}>
           <span style={{ ...styles.labelInline, color: sf.textMuted }}>等级</span>
           <input
@@ -498,15 +528,25 @@ export default function CardArea({
 
       {/* Context sentence */}
       {contextSentence && (
-        <div style={styles.section}>
+        <div className="lq-sheet-sentence" style={styles.section}>
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: '6px' }}>
-            <p style={{ ...styles.context, flex: 1, color: sf.textMuted, backgroundColor: sf.card, borderColor: sf.border }}>{contextSentence}</p>
+            <p style={{ ...styles.context, flex: 1, color: sf.textMuted, backgroundColor: sf.card, borderColor: sf.border }}>
+              {contextSentence}
+              {contextTranslation && <span className="lq-sheet-translation">{contextTranslation}</span>}
+            </p>
             <button
               onClick={() => speak(contextSentence, language)}
               style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '14px', padding: '6px 2px', flexShrink: 0 }}
               title="朗读句子"
               aria-label="朗读句子"
             >🔊</button>
+            <button
+              className="lq-copy-sentence"
+              onClick={() => { void navigator.clipboard?.writeText(contextSentence).catch(() => {}); }}
+              style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '14px', padding: '6px 2px', flexShrink: 0 }}
+              title="复制句子"
+              aria-label="复制句子"
+            >⧉</button>
           </div>
         </div>
       )}
@@ -514,7 +554,7 @@ export default function CardArea({
       {/* Dictionary section. Hidden in immersion mode unless the learner asked
           for native help — these results are Chinese/English glosses. */}
       {word && nativeVisible && (
-        <div style={styles.section}>
+        <div className="lq-sheet-dict" style={styles.section}>
           <div style={styles.dictHeader}>
             <span style={{ ...styles.dictTitle, color: sf.textMuted }}>词典</span>
           </div>

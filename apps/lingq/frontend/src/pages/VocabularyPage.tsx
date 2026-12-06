@@ -2,10 +2,13 @@ import { clientFailed } from '../utils/client-log';
 
 import { useEffect, useState } from 'react';
 import {
+  addWordDefinition,
   getVocabularyList,
   updateWordStatus,
   VocabularyListItem,
 } from '../api/client';
+import { Link } from 'react-router-dom';
+import './lingq-vocab.css';
 import { speak } from '../utils/tts';
 import Badge from '../components/ui/Badge';
 import Button from '../components/ui/Button';
@@ -54,7 +57,8 @@ function getStaleDays(updatedAt: string): number {
 export default function VocabularyPage() {
   const dark = useDarkMode();
   const c = dark ? darkColors : colors;
-  const [language, setLanguage] = useState('japanese');
+  const [language, setLanguage] = useState('german');
+  const [langMenuOpen, setLangMenuOpen] = useState(false);
   const [filter, setFilter] = useState('all');
   const [sort, setSort] = useState('newest');
   const [search, setSearch] = useState('');
@@ -99,6 +103,19 @@ export default function VocabularyPage() {
     }
   }
 
+  async function handleAddWord() {
+    const word = window.prompt('新词汇：');
+    if (!word?.trim()) return;
+    const definition = window.prompt(`「${word.trim()}」的释义：`);
+    if (!definition?.trim()) return;
+    try {
+      await addWordDefinition(word.trim(), definition.trim(), language);
+      await loadVocabulary();
+    } catch (e) {
+      clientFailed('vocabulary', 'add_word', e);
+    }
+  }
+
   function handleSearchSubmit(e: React.FormEvent) {
     e.preventDefault();
     setSearch(searchInput);
@@ -113,11 +130,15 @@ export default function VocabularyPage() {
         <div>
           <h1 style={{ ...styles.pageTitle, color: c.textPrimary }}>词汇</h1>
         </div>
-        <span style={{ ...styles.totalBadge, backgroundColor: c.bgTertiary, color: c.textMuted }}>共 {total} 条</span>
+        <span style={{ ...styles.totalBadge, backgroundColor: c.bgTertiary, color: c.textMuted }}>{total.toLocaleString('en-US')} 个词语</span>
+        <span className="lq-vocab-head-actions">
+          <button type="button" className="lq-vocab-head-btn" aria-label="添加词汇" onClick={handleAddWord}>+</button>
+          <button type="button" className="lq-vocab-head-btn" aria-label="语言与更多" aria-expanded={langMenuOpen} onClick={() => setLangMenuOpen(v => !v)}>•••</button>
+        </span>
       </div>
 
       {/* Language selector */}
-      <div className="mobile-chip-row" style={styles.langSelector}>
+      <div className="mobile-chip-row" data-lq-lang-row="" data-open={langMenuOpen || undefined} style={styles.langSelector}>
         {LANGUAGES.map((l) => (
           <button
             key={l.value}
@@ -138,6 +159,10 @@ export default function VocabularyPage() {
 
       {/* Filter tabs + sort + search */}
       <div className="vocabulary-toolbar" style={styles.toolbar}>
+        <span className="lq-vocab-count" aria-label={`共 ${total} 个词语`}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><path d="M4 7h16M4 12h16M4 17h10" /></svg>
+          {total.toLocaleString('en-US')} 个词语
+        </span>
         <div className="mobile-filter-tabs" style={{ ...styles.filterTabs, borderBottomColor: c.border }}>
           {FILTERS.map((f) => (
             <button
@@ -170,7 +195,7 @@ export default function VocabularyPage() {
         <form className="mobile-search-form" onSubmit={handleSearchSubmit} style={styles.searchForm}>
           <input
             type="text"
-            placeholder={filter === 'all' ? '搜索词汇或曾复习的词' : '搜索词汇...'}
+            placeholder="搜索词汇"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             className="mobile-search-input"
@@ -213,6 +238,7 @@ export default function VocabularyPage() {
                   <div className="vocabulary-card__title" style={styles.wordMain}>
                     <span style={{ ...styles.wordText, color: c.textPrimary }}>{word.text}</span>
                     <button
+                      className="vocab-speak"
                       onClick={() => speak(word.text, language)}
                       style={styles.speakBtn}
                       title="朗读"
@@ -313,6 +339,13 @@ export default function VocabularyPage() {
             >
               ›
             </button>
+          </div>
+          <div className="lq-vocab-actions">
+            <Link className="lq-vocab-review" to={`/review/${language}`}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="3.5" width="16" height="17" rx="2.5" /><path d="M8.5 8.5h7M8.5 12h5" /></svg>
+              复习
+            </Link>
+            <button type="button" className="lq-vocab-plus" aria-label="添加词汇" onClick={handleAddWord}>+</button>
           </div>
         </div>
       )}

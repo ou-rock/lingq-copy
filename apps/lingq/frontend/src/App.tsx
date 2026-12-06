@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth, type AuthBootstrap } from './auth/AuthContext';
 import AppShell from './components/Layout/AppShell';
+import HomePage from './pages/HomePage';
 import LessonListPage from './pages/LessonListPage';
 import './pages/mobile-pages.css';
 
@@ -16,6 +17,7 @@ const GuidePage = lazy(() => import('./pages/GuidePage'));
 const AccountPage = lazy(() => import('./pages/AccountPage'));
 const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage'));
 const WritingPage = lazy(() => import('./pages/WritingPage'));
+const PlaylistPage = lazy(() => import('./pages/PlaylistPage'));
 
 // langRock 统一挂载：reader 模块在网关下位于 /reader（Web）；
 // Electron 桌面模式下前端伺服在根路径。按当前 location 动态解析 basename，
@@ -61,7 +63,8 @@ function App(bootstrap: AuthBootstrap) {
             <Route path="/login" element={<AuthPage />} />
             <Route element={<RequireAuth />}>
               <Route element={<AppShell />}>
-                <Route path="/" element={<Navigate to="/lessons" replace />} />
+                <Route path="/" element={<HomePage />} />
+                <Route path="/playlist" element={<PlaylistPage />} />
                 <Route path="/lessons" element={<LessonListPage />} />
                 <Route path="/discovery" element={<DiscoveryPage />} />
                 <Route path="/lessons/:id" element={<ReaderPage />} />
