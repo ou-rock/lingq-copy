@@ -10,18 +10,20 @@
 .lq-sidebar {
   position: fixed; left: 0; top: 0; z-index: 120;
   width: 288px; height: 100dvh; overflow-y: auto; overflow-x: hidden;
-  background: #edf2f5; color: #2f353a;
+  background: #F8F9FA; color: #1C2024;
+  border-right: 1px solid #E4E4E7;
   display: flex; flex-direction: column;
   padding: 18px 14px 24px;
-  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  font-family: var(--lr-font-ui, 'Geist', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif);
   scrollbar-width: none;
 }
 .lq-sidebar::-webkit-scrollbar { display: none; }
 
 .lq-sidebar__brand-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 12px 18px 64px; }
-.lq-sidebar__brand { font-size: 27px; font-weight: 800; letter-spacing: -.02em; color: #16181a; text-decoration: none; }
+.lq-sidebar__brand { font-size: 26px; font-weight: 800; letter-spacing: -.03em; color: #1C2024; text-decoration: none; }
+.lq-sidebar__brand span { color: #5B5BD6; }
 .lq-sidebar__layout-btn {
-  width: 42px; height: 42px; border-radius: 50%; border: 1px solid #d3dbe0;
+  width: 42px; height: 42px; border-radius: 50%; border: 1px solid #E4E4E7;
   background: transparent; color: #3c454c; display: grid; place-items: center; cursor: pointer; flex: 0 0 auto;
 }
 .lq-sidebar__layout-btn svg { width: 21px; height: 21px; }
@@ -30,28 +32,29 @@
 .lq-sidebar__link {
   display: flex; align-items: center; gap: 14px;
   min-height: 52px; padding: 0 16px; border-radius: 12px;
-  color: #33393f; text-decoration: none; font-size: 16.5px; font-weight: 500;
+  color: #1C2024; text-decoration: none; font-size: 16.5px; font-weight: 500;
 }
-.lq-sidebar__link:hover { background: #e2e9ee; }
-.lq-sidebar__link.is-active { background: #d9e0e6; font-weight: 600; }
-.lq-sidebar__icon { display: grid; place-items: center; width: 23px; height: 23px; color: #3a4249; flex: 0 0 auto; }
+.lq-sidebar__link:hover { background: #EDEDFC; }
+.lq-sidebar__link.is-active { background: #EDEDFC; font-weight: 600; color: #4747C2; box-shadow: inset 3px 0 0 #5B5BD6; }
+.lq-sidebar__link.is-active .lq-sidebar__icon { color: #5B5BD6; }
+.lq-sidebar__icon { display: grid; place-items: center; width: 23px; height: 23px; color: #60646C; flex: 0 0 auto; }
 .lq-sidebar__icon svg { width: 22px; height: 22px; }
 
 .lq-sidebar__activity-head {
   display: flex; align-items: center; justify-content: space-between;
   margin-top: 30px; padding: 0 6px 0 14px;
-  font-size: 15px; color: #7c858d;
+  font-size: 15px; color: #60646C;
 }
-.lq-sidebar__chevron { border: 0; background: transparent; color: #7c858d; cursor: pointer; display: grid; place-items: center; width: 30px; height: 30px; }
+.lq-sidebar__chevron { border: 0; background: transparent; color: #60646C; cursor: pointer; display: grid; place-items: center; width: 30px; height: 30px; }
 .lq-sidebar__chevron svg { width: 18px; height: 18px; transition: transform .18s ease; }
 .lq-sidebar__chevron svg.is-open { transform: rotate(180deg); }
 
 .lq-sidebar__activity { padding: 4px 0 0 14px; }
-.lq-sidebar__empty { font-size: 13px; color: #8a949c; padding: 8px 0; }
-.lq-sidebar__month { font-size: 13px; color: #7c858d; margin: 20px 0 10px; }
+.lq-sidebar__empty { font-size: 13px; color: #60646C; padding: 8px 0; }
+.lq-sidebar__month { font-size: 13px; color: #60646C; margin: 20px 0 10px; }
 .lq-sidebar__group:first-child .lq-sidebar__month { margin-top: 12px; }
-.lq-sidebar__lesson { display: flex; align-items: center; gap: 11px; padding: 5px 6px 5px 0; text-decoration: none; color: #3d444b; border-radius: 8px; }
-.lq-sidebar__lesson:hover { background: #e2e9ee; }
+.lq-sidebar__lesson { display: flex; align-items: center; gap: 11px; padding: 5px 6px 5px 0; text-decoration: none; color: #1C2024; border-radius: 8px; }
+.lq-sidebar__lesson:hover { background: #EDEDFC; }
 .lq-sidebar__thumb {
   width: 29px; height: 29px; border-radius: 7px; flex: 0 0 auto;
   display: grid; place-items: center; color: #fff; font-size: 12px; font-weight: 700;
@@ -59,10 +62,10 @@
 }
 .lq-sidebar__lesson-title { font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.lq-sidebar__more { margin-top: 26px; padding: 14px 6px 0 14px; border-top: 1px solid #dde5ea; display: flex; flex-direction: column; gap: 2px; }
-.lq-sidebar__more-title { font-size: 12px; color: #8a949c; margin-bottom: 6px; }
-.lq-sidebar__more-link { font-size: 14px; color: #4a525a; text-decoration: none; padding: 6px 8px; border-radius: 8px; }
-.lq-sidebar__more-link:hover, .lq-sidebar__more-link.active { background: #e2e9ee; }
+.lq-sidebar__more { margin-top: 26px; padding: 14px 6px 0 14px; border-top: 1px solid #E4E4E7; display: flex; flex-direction: column; gap: 2px; }
+.lq-sidebar__more-title { font-size: 12px; color: #60646C; margin-bottom: 6px; }
+.lq-sidebar__more-link { font-size: 14px; color: #3F434A; text-decoration: none; padding: 6px 8px; border-radius: 8px; }
+.lq-sidebar__more-link:hover, .lq-sidebar__more-link.active { background: #EDEDFC; color: #4747C2; }
 
 @media (max-width: 767px) {
   .lq-sidebar { display: none; }

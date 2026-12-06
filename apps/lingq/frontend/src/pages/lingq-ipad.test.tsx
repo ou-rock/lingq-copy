@@ -12,20 +12,21 @@ function render(node: React.ReactNode) {
 }
 
 describe('LingQ iPad recreation surfaces', () => {
-  it('home renders sale banner, today activity and continue-learning tabs', () => {
+  it('home renders langRock hero, today activity and continue-learning tabs', () => {
     const html = render(<HomePage />);
-    expect(html).toContain('CYBER WEEK');
+    expect(html).not.toContain('CYBER');
+    expect(html).not.toContain('金币');
     expect(html).toContain('今日活动');
-    expect(html).toContain('已赚取金币');
+    expect(html).toContain('已掌握词汇');
     expect(html).toContain('继续学习');
     expect(html).toContain('已导入的课程');
     expect(html).toContain('今日复习');
     expect(html).toContain('互动课程');
   });
 
-  it('sidebar renders the four LingQ nav items plus activity', () => {
+  it('sidebar renders the four nav items plus activity under the langRock brand', () => {
     const html = render(<LingqSidebar />);
-    expect(html).toContain('LingQ');
+    expect(html).toContain('langRock');
     expect(html).toContain('主页');
     expect(html).toContain('探索');
     expect(html).toContain('词汇');

@@ -24,7 +24,7 @@
     background: #f4f4f5 !important; padding: 0 18px 0 42px !important; font-size: 15px !important;
   }
   .lq-shell .vocabulary-toolbar .mobile-search-submit { display: none !important; }
-  .lq-vocab-count { display: inline-flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 550; color: #2f353b; }
+  .lq-vocab-count { display: inline-flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 550; color: #1C2024; font-family: var(--lr-font-mono, 'Geist Mono', ui-monospace, monospace); }
   .lq-vocab-count svg { width: 19px; height: 19px; }
   .lq-shell .vocabulary-toolbar { position: relative; }
   .lq-shell .vocabulary-sort { margin-left: auto; }
@@ -36,8 +36,8 @@
   .lq-shell .vocabulary-list { order: 3; gap: 0 !important; background: #fff; border-radius: 18px; box-shadow: 0 1px 4px rgba(31,38,44,.05); padding: 4px 0; margin-top: 8px; }
   .lq-shell .vocabulary-card { position: relative; border: 0 !important; border-bottom: 1px solid #f0f1f2 !important; border-radius: 0 !important; padding: 13px 20px !important; gap: 16px !important; background: #fff !important; }
   .lq-shell .vocabulary-card:last-child { border-bottom: 0 !important; }
-  .lq-shell .vocabulary-card > div:first-child { width: 38px !important; height: 38px !important; border-radius: 50% !important; background: #fff !important; border: 1.6px solid #58a05c; flex: 0 0 auto; }
-  .lq-shell .vocabulary-card > div:first-child span { color: #3e7d44 !important; font-size: 14.5px !important; font-weight: 600 !important; }
+  .lq-shell .vocabulary-card > div:first-child { width: 38px !important; height: 38px !important; border-radius: 50% !important; background: #fff !important; border: 1.6px solid #30A46C; flex: 0 0 auto; }
+  .lq-shell .vocabulary-card > div:first-child span { color: #30A46C !important; font-family: var(--lr-font-mono, 'Geist Mono', monospace) !important; font-size: 14.5px !important; font-weight: 600 !important; }
   .lq-shell .vocabulary-card__title { font-size: 15.5px; }
   .lq-shell .vocabulary-card__definition { font-size: 13.5px !important; }
   .lq-shell .vocabulary-card__context, .lq-shell .vocabulary-card__meta, .lq-shell .vocabulary-card__info small { display: none !important; }
@@ -57,9 +57,9 @@
   .lq-vocab-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
   .lq-vocab-review {
     display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 26px;
-    background: #43a047; color: #fff; border-radius: 999px; text-decoration: none; font-size: 15.5px; font-weight: 600;
-    box-shadow: 0 6px 16px rgba(67,160,71,.32);
+    background: #5B5BD6; color: #fff; border-radius: 999px; text-decoration: none; font-size: 15.5px; font-weight: 600;
+    
   }
   .lq-vocab-review svg { width: 19px; height: 19px; }
-  .lq-vocab-plus { width: 54px; height: 54px; border-radius: 50%; border: 0; cursor: pointer; background: #2f9be8; color: #fff; font-size: 30px; font-weight: 300; box-shadow: 0 8px 20px rgba(47,155,232,.42); display: grid; place-items: center; }
+  .lq-vocab-plus { width: 54px; height: 54px; border-radius: 50%; border: 0; cursor: pointer; background: #5B5BD6; color: #fff; font-size: 30px; font-weight: 300; display: grid; place-items: center; }
 }

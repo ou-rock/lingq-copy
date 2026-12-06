@@ -92,7 +92,7 @@ export default function LingqSidebar() {
   return (
     <aside className="lq-sidebar" aria-label="LingQ 导航">
       <div className="lq-sidebar__brand-row">
-        <Link to="/" className="lq-sidebar__brand" aria-label="LingQ 主页">LingQ</Link>
+        <Link to="/" className="lq-sidebar__brand" aria-label="langRock 主页">langRock<span aria-hidden="true">.</span></Link>
         <button
           type="button"
           className="lq-sidebar__layout-btn"

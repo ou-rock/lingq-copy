@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  getLessonPage, getRecentLessons, listFolders,
+  getLanguageStats, getLessonPage, getRecentLessons, listFolders,
   type Folder, type LessonSummary, type RecentLesson,
 } from '../api/client';
 import { useOptionalAuth } from '../auth/AuthContext';
@@ -44,6 +44,7 @@ export default function HomePage() {
   const [revision, setRevision] = useState(0);
   const [reviewTotal, setReviewTotal] = useState<number | null>(null);
   const [reviewParts, setReviewParts] = useState('');
+  const [knownWords, setKnownWords] = useState<number | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -88,6 +89,14 @@ export default function HomePage() {
     for (const [lang, n] of counts) if (n > bestCount) { best = lang; bestCount = n; }
     return best;
   }, [recent, lessons]);
+
+  useEffect(() => {
+    let cancelled = false;
+    getLanguageStats(currentLanguage)
+      .then(s => { if (!cancelled) setKnownWords(s.knownWordsCount); })
+      .catch(() => { if (!cancelled) setKnownWords(null); });
+    return () => { cancelled = true; };
+  }, [currentLanguage]);
 
   const cards: CardItem[] = useMemo(() => {
     if (tab === 'courses') {
@@ -139,21 +148,16 @@ export default function HomePage() {
       </header>
 
       {saleOpen && (
-        <section className="lqhome__sale" aria-label="CYBER WEEK SALE">
-          <button type="button" className="lqhome__sale-close" aria-label="关闭横幅" onClick={() => setSaleOpen(false)}>×</button>
-          <div className="lqhome__sale-copy">
-            <div className="lqhome__sale-kicker">CYBER WEEK</div>
-            <div className="lqhome__sale-big">SALE</div>
-          </div>
-          <div className="lqhome__sale-bubbles" aria-hidden="true">
-            <span className="lqhome__bubble lqhome__bubble--a">A</span>
-            <span className="lqhome__bubble lqhome__bubble--ja">あ</span>
-            <span className="lqhome__bubble lqhome__bubble--s">2</span>
-          </div>
-          <div className="lqhome__sale-off" aria-hidden="true">
-            <span>SAVE UP TO</span>
-            <strong>50<em>%</em></strong>
-          </div>
+        <section className="lqhome__hero" aria-label="互动课程">
+          <button type="button" className="lqhome__hero-close" aria-label="关闭横幅" onClick={() => setSaleOpen(false)}>×</button>
+          <a href="/course" className="lqhome__hero-link">
+            <span className="lqhome__hero-copy">
+              <span className="lqhome__hero-kicker">互动课程 · 沉浸练习</span>
+              <strong>从听懂一句，<br />到说出一句。</strong>
+              <span className="lqhome__hero-sub">图片音频 · 听写 · 填空 · 角色扮演 · 视频复习</span>
+            </span>
+            <span className="lqhome__hero-cta">开始练习 <span aria-hidden="true">›</span></span>
+          </a>
         </section>
       )}
 
@@ -168,26 +172,19 @@ export default function HomePage() {
           </div>
           <Link to="/stats" className="lqhome__all-stats">全部统计 ›</Link>
         </div>
-        <div className="lqhome__coin-card">
-          <span className="lqhome__coin" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="9" opacity=".28" /><path d="M12 5.5 14 10l4.5.5-3.3 3 .9 4.5L12 15.8 7.9 18l.9-4.5-3.3-3L10 10z" /></svg>
+        <div className="lqhome__today-card">
+          <span className="lqhome__today-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" /><path d="M4 20.5A2.5 2.5 0 0 1 6.5 18H20v3H6.5A2.5 2.5 0 0 1 4 20.5z" /></svg>
           </span>
-          <span className="lqhome__coin-copy">
-            <span>已赚取金币</span>
-            <strong>0/50</strong>
-          </span>
-          <span className="lqhome__streak" aria-label="连续学习 0 天">
-            0
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5s1 3.2-1.2 5.4C8.9 9.8 7.5 11.3 7.5 14a4.5 4.5 0 0 0 9 0c0-1.2-.5-2.2-1.1-3.2-.5 1-1.2 1.6-2 2 .3-3-.4-6.6-1.4-8.3Z" /></svg>
-          </span>
-          <span className="lqhome__coin-track" aria-hidden="true"><i style={{ width: '0%' }} /></span>
-        </div>
-        <div className="lqhome__review-row">
-          <span className="lqhome__review-copy">
+          <span className="lqhome__today-copy">
             <strong>今日复习</strong>
             <span>{reviewTotal === null ? '查看待复习内容' : reviewTotal > 0 ? `${reviewTotal} 项待复习${reviewParts ? `（${reviewParts}）` : ''}` : '今日已全部复习完'}</span>
           </span>
           <Link to={`/review/${currentLanguage}`} className="lqhome__review-btn">开始复习</Link>
+          <span className="lqhome__today-meta">
+            已掌握词汇 <span className="lqhome__mono">{knownWords === null ? '—' : knownWords.toLocaleString('en-US')}</span>
+            {reviewParts && <span className="lqhome__today-parts">{reviewParts}</span>}
+          </span>
         </div>
       </section>
 
@@ -224,7 +221,7 @@ export default function HomePage() {
             )}
             {cards.slice(0, 9).map((card, index) => (
               <Link key={card.id} to={card.to} className="lqhome__card" aria-label={card.title}>
-                <span className={`lqhome__cover lqhome__cover--v${index % 3}`} style={{ background: `linear-gradient(140deg, hsl(${coverHue(card.id)} 42% 76%), hsl(${coverHue(card.id) + 36} 46% 48%))` }} aria-hidden="true">
+                <span className={`lqhome__cover lqhome__cover--v${index % 3}`} style={{ background: `linear-gradient(140deg, hsl(${coverHue(card.id)} 26% 84%), hsl(${coverHue(card.id) + 30} 30% 52%))` }} aria-hidden="true">
                   {index % 3 === 0 && <span className="lqhome__cover-title">{card.title}</span>}
                   {index % 3 === 1 && <span className="lqhome__cover-num">{index + 1}</span>}
                   {index % 3 === 2 && <><span className="lqhome__cover-disc" /><span className="lqhome__cover-title lqhome__cover-title--side">{card.title}</span></>}
