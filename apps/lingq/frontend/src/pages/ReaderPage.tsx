@@ -26,6 +26,8 @@ import {
 } from '../components/Reader/SeedCompanions';
 import type { ReadingAidType } from '../utils/reading-aids-storage';
 import '../components/Reader/reader-mobile.css';
+import '../components/Reader/lingq-reader.css';
+import { translateSentence } from '../api/client';
 
 interface LessonData {
   id: string;
@@ -68,6 +70,10 @@ function LessonReader({ id }: { id: string }) {
       && window.matchMedia('(max-width: 767px)').matches
   );
   const [wordPanelOpen, setWordPanelOpen] = useState(() => !mobileLayout);
+  const [topPillOpen, setTopPillOpen] = useState(true);
+  const [chipPos, setChipPos] = useState<{ left: number; top: number } | null>(null);
+  const [chipDismissed, setChipDismissed] = useState('');
+  const [contextTranslation, setContextTranslation] = useState('');
   const [keyBlockerWords, setKeyBlockerWords] = useState<Map<string, KeyBlockerInfo>>(() => new Map());
   const [blockerMeta, setBlockerMeta] = useState<BlockerSnapshotMeta | null>(null);
   const [blockerNotice, setBlockerNotice] = useState<string | null>(null);
@@ -793,6 +799,32 @@ function LessonReader({ id }: { id: string }) {
     return joinExampleSentence(sentence, lesson.language);
   }, [lesson, selectedTokenData]);
 
+  // Floating gloss chip anchored to the selected token (LingQ iPad reader).
+  useEffect(() => {
+    if (!selectedWord || !selectedTokenData) { setChipPos(null); return; }
+    const key = `${selectedWord}@${selectedTokenData.position}`;
+    if (chipDismissed === key) { setChipPos(null); return; }
+    const update = () => {
+      const el = document.querySelector<HTMLElement>('.reader-token[aria-pressed="true"]');
+      if (!el) { setChipPos(null); return; }
+      const rect = el.getBoundingClientRect();
+      setChipPos({ left: Math.min(rect.left, window.innerWidth - 190), top: rect.bottom + 10 });
+    };
+    const raf = requestAnimationFrame(update);
+    window.addEventListener('resize', update);
+    window.addEventListener('scroll', update, true);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', update); window.removeEventListener('scroll', update, true); };
+  }, [selectedWord, selectedTokenData, chipDismissed]);
+
+  useEffect(() => {
+    if (!contextSentence || !lesson) { setContextTranslation(''); return; }
+    let cancelled = false;
+    translateSentence(contextSentence, lesson.language)
+      .then(r => { if (!cancelled) setContextTranslation(r.translation || ''); })
+      .catch(() => { if (!cancelled) setContextTranslation(''); });
+    return () => { cancelled = true; };
+  }, [contextSentence, lesson]);
+
 
   if (loading) {
     return <div style={{ padding: '40px', textAlign: 'center' }}>加载中...</div>;
@@ -845,10 +877,19 @@ function LessonReader({ id }: { id: string }) {
   }
 
   return (
-    <div className={`reader-page${zenMode ? ' is-zen' : ''}`} data-material-surface="reader" style={styles.page}>
+    <div className={`reader-page lq-reader${zenMode ? ' is-zen' : ''}`} data-material-surface="reader" style={styles.page}>
       {/* Top bar - hidden in zen mode */}
       {!zenMode && (
         <>
+          {topPillOpen && (
+            <div className="lq-reader-pill">
+              <Link to="/account" className="lq-reader-pill-main" aria-label="个人中心">
+                <span className="lq-reader-pill-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0z" /></svg></span>
+                <span className="lq-reader-pill-copy"><strong>个人</strong><small>打开</small></span>
+              </Link>
+              <button type="button" className="lq-reader-pill-close" aria-label="关闭" onClick={() => setTopPillOpen(false)}>×</button>
+            </div>
+          )}
           <ReaderTopBar
             title={lesson.title}
             language={lesson.language}
@@ -864,6 +905,13 @@ function LessonReader({ id }: { id: string }) {
           {/* 学习页元信息：天气 / 城市 / 时间（与 course 学习页共用同一组件与数据源，LRC-1）。
               沉浸模式下完整条随顶栏一起隐藏，小时钟改挂在 zen 顶栏（ArticleArea）。 */}
           <StudyMetaBar />
+          <div className="lq-reader-title">
+            <span className="lq-reader-cover" aria-hidden="true">{Array.from(lesson.title.trim())[0] || '课'}</span>
+            <span className="lq-reader-title-copy">
+              <strong>{lesson.title}</strong>
+              <small>{lesson.language === 'german' ? '德语课程' : lesson.language === 'japanese' ? '日语课程' : lesson.language === 'cantonese' ? '粤语课程' : `${lesson.language} 课程`}</small>
+            </span>
+          </div>
           {lesson.sourceUrl && (
             <div style={{
               padding: '6px 16px',
@@ -958,6 +1006,7 @@ function LessonReader({ id }: { id: string }) {
               definitions={selectedWord ? wordDefs.get(wordKey(selectedWord)) ?? [] : []}
               companion={selectedWord ? companions.get(wordKey(selectedWord)) ?? null : null}
               contextSentence={contextSentence}
+              contextTranslation={contextTranslation}
               language={lesson.language}
               onStatusChange={handleStatusChange}
               onClose={handleCloseCard}
@@ -995,6 +1044,48 @@ function LessonReader({ id }: { id: string }) {
           />
         )}
       </div>
+      {/* Floating gloss chip next to the selected token (iPad reader). */}
+      {selectedWord && chipPos && !phraseText && (
+        <button
+          type="button"
+          className="lq-word-chip"
+          style={{ left: chipPos.left, top: chipPos.top }}
+          aria-label={`${selectedWord} 释义`}
+          onClick={() => setChipDismissed(`${selectedWord}@${selectedTokenData?.position}`)}
+        >
+          <span className="lq-word-chip-level">{wordLevels.get(wordKey(selectedWord)) ?? 1}</span>
+          <span className="lq-word-chip-gloss">{wordDefs.get(wordKey(selectedWord))?.[0] || '查看释义'}</span>
+          <span className="lq-word-chip-arrow" aria-hidden="true">›</span>
+        </button>
+      )}
+
+      {/* Bottom chrome: play, layout/vocab pills, writing mascot (iPad). */}
+      {!zenMode && (
+        <div className="lq-reader-bottom">
+          <button
+            type="button" className="lq-reader-play" aria-label="朗读本句"
+            onClick={() => {
+              const first = lesson.tokens.filter(t => t.sentenceIndex === (selectedTokenData?.sentenceIndex ?? lesson.tokens[0]?.sentenceIndex ?? 0));
+              if (first.length) speak(joinExampleSentence(first, lesson.language), lesson.language);
+            }}
+          ><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z" /></svg></button>
+          <span className="lq-reader-bottom-pills">
+            <button type="button" aria-label="阅读外观与注音设置" onClick={() => document.querySelector<HTMLElement>('button[title^="外观设置"]')?.click()}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M8 9h8M8 13h5" /></svg>
+            </button>
+            <button type="button" aria-label={wordPanelOpen ? '收起词汇面板' : '展开词汇面板'} aria-pressed={wordPanelOpen} onClick={() => setWordPanelOpen(v => !v)}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><rect x="4" y="4" width="16" height="16" rx="3" /><path d="M9 4v16" /><path d="M13 9h4M13 13h4" /></svg>
+            </button>
+            <button type="button" aria-label="下一页" onClick={() => document.querySelector<HTMLElement>('.reader-desktop-next:not(:disabled)')?.click()}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><path d="m7 14 5-5 5 5" /></svg>
+            </button>
+          </span>
+          <Link to={`/writing?lessonId=${encodeURIComponent(lesson.id)}&language=${encodeURIComponent(lesson.language)}`} className="lq-reader-mascot" aria-label="AI 写作教练">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 10a7 7 0 0 1 14 0v6a5 5 0 0 1-5 5h-4a5 5 0 0 1-5-5z" /><circle cx="9.2" cy="13.5" r="1" fill="#fff" /><circle cx="14.8" cy="13.5" r="1" fill="#fff" /><path d="M7 9 5.5 5.5M17 9l1.5-3.5" stroke="currentColor" strokeWidth="1.7" fill="none" strokeLinecap="round" /></svg>
+          </Link>
+        </div>
+      )}
+
       {blockerNotice && (
         <div
           role="status"

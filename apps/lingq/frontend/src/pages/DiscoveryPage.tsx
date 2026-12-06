@@ -6,6 +6,26 @@ export type TargetLanguage = 'japanese' | 'cantonese' | 'german' | 'italian' | '
 
 import { useDarkMode } from '../hooks/useDarkMode';
 import { colors, darkColors, spacing, radius, typography } from '../styles/tokens';
+import { getLessonPage, importFromUrl, type LessonSummary } from '../api/client';
+import './lingq-search.css';
+
+function previewHost(url?: string): string {
+  if (!url) return 'langRock';
+  try {
+    const host = new URL(url).hostname.replace(/^www\./, '');
+    if (host.includes('tiktok')) return 'TikTok';
+    if (host.includes('youtube') || host.includes('youtu.be')) return 'YouTube';
+    return host;
+  } catch { return '视频页面'; }
+}
+
+export interface PreviewTarget {
+  title: string;
+  url?: string;
+  summary?: string;
+  inboxId?: string;
+  lessonId?: string;
+}
 
 interface Source {
   id: string;
@@ -53,6 +73,19 @@ export default function DiscoveryPage() {
   const [keyword, setKeyword] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editedUrl, setEditedUrl] = useState('');
+  const [preview, setPreview] = useState<PreviewTarget | null>(null);
+  const [previewBusy, setPreviewBusy] = useState(false);
+  const [library, setLibrary] = useState<LessonSummary[]>([]);
+  const [resultQuery, setResultQuery] = useState('');
+  const [relevance, setRelevance] = useState<'related' | 'newest'>('related');
+  const [rowMenuId, setRowMenuId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    getLessonPage(undefined, 'date', {}, undefined, controller.signal)
+      .then(data => setLibrary(data.items)).catch(() => {});
+    return () => controller.abort();
+  }, []);
 
   const fetchSources = async () => {
     try {
@@ -199,6 +232,39 @@ export default function DiscoveryPage() {
     }
   };
 
+  const handlePreviewImport = async (target: PreviewTarget) => {
+    if (target.lessonId) { navigate(`/lessons/${target.lessonId}`); return; }
+    setPreviewBusy(true);
+    try {
+      if (target.inboxId) {
+        await handleImportInbox(target.inboxId);
+        setPreview(null);
+      } else if (target.url) {
+        const created = await importFromUrl(target.url, language, target.title);
+        setPreview(null);
+        if (created?.id) navigate(`/lessons/${created.id}`);
+      }
+    } catch (err: any) {
+      setMessage('导入失败: ' + (err?.message || '请稍后重试'));
+    } finally {
+      setPreviewBusy(false);
+    }
+  };
+
+  const searchRows: { key: string; target: PreviewTarget }[] = [
+    ...inboxItems.map(item => ({
+      key: `inbox-${item.id}`,
+      target: { title: item.title, url: item.url, summary: item.summary, inboxId: item.id, lessonId: item.lessonId } as PreviewTarget,
+    })),
+    ...library
+      .filter(lesson => !inboxItems.some(item => item.lessonId === lesson.id))
+      .map(lesson => ({
+        key: `lesson-${lesson.id}`,
+        target: { title: lesson.title, lessonId: lesson.id } as PreviewTarget,
+      })),
+  ].filter(row => !resultQuery.trim() || row.target.title.toLowerCase().includes(resultQuery.trim().toLowerCase()));
+  if (relevance === 'newest') searchRows.sort((a, b) => a.target.title.localeCompare(b.target.title));
+
   const handleClearUnread = async () => {
     if (!confirm('确定归档德语收件箱中的全部未读推荐吗？（已导入的正式课程不受影响）')) return;
     try {
@@ -235,6 +301,73 @@ export default function DiscoveryPage() {
           fontWeight: typography.medium,
         }}>
           {message}
+        </div>
+      )}
+
+      {/* LingQ iPad search surface: results first, preview before import. */}
+      <section className="lqsearch" aria-label="探索">
+        <div className="lqsearch__tools">
+          <label className="lqsearch__query">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.8-3.8" /></svg>
+            <input type="search" value={resultQuery} onChange={e => setResultQuery(e.target.value)} placeholder="搜索课程" aria-label="搜索课程" />
+          </label>
+          <span className="lqsearch__selects">
+            <select value={inboxTab} onChange={e => setInboxTab(e.target.value as typeof inboxTab)} aria-label="课程筛选">
+              <option value="unread">课程</option>
+              <option value="imported">已导入</option>
+              <option value="archived">归档</option>
+            </select>
+            <select value={relevance} onChange={e => setRelevance(e.target.value as typeof relevance)} aria-label="关联排序">
+              <option value="related">关联</option>
+              <option value="newest">标题</option>
+            </select>
+          </span>
+        </div>
+        <ul className="lqsearch__list">
+          {searchRows.length === 0 && <li className="lqsearch__empty">暂无结果。在下方订阅源抓取新内容，或从图书馆导入课程。</li>}
+          {searchRows.slice(0, 12).map(row => (
+            <li key={row.key} className="lqsearch__row">
+              <button type="button" className="lqsearch__row-main" onClick={() => setPreview(row.target)}>
+                <span className="lqsearch__row-title">{row.target.title}</span>
+                {row.target.summary && <span className="lqsearch__row-sub">{row.target.summary}</span>}
+              </button>
+              <button type="button" className="lqsearch__row-menu-btn" aria-label={`${row.target.title} 更多操作`} aria-expanded={rowMenuId === row.key} onClick={() => setRowMenuId(v => (v === row.key ? null : row.key))}>⋮</button>
+              {rowMenuId === row.key && (
+                <span className="lqsearch__menu" role="menu">
+                  <button type="button" role="menuitem" onClick={() => { setRowMenuId(null); setPreview(row.target); }}>课前预习</button>
+                  {row.target.lessonId && <Link role="menuitem" to={`/lessons/${row.target.lessonId}`}>打开课程</Link>}
+                  {row.target.url && <a role="menuitem" href={row.target.url} target="_blank" rel="noreferrer">查看原文</a>}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+        <Link to="/lessons?import=1" className="lqsearch__plus" aria-label="导入课程">+</Link>
+      </section>
+
+      {preview && (
+        <div className="lqpreview__overlay" role="presentation" onClick={() => !previewBusy && setPreview(null)}>
+          <div className="lqpreview" role="dialog" aria-modal="true" aria-label="课前预习" onClick={e => e.stopPropagation()}>
+            <header className="lqpreview__head">
+              <button type="button" className="lqpreview__close" aria-label="关闭预习" onClick={() => setPreview(null)}>×</button>
+              <h2>课前预习</h2>
+              <span aria-hidden="true" />
+            </header>
+            <div className="lqpreview__video">
+              <span className="lqpreview__platform">{previewHost(preview.url)}<small>{preview.url ? '全球视频社区' : '课程视频预览'}</small></span>
+              {preview.url && <a className="lqpreview__web" href={preview.url} target="_blank" rel="noreferrer">在网页端继续</a>}
+              <span className="lqpreview__avatar" aria-hidden="true">{Array.from(preview.title.trim())[0] || '课'}<i>▶</i></span>
+              <span className="lqpreview__bubble lqpreview__bubble--heart" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.7C6.4 17 3 13.6 3 9.9 3 7.2 5 5 7.6 5c1.7 0 3.4.9 4.4 2.4C13 5.9 14.7 5 16.4 5 19 5 21 7.2 21 9.9c0 3.7-3.4 7.1-9 10.8Z" /></svg></span>
+              <span className="lqpreview__bubble lqpreview__bubble--comment" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9l-5 4V5a1 1 0 0 1 1-1Z" /><circle cx="8.5" cy="10.5" r="1" fill="#fff" /><circle cx="12" cy="10.5" r="1" fill="#fff" /><circle cx="15.5" cy="10.5" r="1" fill="#fff" /></svg></span>
+            </div>
+            <div className="lqpreview__body">
+              <h3>{preview.url ? `在 ${previewHost(preview.url)} 上观看此视频` : preview.title}</h3>
+              <p>{preview.summary || preview.title}</p>
+              <button type="button" className="lqpreview__cta" disabled={previewBusy} onClick={() => void handlePreviewImport(preview)}>
+                {previewBusy ? '导入中…' : preview.lessonId ? '打开课程' : '导入并学习'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

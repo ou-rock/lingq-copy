@@ -1,0 +1,48 @@
+/* LingQ iPad — search results + pre-lesson preview modal */
+.lqsearch { position: relative; }
+.lqsearch__tools { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.lqsearch__query { flex: 1; display: flex; align-items: center; gap: 9px; background: #f4f4f5; border-radius: 14px; padding: 0 16px; min-height: 48px; color: #8a9096; }
+.lqsearch__query svg { width: 19px; height: 19px; flex: 0 0 auto; }
+.lqsearch__query input { flex: 1; border: 0; background: transparent; outline: none; font-size: 15px; font-family: inherit; color: #20242a; }
+.lqsearch__selects { display: inline-flex; gap: 18px; }
+.lqsearch__selects select { border: 0; background: transparent; font-size: 14.5px; color: #2f353b; font-family: inherit; cursor: pointer; }
+.lqsearch__list { list-style: none; margin: 0; padding: 6px 0; background: #fff; border-radius: 18px; box-shadow: 0 1px 4px rgba(31,38,44,.05); }
+.lqsearch__empty { padding: 26px 22px; color: #7d858d; font-size: 14.5px; }
+.lqsearch__row { position: relative; display: flex; align-items: center; border-bottom: 1px solid #f0f1f2; }
+.lqsearch__row:last-child { border-bottom: 0; }
+.lqsearch__row-main { flex: 1; min-width: 0; border: 0; background: transparent; text-align: left; cursor: pointer; padding: 15px 6px 15px 22px; display: flex; flex-direction: column; gap: 4px; font-family: inherit; }
+.lqsearch__row-title { font-size: 15.5px; font-weight: 550; color: #20242a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lqsearch__row-sub { font-size: 13px; color: #7d858d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lqsearch__row-menu-btn { width: 40px; height: 44px; border: 0; background: transparent; color: #6d757d; font-size: 19px; cursor: pointer; }
+.lqsearch__menu { position: absolute; right: 12px; top: 46px; z-index: 8; background: #fff; border-radius: 12px; box-shadow: 0 12px 32px rgba(20,26,32,.16); padding: 6px; display: flex; flex-direction: column; min-width: 150px; }
+.lqsearch__menu a, .lqsearch__menu button { border: 0; background: transparent; text-align: left; padding: 9px 12px; border-radius: 8px; font-size: 14px; color: #2f353b; text-decoration: none; cursor: pointer; font-family: inherit; }
+.lqsearch__menu a:hover, .lqsearch__menu button:hover { background: #f2f5f7; }
+.lqsearch__plus { position: absolute; right: 2px; bottom: -22px; z-index: 4; width: 54px; height: 54px; border-radius: 50%; background: #5B5BD6; color: #fff; font-size: 30px; font-weight: 300; display: grid; place-items: center; text-decoration: none; }
+
+.lqpreview__overlay { position: fixed; inset: 0; z-index: 900; background: rgba(38,42,48,.34); display: grid; place-items: center; padding: 22px; }
+.lqpreview { width: min(560px, 100%); background: #fff; border-radius: 26px; overflow: hidden; box-shadow: 0 24px 70px rgba(15,20,28,.32); }
+.lqpreview__head { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 14px 16px 12px; }
+.lqpreview__head h2 { margin: 0; text-align: center; font-size: 18px; font-weight: 700; color: #20242a; }
+.lqpreview__close { width: 38px; height: 38px; border-radius: 50%; border: 0; background: #f4f4f5; color: #3a3f45; font-size: 20px; cursor: pointer; line-height: 1; }
+.lqpreview__video { position: relative; height: 300px; background: linear-gradient(160deg, #151B3A, #0B1026 70%); color: #fff; overflow: hidden; }
+.lqpreview__platform { position: absolute; left: 18px; top: 14px; font-size: 19px; font-weight: 800; display: flex; flex-direction: column; line-height: 1.1; }
+.lqpreview__platform small { font-size: 10.5px; font-weight: 500; opacity: .75; margin-top: 3px; }
+.lqpreview__web { position: absolute; right: 14px; top: 14px; background: rgba(90,30,40,.72); color: #ffd7dc; font-size: 12px; padding: 6px 10px; border-radius: 7px; text-decoration: none; }
+.lqpreview__avatar { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); width: 92px; height: 108px; border-radius: 16px; background: linear-gradient(150deg, #7d8aa0, #2d3a52); border: 3px solid #fff; display: grid; place-items: center; font-size: 30px; font-weight: 800; z-index: 3; }
+.lqpreview__avatar i { position: absolute; font-style: normal; font-size: 17px; background: rgba(255,255,255,.92); color: #20242a; width: 27px; height: 27px; border-radius: 50%; display: grid; place-items: center; padding-left: 2px; }
+.lqpreview__bubble { position: absolute; bottom: 54px; z-index: 3; width: 46px; height: 40px; background: #fff; border-radius: 14px; display: grid; place-items: center; box-shadow: 0 8px 20px rgba(0,0,0,.2); }
+.lqpreview__bubble svg { width: 21px; height: 21px; }
+.lqpreview__bubble--heart { left: calc(50% - 118px); color: #f43f5e; transform: rotate(-7deg); }
+.lqpreview__bubble--comment { left: calc(50% + 72px); color: #5B5BD6; transform: rotate(6deg); }
+.lqpreview__body { padding: 34px 30px 26px; text-align: center; background: linear-gradient(180deg, #fff 78%, #fdeef3); }
+.lqpreview__body h3 { margin: 0 0 9px; font-size: 21px; font-weight: 800; color: #16181a; }
+.lqpreview__body p { margin: 0 0 22px; font-size: 14px; color: #6d7278; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lqpreview__cta { width: 100%; min-height: 54px; border: 0; border-radius: 16px; background: #5B5BD6; color: #fff; font-size: 17px; font-weight: 700; cursor: pointer; font-family: inherit; border-radius: 16px; }
+.lqpreview__cta:disabled { opacity: .6; }
+
+@media (min-width: 768px) {
+  .lq-shell .lqsearch { padding-bottom: 190px; }
+  .lq-shell .discovery-page { max-width: 760px !important; margin: 0 !important; padding: 26px 26px 64px !important; }
+  .lq-shell .discovery-page > header { display: none !important; }
+}
+@media (max-width: 767px) { .lqsearch { display: none; } }

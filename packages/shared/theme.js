@@ -30,6 +30,10 @@ const theme = {
     text: '#eef1ff',
     accent: '#8b7cf6',
   },
+  fonts: {
+    ui: "'Geist', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif",
+    mono: "'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace",
+  },
   radius: { sm: '6px', md: '10px', lg: '16px' },
 };
 
@@ -47,6 +51,19 @@ function applyTheme(root) {
   for (const [key, value] of Object.entries(theme.radius)) {
     set(`--lr-radius-${key}`, value);
   }
+  set('--lr-font-ui', theme.fonts.ui);
+  set('--lr-font-mono', theme.fonts.mono);
+  // Short aliases consumed by reader/course CSS (single source: theme.colors).
+  set('--lr-ink', theme.colors.textPrimary);
+  set('--lr-inverse', theme.colors.bgPrimary);
+  set('--lr-muted', theme.colors.textSecondary);
+  set('--lr-line', theme.colors.border);
+  set('--lr-surface', theme.colors.bgPrimary);
+  set('--lr-paper', theme.colors.bgSecondary);
+  set('--lr-accent', theme.colors.primary);
+  set('--lr-accent-hover', theme.colors.primaryHover);
+  set('--lr-tint', theme.colors.primaryLight);
+  set('--lr-gloss', theme.colors.primaryLight);
 }
 
 // 浏览器全局（theme.js 既被 node require 也被 <script> 直接加载——双模式导出，

@@ -1,35 +1,35 @@
 // Design Tokens - 统一设计变量
 export const colors = {
-  // Primary
-  primary: '#524484',
-  primaryLight: '#f2e6f6',
-  primaryHover: '#382d62',
+  // Primary — Rock Indigo (langRock design system, DESIGN.md)
+  primary: '#5B5BD6',
+  primaryLight: '#EDEDFC',
+  primaryHover: '#4747C2',
   primaryText: '#ffffff',
 
   // Backgrounds
   bgPrimary: '#ffffff',
-  bgSecondary: '#fffaf4',
-  bgTertiary: '#f5eade',
-  bgSidebar: '#fff7ee',
+  bgSecondary: '#F8F9FA',
+  bgTertiary: '#F1F1F4',
+  bgSidebar: '#F8F9FA',
 
   // Text
-  textPrimary: '#281c33',
-  textSecondary: '#584d60',
-  textMuted: '#685c6d',
+  textPrimary: '#1C2024',
+  textSecondary: '#60646C',
+  textMuted: '#60646C',
   textInverse: '#ffffff',
 
   // Borders
-  border: '#cbbdb5',
-  borderHover: '#836f82',
-  borderFocus: '#524484',
+  border: '#E4E4E7',
+  borderHover: '#C9C9CF',
+  borderFocus: '#5B5BD6',
 
   // Status
-  success: '#28613c',
-  successLight: '#d8f0ce',
-  warning: '#886008',
-  warningLight: '#fff1b7',
-  danger: '#a13837',
-  dangerLight: '#ffe0da',
+  success: '#30A46C',
+  successLight: '#D9F2E3',
+  warning: '#E5A336',
+  warningLight: '#FBF0DA',
+  danger: '#E5484D',
+  dangerLight: '#FDE3E4',
 
   // Word levels (核心学习功能，保持不变)
   levelNew: '#6cb0ff',
@@ -133,32 +133,32 @@ export const layout = {
 // ─── Dark Mode Colors ───────────────────────────────────────────────────────
 
 export const darkColors = {
-  // Primary (slightly brighter on dark bg)
-  primary: '#cfbcff',
-  primaryLight: '#3e3455',
-  primaryHover: '#e7dcff',
-  primaryText: '#281c33',
+  // Course Night surfaces (immersive/zen only per DESIGN.md)
+  primary: '#8B7CF6',
+  primaryLight: '#232A52',
+  primaryHover: '#A79BFF',
+  primaryText: '#0B1026',
 
   // Backgrounds
-  bgPrimary: '#251f2d',
-  bgSecondary: '#201a26',
-  bgTertiary: '#393040',
-  bgSidebar: '#2a2232',
+  bgPrimary: '#151B3A',
+  bgSecondary: '#0B1026',
+  bgTertiary: '#232A52',
+  bgSidebar: '#10142E',
 
   // Text
-  textPrimary: '#fff2e9',
-  textSecondary: '#d7c9d9',
-  textMuted: '#bcabbd',
-  textInverse: '#281c33',
+  textPrimary: '#EEF1FF',
+  textSecondary: '#B9C0E8',
+  textMuted: '#8E97C4',
+  textInverse: '#0B1026',
 
   // Borders
-  border: '#5d4e61',
-  borderHover: '#9a899d',
-  borderFocus: '#cfbcff',
+  border: '#2A335E',
+  borderHover: '#46539A',
+  borderFocus: '#8B7CF6',
 
   // Status
   success: '#3DBF7E',
-  successLight: '#1A3D2A',
+  successLight: '#14382A',
   warning: '#F0B44E',
   warningLight: '#3D3018',
   danger: '#F06B6E',
