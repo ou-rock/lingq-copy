@@ -29,6 +29,16 @@ export function senseOf(lang: string, text?: string) {
   return text ? terms.get(`${lang}:${text.trim().normalize('NFC')}`) : undefined;
 }
 
+const glosses = new Map<string, string>();
+for (const sense of catalog.senses) {
+  if (sense.gloss) glosses.set(sense.id, sense.gloss);
+}
+
+/** 既有词义目录里的母语 gloss（无对应 sense 时返回 undefined，不编造译文）。 */
+export function glossOf(id: string | undefined) {
+  return id ? glosses.get(id) : undefined;
+}
+
 // 旧题库的四选一只存 scene。只从本课的单词教学页解析选项，句子题保留原场景。
 export function choiceSenses(lang: string, screens: Screen[], choice: Screen) {
   const target = senseOf(lang, choice.prompt?.text);

@@ -24,11 +24,21 @@ const theme = {
     levelNearMastery: '#c6ffc0',
     phrase: '#ffcdd2',
   },
+  // 课程工作台淡紫（COURSE-DESIGN v2 §2.1）：仅 /course 壳消费，不改 reader 主色。
+  course: {
+    bg: '#F4F2FA',
+    surface: '#FBFAFF',
+    tint: '#EDE9F8',
+    line: '#E4DFF0',
+    accent: '#6B6BE0',
+    accentHover: '#5757C9',
+  },
+  // Lesson 全屏沉浸：Lilac Dusk 暮紫，替代旧 Course Night 深蓝墨。
   courseDark: {
-    bg: '#0b1026',
-    surface: '#151b3a',
-    text: '#eef1ff',
-    accent: '#8b7cf6',
+    bg: '#2A2440',
+    surface: '#3D3560',
+    text: '#F0ECFF',
+    accent: '#6B6BE0',
   },
   fonts: {
     ui: "'Geist', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif",
@@ -47,6 +57,9 @@ function applyTheme(root) {
   }
   for (const [key, value] of Object.entries(theme.courseDark)) {
     set(`--lr-course-${key}`, value);
+  }
+  for (const [key, value] of Object.entries(theme.course)) {
+    set(`--lr-course-lilac-${key}`, value);
   }
   for (const [key, value] of Object.entries(theme.radius)) {
     set(`--lr-radius-${key}`, value);

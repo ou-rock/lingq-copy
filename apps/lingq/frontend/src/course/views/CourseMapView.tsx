@@ -4,6 +4,7 @@ import { courseProgress, getState, lessonDone, lessonScore } from '../store/stor
 import { fetchCourse, fetchCourseLevels } from '../api/api';
 import { rememberMapDeparture, type MapVisit } from '../map-visit';
 import { LoadingBox } from '../components/LoadingBox';
+import { ScenePicture } from '../components/SceneNode';
 import type { RouteParams } from '../routes';
 import type { Course, CourseLevel, CourseLessonLevels, Lesson, Unit } from '../types';
 
@@ -154,6 +155,9 @@ function CourseMap({ course, levels, target, visit }: { course: Course; levels: 
                 }}
               >
                 <div className="state">{done ? '✓' : '›'}</div>
+                {lesson.screens?.[0] && (
+                  <span className="lesson-thumb" aria-hidden="true"><ScenePicture {...lesson.screens[0]}>{lesson.screens[0].scene}</ScenePicture></span>
+                )}
                 <div className="info">
                   <b>{lesson.title}</b>
                   <small>{prefix}{done ? '已完成 · 得分 ' + score : (lesson.screenCount ?? lesson.screens?.length ?? 0) + ' 个活动'}</small>

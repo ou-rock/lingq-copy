@@ -11,9 +11,18 @@
   --material-font: "Source Sans 3", "Segoe UI", "Yu Gothic UI", "Microsoft YaHei", sans-serif;
 }
 
+/* 课程侧材料（COURSE-DESIGN v2）：Lilac Mist 工作台，不影响 reader 的 --material-* 口径 */
 [data-material-surface="course"] {
+  --material-canvas: #F4F2FA;
+  --material-paper: #FBFAFF;
+  --material-ink: #1C2024;
+  --material-secondary: #60646C;
+  --material-blue: #6B6BE0;
+  --material-wash: #EDE9F8;
+  --material-rule: #E4DFF0;
+  --material-font: 'Geist', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
   --bg: var(--material-canvas);
-  --bg-2: var(--material-paper);
+  --bg-2: var(--material-wash);
   --bg-3: var(--material-wash);
   --surface: var(--material-paper);
   --surface-2: var(--material-wash);
@@ -22,13 +31,13 @@
   --ink-soft: var(--material-secondary);
   --muted: var(--material-secondary);
   --accent: var(--material-blue);
-  --orange-paper: #e4eef3;
-  --pink-paper: #eaf0f4;
-  --lemon: #e4eff4;
+  --orange-paper: #EDE9F8;
+  --pink-paper: #E7E0F5;
+  --lemon: #EDE9F8;
   --lavender: var(--material-blue);
   --sans: var(--material-font);
   --serif: var(--material-font);
-  --shadow-lg: 0 2px 8px #233c5110;
+  --shadow-lg: 0 8px 24px rgba(42, 36, 64, 0.08);
   background: var(--bg);
   color: var(--ink);
   font-family: var(--sans);
@@ -43,6 +52,10 @@
   background: var(--surface-2);
 }
 [data-material-surface="course"] .scene::after { content: none; }
+/* Lesson 全屏为 Lilac Dusk 沉浸面（COURSE-DESIGN v2 §3.4）：不套工作台浅色 */
+[data-material-surface="course"] .player-top { background: transparent; }
+[data-material-surface="course"] .player .scene { background: #3D3560; color: #F0ECFF; }
+[data-material-surface="course"] .player .word-photo { object-fit: cover; }
 [data-material-surface="course"] :is(.curriculum-scene-image,.word-photo) {
   object-fit: contain;
   border-radius: .35rem;

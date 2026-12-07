@@ -115,6 +115,8 @@ export interface Theme {
   brand: string;
   colors: ThemeColors;
   courseDark: Record<string, string>;
+  course: Record<string, string>;
+  fonts: Record<string, string>;
   radius: Record<string, string>;
 }
 

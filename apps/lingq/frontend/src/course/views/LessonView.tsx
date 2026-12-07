@@ -9,7 +9,7 @@ import { setProgress } from '../store/store';
 import { useProgress, useSettings } from '../store/hooks';
 import { SceneNode, ScenePicture } from '../components/SceneNode';
 import { PhotoCredits, WordPhoto, WordScene } from '../components/WordImage';
-import { choiceSenses, senseOf, useWordImages } from '../shared/word-images';
+import { choiceSenses, glossOf, senseOf, useWordImages } from '../shared/word-images';
 import { revisedPictureChoices } from '../shared/picture-choice';
 import { Dots } from '../components/Dots';
 import { LoadingBox } from '../components/LoadingBox';
@@ -128,6 +128,8 @@ function Player({ course, unit, lesson, initialSettings }: {
   const [phase, setPhase] = useState<'play' | 'feedback' | 'summary'>('play');
   const [engineLabel, setEngineLabel] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ ok: boolean; msg?: string } | null>(null);
+  // Rosetta 式默认无母语翻译：「显示翻译」手动揭开既有词义目录的 gloss（默认关）。
+  const [showTranslation, setShowTranslation] = useState(false);
 
   // 各题型局部状态
   const [picked, setPicked] = useState<number | null>(null);
@@ -551,6 +553,8 @@ function Player({ course, unit, lesson, initialSettings }: {
       action={action()}
       stage={renderScreen()}
       feedback={feedback}
+      showTranslation={showTranslation}
+      onToggleTranslation={() => setShowTranslation((v) => !v)}
     />
   );
 
@@ -663,6 +667,14 @@ function Player({ course, unit, lesson, initialSettings }: {
     return null;
   }
 
+  // 默认隐藏：仅开启「显示翻译」且既有词义目录有该词 gloss 时才渲染，不编造译文。
+  function translationNode(text?: string) {
+    if (!showTranslation) return null;
+    const gloss = glossOf(senseOf(course.id, text));
+    if (!gloss) return null;
+    return <div className="translation-line" lang="zh-CN">{gloss}</div>;
+  }
+
   function renderScreen() {
     switch (screen.type) {
       case 'intro': return renderIntro();
@@ -683,6 +695,7 @@ function Player({ course, unit, lesson, initialSettings }: {
       <>
         {image ? <WordScene scene={screen.scene} image={image} onFailure={imageFailed} /> : <SceneNode {...screen} />}
         {lingNode(screen)}
+        {translationNode(screen.text)}
         {hintNode(screen)}
         <PhotoCredits images={[image]} />
         <SavePhraseButton key={`${course.id}:${screen.text}`} text={screen.text || ''} scene={screen.scene} courseId={course.id} speechLang={course.speechLang} />
@@ -710,6 +723,7 @@ function Player({ course, unit, lesson, initialSettings }: {
           <button className="speaker-btn" title="再听一次" onClick={() => void autoSpeak(screen.prompt?.text || '')}>🔊</button>
           {speedBar(screen.prompt?.text || '')}
         </div>
+        {translationNode(screen.prompt?.text)}
         <p className="choice-instruction">{picturePrompt ? '看图，选择与画面相符的表达。' : isAudio ? '听发音，选择对应的场景。' : '选择与词句对应的场景。'}</p>
         <div className={picturePrompt ? 'options material-text-options' : 'options'}>
           {choiceOrder.map((i, position) => (
@@ -740,8 +754,9 @@ function Player({ course, unit, lesson, initialSettings }: {
         : '当前环境不支持录音，可直接继续';
     return (
       <>
-        <SceneNode {...screen} small />
+        <SceneNode {...screen} />
         {lingNode(screen)}
+        {translationNode(screen.text)}
         {hintNode(screen)}
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
           {replayButton(screen.text || '')}
@@ -934,7 +949,7 @@ function Player({ course, unit, lesson, initialSettings }: {
 /* ---------- 外壳与子组件 ---------- */
 
 function PlayerShell({
-  rootRef, top, bottom, actionBtnRef, action, stage, feedback,
+  rootRef, top, bottom, actionBtnRef, action, stage, feedback, showTranslation, onToggleTranslation,
 }: {
   rootRef: React.RefObject<HTMLDivElement>;
   top: React.ReactNode;
@@ -943,6 +958,8 @@ function PlayerShell({
   action: { label: string; enabled: boolean; fn: () => void; wide: boolean };
   stage: React.ReactNode;
   feedback: { ok: boolean; msg?: string } | null;
+  showTranslation?: boolean;
+  onToggleTranslation?: () => void;
 }) {
   return (
     <div className="player" ref={rootRef}>
@@ -956,6 +973,16 @@ function PlayerShell({
             <span>{feedback.ok ? '答对了' : '答错了'}</span>
             {feedback.msg && <small>{feedback.msg}</small>}
           </div>
+        )}
+        {onToggleTranslation && (
+          <button
+            type="button"
+            className="mini-btn translation-toggle"
+            aria-pressed={!!showTranslation}
+            onClick={onToggleTranslation}
+          >
+            {showTranslation ? '隐藏翻译' : '显示翻译'}
+          </button>
         )}
         <button
           className={`action-btn${action.wide ? ' wide' : ''}`}
