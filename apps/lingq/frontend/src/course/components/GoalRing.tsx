@@ -7,7 +7,7 @@ export function GoalRing({ done, goal }: { done: number; goal: number }) {
   const pct = goal > 0 ? Math.min(1, done / goal) : 0;
   return (
     <div className="ring">
-      <ProgressRing progress={pct * 100} size={140} strokeWidth={10} color="var(--lemon)" bgColor="#8174a6" showLabel={false} />
+      <ProgressRing progress={pct * 100} size={140} strokeWidth={10} color="var(--accent)" bgColor="#EDE9F8" showLabel={false} />
       <div className="ring-label">
         <b>{done}</b>
         <small>{`/ ${goal} 课`}</small>

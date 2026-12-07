@@ -16,12 +16,12 @@ function nextUnfinishedLesson(course: Course) {
 }
 
 const SHORTCUTS = [
-  { href: '#/review', title: '复习' },
-  { href: '#/phrasebook', title: '生词簿' },
-  { href: '#/stories', title: '故事' },
-  { href: '#/roleplay', title: '情景对话' },
-  { href: '#/vocab', title: '词汇库' },
-  { href: '#/library', title: '视频语料' },
+  { href: '#/review', title: '复习', sub: '待复习' },
+  { href: '#/phrasebook', title: '生词簿', sub: '重点词卡' },
+  { href: '#/stories', title: '故事', sub: '分级阅读' },
+  { href: '#/roleplay', title: '情景对话', sub: '口语练习' },
+  { href: '#/vocab', title: '词汇库', sub: '词典检索' },
+  { href: '#/library', title: '视频语料', sub: '真实语境' },
 ];
 
 function CourseCard({ course, hasProgress }: { course: Course; hasProgress: boolean }) {
@@ -78,7 +78,7 @@ export function DashboardView() {
       <div className="course-grid">{courses.map(course => <CourseCard key={course.id} course={course} hasProgress={!!progress} />)}</div>
       <div className="section-head"><h2>学习工具</h2></div>
       <div className="shortcut-list">
-        {SHORTCUTS.map(item => <a key={item.href} href={item.href}><div><b>{item.title}</b></div><i aria-hidden="true">›</i></a>)}
+        {SHORTCUTS.map(item => <a key={item.href} href={item.href}><div><b>{item.title}</b><span>{item.href === '#/review' && due ? `${due} ${item.sub}` : item.sub}</span></div><i aria-hidden="true">›</i></a>)}
       </div>
     </div>
   );

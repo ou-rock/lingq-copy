@@ -337,6 +337,12 @@ export function VideoLearnView({ videoId, lang: initialLang = 'ja' }: RouteParam
             </div>
           </div>
         )}
+        {words[0] && (
+          <div className="video-preview" aria-label="预习预览">
+            <SceneNode scene={scenes[words[0].surface] || sceneFor(words[0].surface, courseId) || '🎬'} small />
+            <div className="video-preview-word" lang={speechLang}>{words[0].surface}</div>
+          </div>
+        )}
         {plan!.comprehensionProfile && (
           <ComprehensionProfileCard
             profile={plan!.comprehensionProfile}

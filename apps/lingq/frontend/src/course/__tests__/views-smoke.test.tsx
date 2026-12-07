@@ -107,6 +107,22 @@ describe('视图冒烟', () => {
     expect(correct.classList.contains('right')).toBe(true);
   });
 
+  it('Lesson 默认无母语翻译，「显示翻译」才揭开既有 gloss', async () => {
+    const { LessonView } = await import('../views/LessonView');
+    const page = await render(<LessonView courseId="ja" lessonId="ja-u1-l4" />);
+    await flush();
+    // 首屏 intro りんご：词义目录 gloss 为「苹果」，默认不应出现
+    expect(page.textContent).not.toContain('苹果');
+    const toggle = qa(page, 'button').find((b) => b.textContent?.includes('显示翻译'));
+    expect(toggle, '应有显示翻译开关').toBeTruthy();
+    expect(toggle!.getAttribute('aria-pressed')).toBe('false');
+    await click(toggle);
+    expect(q(page, '.translation-line')?.textContent).toBe('苹果');
+    const hide = qa(page, 'button').find((b) => b.textContent?.includes('隐藏翻译'));
+    await click(hide);
+    expect(q(page, '.translation-line')).toBeNull();
+  });
+
   it.each(['ja','de'])('课程地图只挂一个单元，%s 全部课仍可逐单元打开', async (courseId) => {
     const { CourseMapView } = await import('../views/CourseMapView');
     const page = await render(<CourseMapView courseId={courseId} />);

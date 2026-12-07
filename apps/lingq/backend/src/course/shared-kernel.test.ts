@@ -43,7 +43,9 @@ describe('packages/shared/theme.js', () => {
     const el = { style: { setProperty: (k: string, v: string) => { props[k] = v; } } };
     mod.applyTheme(el);
     expect(props['--lr-color-primary']).toBe('#5B5BD6');
-    expect(props['--lr-course-bg']).toBe('#0b1026');
+    expect(props['--lr-course-bg']).toBe('#2A2440');
+    expect(props['--lr-course-lilac-bg']).toBe('#F4F2FA');
+    expect(props['--lr-course-lilac-accent']).toBe('#6B6BE0');
     expect(props['--lr-radius-sm']).toBe('6px');
   });
 });
