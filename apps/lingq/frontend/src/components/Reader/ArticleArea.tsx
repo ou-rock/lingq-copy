@@ -33,6 +33,29 @@ export interface TokenData {
   baseForm?: string;
 }
 
+/** Lesson reading forms. `zen` remains the existing immersive view. */
+export type ReadingForm = 'page' | 'sentence' | 'split' | 'listen' | 'zen';
+
+/** Desktop opens on 精读分栏; narrower windows and tests without matchMedia stay on 通栏. */
+export function defaultReadingForm(): ReadingForm {
+  if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+    try {
+      if (window.matchMedia('(min-width: 768px)').matches) return 'split';
+    } catch {
+      /* matchMedia can throw in locked-down embeds */
+    }
+  }
+  return 'page';
+}
+
+export function readingFormClass(form: ReadingForm): string {
+  if (form === 'page') return 'is-reading-prose';
+  if (form === 'sentence') return 'is-reading-focus';
+  if (form === 'split') return 'is-reading-split';
+  if (form === 'listen') return 'is-reading-listen';
+  return 'is-reading-zen';
+}
+
 interface ArticleAreaProps {
   title?: string;
   tokens: TokenData[];
@@ -67,6 +90,9 @@ interface ArticleAreaProps {
   onSeedHoverEnd?: (key: string) => void;
   /** 灰度开关：关闭时不渲染种子标记、不触发秒懂。 */
   ahaEnabled?: boolean;
+  /** Controlled reading form. Omit to keep the choice inside ArticleArea. */
+  readingForm?: ReadingForm;
+  onReadingFormChange?: (form: ReadingForm) => void;
 }
 
 // Height of a highlight swatch in "block" style, as a multiple of the font size.
@@ -74,13 +100,9 @@ interface ArticleAreaProps {
 // gap between lines, while the swatch keeps one comfortable, stable height.
 const HIGHLIGHT_BLOCK_LINE_HEIGHT = 1.5;
 
-// Approximate sentences per page (not tokens, to avoid breaking sentences)
-const SENTENCES_PER_PAGE = 8;
-
-// 极简模式 reading layout.
-// A page holds more sentences because they flow as prose instead of occupying
-// one row each — the same 8 sentences would leave most of the canvas empty.
-const SENTENCES_PER_PAGE_MINIMAL = 24;
+// Prose forms (通栏 / 分栏 / 听读, and 极简) flow sentences into paragraphs.
+// A page holds a reading's worth of text instead of one sentence per row.
+const SENTENCES_PER_PAGE_PROSE = 24;
 /** Sentences grouped into one paragraph block in 极简模式. */
 const SENTENCES_PER_PARAGRAPH = 4;
 /** Reading canvas: ~34em is the classic comfortable measure for prose. */
@@ -160,11 +182,11 @@ function SentenceActions({ language, text, requests, onSpeak, chrome }: {
   }
 
   return <>
-    <div style={styles.sentenceActions}>
-      <button onClick={onSpeak} style={buttonStyle}>🔊 朗读</button>
-      <button onClick={translate} disabled={loading} style={buttonStyle}>{loading ? '翻译中...' : '🌐 翻译'}</button>
+    <div className="reader-sentence-actions reader-focus-fold" style={styles.sentenceActions}>
+      <button type="button" onClick={onSpeak} style={buttonStyle}>🔊 朗读</button>
+      <button type="button" onClick={translate} disabled={loading} aria-expanded={Boolean(translation)} style={buttonStyle}>{loading ? '翻译中...' : '翻译'}</button>
     </div>
-    {translation && <div style={{ ...styles.sentenceTranslation, color: chrome.textMuted }}>{translation}</div>}
+    {translation && <div className="reader-focus-translation" style={{ ...styles.sentenceTranslation, color: chrome.textMuted }}>{translation}</div>}
   </>;
 }
 
@@ -196,6 +218,8 @@ export default function ArticleArea({
   onSeedHoverStart,
   onSeedHoverEnd,
   ahaEnabled = true,
+  readingForm,
+  onReadingFormChange,
 }: ArticleAreaProps) {
   const [currentPage, setCurrentPage] = useState(0);
   const [fadeClass, setFadeClass] = useState<'in' | 'out' | ''>('in');
@@ -209,15 +233,24 @@ export default function ArticleArea({
     ? { bg: '#2a2232', border: '#5d4e61', text: '#fff2e9', textMuted: '#bcabbd', btnBg: '#393040' }
     : { bg: '#fffaf4', border: '#cbbdb5', text: '#281c33', textMuted: '#685c6d', btnBg: '#fff' };
 
-  // View mode: 'page' | 'sentence' | 'zen' (沉浸式)
-  // 极简模式 offers only 'page' and 'zen' — see the effect below.
-  const [viewMode, setViewMode] = useState<'page' | 'sentence' | 'zen'>('page');
+  // 通栏 / 一句焦点 / 精读分栏 / 听读条, plus 沉浸.
+  // 极简模式 keeps only 通栏 and 沉浸 — see the effect below.
+  const [uncontrolledForm, setUncontrolledForm] = useState<ReadingForm>(defaultReadingForm);
+  const viewMode = readingForm ?? uncontrolledForm;
+  const setViewMode = (next: ReadingForm) => {
+    setUncontrolledForm(next);
+    onReadingFormChange?.(next);
+  };
   const [currentSentence, setCurrentSentence] = useState(0);
+  // While the learner picks a sentence, lesson-audio time no longer moves the strip.
+  const listenLockRef = useRef(false);
+  const [lessonAudioPlaying, setLessonAudioPlaying] = useState(false);
+  const proseMode = viewMode === 'page' || viewMode === 'split' || viewMode === 'listen';
+  const highlightSentence = viewMode === 'split' || viewMode === 'listen';
 
-  // Leaving sentence mode reachable while 极简模式 is on would strand the user in
-  // a view with no way back to it, so fall back to page view when it turns on.
+  // Extra forms would strand a 极简 reader on a control the toolbar no longer shows.
   useEffect(() => {
-    if (minimalist && viewMode === 'sentence') setViewMode('page');
+    if (minimalist && viewMode !== 'page' && viewMode !== 'zen') setViewMode('page');
   }, [minimalist, viewMode]);
 
   // Notify parent of zen mode changes
@@ -280,8 +313,7 @@ export default function ArticleArea({
   }, [tokens]);
   const totalSentences = sentenceGroups.length;
 
-  // Sentences per page depends on the layout: prose fits more than one-per-row.
-  const sentencesPerPage = minimalist ? SENTENCES_PER_PAGE_MINIMAL : SENTENCES_PER_PAGE;
+  const sentencesPerPage = SENTENCES_PER_PAGE_PROSE;
 
   // Sentence-based pagination (no mid-sentence breaks)
   const pages = useMemo(() => {
@@ -317,22 +349,26 @@ export default function ArticleArea({
     };
   }, [totalPages, viewMode]);
 
-  // Sentences on the current page, kept grouped so each renders on its own line
+  // Sentences on the current page. They render inside paragraphs, not as rows.
   const visiblePageSentences = useMemo(() => {
     const start = currentPage * sentencesPerPage;
     return sentenceGroups
       .slice(start, start + sentencesPerPage)
-      .map((sentTokens, i) => ({ sentenceIndex: start + i, tokens: sentTokens }));
+      .map((sentTokens, i) => ({
+        groupIndex: start + i,
+        sentenceIndex: sentTokens[0]?.sentenceIndex ?? start + i,
+        tokens: sentTokens,
+      }));
   }, [sentenceGroups, currentPage, sentencesPerPage]);
 
   const joinSep = ['german', 'italian', 'korean'].includes(language || '') ? ' ' : '';
 
   /**
-   * 极简模式 reading flow: group the page's sentences into paragraphs.
+   * Group the page's sentences into paragraphs.
    *
-   * Standard mode renders one sentence per row with a leading dash, which reads
-   * like a subtitle list — especially for SRT imports, where every line is a
-   * caption. Here sentences run together into flowing paragraphs instead.
+   * One sentence per row reads like a subtitle list — especially for SRT
+   * imports, where every line is a caption. Sentences run together into
+   * flowing paragraphs instead.
    *
    * Tokens only carry `sentenceIndex`; the original blank-line structure isn't
    * preserved through tokenization, so real paragraph boundaries can't be
@@ -341,7 +377,7 @@ export default function ArticleArea({
    * paragraphing.
    */
   const visibleParagraphs = useMemo(() => {
-    const paras: { key: number; sentences: { sentenceIndex: number; tokens: TokenData[] }[] }[] = [];
+    const paras: { key: number; sentences: { groupIndex: number; sentenceIndex: number; tokens: TokenData[] }[] }[] = [];
     for (let i = 0; i < visiblePageSentences.length; i += SENTENCES_PER_PARAGRAPH) {
       paras.push({
         key: i,
@@ -387,7 +423,7 @@ export default function ArticleArea({
           e.preventDefault();
           handlePrevPage();
         }
-      } else if (viewMode === 'sentence') {
+      } else if (viewMode === 'sentence' || viewMode === 'split' || viewMode === 'listen') {
         if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
           e.preventDefault();
           handleNextSentence();
@@ -400,6 +436,45 @@ export default function ArticleArea({
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
   }, [viewMode, currentPage, totalPages, currentSentence, totalSentences]);
+
+  // 听读条 follows the lesson <audio> when the learner has not pinned a sentence.
+  // Without cue data, progress is mapped across the sentence list. Seeking or
+  // pressing play releases a manual pin.
+  useEffect(() => {
+    if (viewMode !== 'listen') {
+      setLessonAudioPlaying(false);
+      return;
+    }
+    const audio = document.querySelector<HTMLAudioElement>('.reader-page audio');
+    if (!audio || totalSentences <= 0) return;
+    const apply = () => {
+      setLessonAudioPlaying(!audio.paused);
+      if (listenLockRef.current) return;
+      const duration = audio.duration;
+      if (!duration || !Number.isFinite(duration)) return;
+      const ratio = Math.min(1, Math.max(0, audio.currentTime / duration));
+      const index = Math.min(totalSentences - 1, Math.floor(ratio * totalSentences));
+      setCurrentSentence(index);
+      setCurrentPage(Math.floor(index / sentencesPerPage));
+    };
+    const unlock = () => {
+      listenLockRef.current = false;
+      apply();
+    };
+    audio.addEventListener('play', unlock);
+    audio.addEventListener('pause', apply);
+    audio.addEventListener('ended', apply);
+    audio.addEventListener('seeked', unlock);
+    audio.addEventListener('timeupdate', apply);
+    apply();
+    return () => {
+      audio.removeEventListener('play', unlock);
+      audio.removeEventListener('pause', apply);
+      audio.removeEventListener('ended', apply);
+      audio.removeEventListener('seeked', unlock);
+      audio.removeEventListener('timeupdate', apply);
+    };
+  }, [viewMode, totalSentences, sentencesPerPage]);
 
   // Page progress
   const pageBlueWords = [...new Set(visibleTokens
@@ -424,7 +499,13 @@ export default function ArticleArea({
     const destination = Math.max(0, Math.min(index, totalPages - 1));
     if (destination === currentPage && turnTimer.current === null) return;
     clearSelection();
-    animatePageTurn(() => setCurrentPage(destination));
+    animatePageTurn(() => {
+      setCurrentPage(destination);
+      if (viewMode === 'split' || viewMode === 'listen') {
+        const first = destination * sentencesPerPage;
+        if (totalSentences > 0) setCurrentSentence(Math.min(first, totalSentences - 1));
+      }
+    });
   }
 
   function handleNextPage() {
@@ -558,10 +639,18 @@ export default function ArticleArea({
   }
 
   function enterSentenceMode(sentenceIndex: number) {
-    setCurrentSentence(sentenceIndex);
+    const groupIndex = sentenceGroups.findIndex(g => g[0]?.sentenceIndex === sentenceIndex);
+    setCurrentSentence(groupIndex >= 0 ? groupIndex : 0);
     setViewMode('sentence');
     setSentencePrompt(null);
     clearSelection();
+  }
+
+  function focusSentenceOf(token: TokenData) {
+    const groupIndex = sentenceGroups.findIndex(g => g[0]?.sentenceIndex === token.sentenceIndex);
+    if (groupIndex < 0) return;
+    if (viewMode === 'listen') listenLockRef.current = true;
+    setCurrentSentence(groupIndex);
   }
 
   function handleSpeakPage() {
@@ -582,28 +671,39 @@ export default function ArticleArea({
       setReadAlongIndex(null);
       return;
     }
-    const tokensToRead = viewMode === 'page' ? visibleTokens : currentSentenceTokens;
+    const tokensToRead = viewMode === 'sentence' || viewMode === 'listen' ? currentSentenceTokens : visibleTokens;
     const tokenTexts = tokensToRead.map(t => t.text);
     setIsReadingAlong(true);
     const cancel = speakReadAlong(
       tokenTexts, language || 'japanese',
-      (index) => setReadAlongIndex(index),
+      (index) => {
+        setReadAlongIndex(index);
+        const token = tokensToRead[index];
+        if (token && (viewMode === 'listen' || viewMode === 'split')) focusSentenceOf(token);
+      },
       () => { setIsReadingAlong(false); setReadAlongIndex(null); },
       0.75
     );
     setStopReadAlong(() => cancel);
   }
 
-  function handlePrevSentence() {
-    if (currentSentence <= 0) return;
+  function goToSentence(index: number) {
+    if (index < 0 || index > totalSentences - 1 || index === currentSentence) return;
+    listenLockRef.current = true;
     clearSelection();
-    animatePageTurn(() => setCurrentSentence(p => Math.max(0, p - 1)));
+    const page = Math.floor(index / sentencesPerPage);
+    animatePageTurn(() => {
+      setCurrentSentence(index);
+      if (viewMode !== 'sentence') setCurrentPage(page);
+    });
+  }
+
+  function handlePrevSentence() {
+    goToSentence(currentSentence - 1);
   }
 
   function handleNextSentence() {
-    if (currentSentence >= totalSentences - 1) return;
-    clearSelection();
-    animatePageTurn(() => setCurrentSentence(p => Math.min(totalSentences - 1, p + 1)));
+    goToSentence(currentSentence + 1);
   }
 
   function activateToken(token: TokenData, globalIndex: number, shiftKey = false) {
@@ -640,6 +740,7 @@ export default function ArticleArea({
       // own level entry, not the phrase's. To edit the phrase itself, use the
       // "编辑词组" hint shown in CardArea when a phrase-member word is selected.
       onWordClick(token.text, token);
+      focusSentenceOf(token);
     }
   }
 
@@ -916,6 +1017,50 @@ export default function ArticleArea({
 
   const currentSentenceTokens = sentenceGroups[currentSentence] || [];
   const currentSentenceText = currentSentenceTokens.map(token => token.text).join(joinSep);
+  const activeSentenceIndex = currentSentenceTokens[0]?.sentenceIndex;
+
+  function readingFormButtons(variant: 'bar' | 'toolbar') {
+    const items: { id: ReadingForm; label: string; name: string }[] = [
+      { id: 'page', label: '通栏', name: '散文通栏' },
+      { id: 'sentence', label: '句子', name: '一句焦点' },
+      { id: 'split', label: '分栏', name: '精读分栏' },
+      { id: 'listen', label: '听读', name: '听读条' },
+      { id: 'zen', label: '沉浸', name: '沉浸' },
+    ];
+    const shown = minimalist ? items.filter(item => item.id === 'page' || item.id === 'zen') : items;
+    return shown.map(item => {
+      const pressed = viewMode === item.id;
+      return (
+        <button
+          key={`${variant}-${item.id}`}
+          type="button"
+          role="tab"
+          aria-label={item.name}
+          aria-selected={pressed}
+          aria-pressed={pressed}
+          onClick={() => setViewMode(item.id)}
+          style={variant === 'toolbar' ? {
+            ...styles.viewToggleBtn,
+            backgroundColor: pressed ? 'var(--lr-ink)' : chrome.btnBg,
+            color: pressed ? 'var(--lr-inverse)' : chrome.text,
+          } : undefined}
+        >
+          {item.label}
+        </button>
+      );
+    });
+  }
+
+  function renderSentenceTokens(sentTokens: TokenData[], keyPrefix: string) {
+    return sentTokens.map((token, i) => {
+      const globalIndex = tokenIndexByPosition.get(token.position) ?? -1;
+      const localIndex = viewMode === 'split'
+        ? (visibleIndexByPosition.get(token.position) ?? i)
+        : i;
+      const leadingSpace = joinSep === ' ' && i > 0;
+      return renderToken(token, globalIndex, `${keyPrefix}-${token.position}`, localIndex, leadingSpace);
+    });
+  }
 
   // ─── Zen Mode Render ───
   if (viewMode === 'zen') {
@@ -1056,10 +1201,21 @@ export default function ArticleArea({
 
   // ─── Normal Render ───
   return (
-    <div className="reader-article" style={styles.container}>
-      {/* Toolbar — reduced to the essentials in 极简模式 */}
+    <div
+      className={`reader-article${viewMode === 'split' ? ' is-split-article' : ''}${viewMode === 'listen' ? ' is-listen-article' : ''}`}
+      data-reading-form={viewMode}
+      style={viewMode === 'split' ? styles.splitArticle : styles.container}
+    >
+    <div className="reader-article-main" style={styles.articleMain}>
+      <div className="reader-reading-forms-bar">
+        <div className="reader-reading-forms" role="tablist" aria-label="阅读版式">
+          {readingFormButtons('bar')}
+        </div>
+      </div>
+      {/* Toolbar — reduced to the essentials in 极简模式.
+          Desktop hides this rail (iPad chrome) and uses the forms bar above. */}
       <div className="reader-toolbar" style={{ ...styles.toolbar, ...(minimalist ? styles.toolbarMinimal : {}), backgroundColor: chrome.bg, borderBottomColor: chrome.border }}>
-        {viewMode === 'page' ? (
+        {proseMode ? (
           <div className="reader-page-controls" style={styles.pageControls}>
             <button className="reader-desktop-page-nav" onClick={handlePrevPage} disabled={currentPage <= 0} style={{ ...styles.pageNavBtn, borderColor: chrome.border, backgroundColor: chrome.btnBg, color: chrome.text }}>‹</button>
             <span style={{ ...styles.pageIndicator, color: chrome.textMuted }}>{currentPage + 1} / {totalPages}</span>
@@ -1084,14 +1240,8 @@ export default function ArticleArea({
           </div>
         )}
         <div className="reader-toolbar-right" style={styles.toolbarRight}>
-          <div className="reader-view-toggle" style={{ ...styles.viewToggle, borderColor: chrome.border }}>
-            <button aria-pressed={viewMode === 'page'} onClick={() => setViewMode('page')} style={{ ...styles.viewToggleBtn, backgroundColor: viewMode === 'page' ? 'var(--lr-ink)' : chrome.btnBg, color: viewMode === 'page' ? 'var(--lr-inverse)' : chrome.text }}>文章</button>
-            {/* 句子 mode is dropped in 极简模式: three ways to read the same text
-                is a choice the reader shouldn't have to make. */}
-            {!minimalist && (
-              <button aria-pressed={viewMode === 'sentence'} onClick={() => setViewMode('sentence')} style={{ ...styles.viewToggleBtn, backgroundColor: viewMode === 'sentence' ? 'var(--lr-ink)' : chrome.btnBg, color: viewMode === 'sentence' ? 'var(--lr-inverse)' : chrome.text }}>句子</button>
-            )}
-            <button onClick={() => setViewMode('zen')} style={{ ...styles.viewToggleBtn, backgroundColor: chrome.btnBg, color: chrome.text }}>沉浸</button>
+          <div className="reader-view-toggle" role="tablist" aria-label="阅读版式" style={{ ...styles.viewToggle, borderColor: chrome.border }}>
+            {readingFormButtons('toolbar')}
           </div>
           {hasMultiSelect && (
             <button onClick={handleCreatePhrase} style={styles.phraseBtn}>创建词组</button>
@@ -1216,8 +1366,8 @@ export default function ArticleArea({
         </div>
       )}
 
-      {/* Content area */}
-      {viewMode === 'page' ? (
+      {/* Content area. 通栏 / 分栏 / 听读 share one prose measure. */}
+      {proseMode ? (
         <div
           className="reader-text-area"
           onClick={() => onDeselect?.()}
@@ -1239,90 +1389,70 @@ export default function ArticleArea({
             userSelect: isDragging ? 'none' : undefined,
           }}
         >
-          <div style={minimalist ? styles.textColumnMinimal : styles.textColumn}>
+          <div className="reader-prose" style={styles.textColumnMinimal}>
             {title && !minimalist && currentPage === 0 && <h1 className="reader-lesson-heading">{title}</h1>}
-            {minimalist
-              ? /* Prose flow: sentences run together into paragraphs, no
-                   per-sentence rows and no leading dashes. */
-                visibleParagraphs.map((para) => (
-                  <p
-                    key={`para-${para.key}`}
-                    style={{ ...styles.paragraph, lineHeight: MINIMAL_LINE_HEIGHT }}
-                  >
-                    {para.sentences.map(({ sentenceIndex, tokens: sentTokens }) => (
-                      <Fragment key={`sent-${sentenceIndex}`}>
-                        {sentencePrompt?.sentenceIndex === sentenceIndex && (
-                          <SentencePrompt
-                            onEnter={() => enterSentenceMode(sentenceIndex)}
-                            onCreatePhrase={() => {
-                              setSentencePrompt(null);
-                              handleCreatePhrase();
-                            }}
-                            onDismiss={() => {
-                              setSentencePrompt(null);
-                              clearSelection();
-                            }}
-                          />
-                        )}
-                        {sentTokens.map((token, i) => {
-                          const globalIndex = tokenIndexByPosition.get(token.position) ?? -1;
-                          const localIndex = visibleIndexByPosition.get(token.position) ?? -1;
-                          // Space before every word except the very first of
-                          // the paragraph, so sentences don't collide.
-                          const leadingSpace = joinSep === ' ' ? !(i === 0 && sentenceIndex === para.sentences[0].sentenceIndex) : false;
-                          return renderToken(token, globalIndex, `${token.position}-${i}`, localIndex, leadingSpace);
-                        })}
-                      </Fragment>
-                    ))}
-                  </p>
-                ))
-              : visiblePageSentences.map(({ sentenceIndex, tokens: sentTokens }) => (
-                  <div
-                    key={`sent-row-${sentenceIndex}`}
-                    style={{
-                      ...styles.sentenceRow,
-                      lineHeight: typography.lineHeight,
+            {visibleParagraphs.map((para) => (
+              <p
+                key={`para-${para.key}`}
+                style={{
+                  ...styles.paragraph,
+                  lineHeight: minimalist ? MINIMAL_LINE_HEIGHT : Math.max(typography.lineHeight, 1.85),
+                }}
+              >
+                {para.sentences.map(({ sentenceIndex, groupIndex, tokens: sentTokens }, sentenceOffset) => (
+                  <span
+                    key={`sent-${sentenceIndex}`}
+                    className={`reader-sentence${highlightSentence && sentenceIndex === activeSentenceIndex ? ' is-current' : ''}`}
+                    data-sentence-index={sentenceIndex}
+                    style={{ display: 'inline', position: 'relative' }}
+                    onClick={(event) => {
+                      if (!highlightSentence) return;
+                      event.stopPropagation();
+                      listenLockRef.current = viewMode === 'listen';
+                      setCurrentSentence(groupIndex);
                     }}
                   >
-                    <span style={{ ...styles.sentenceMarker, color: paper.marker }} aria-hidden="true">–</span>
-                    <span style={styles.sentenceBody}>
-                      {sentencePrompt?.sentenceIndex === sentenceIndex && (
-                        <SentencePrompt
-                          onEnter={() => enterSentenceMode(sentenceIndex)}
-                          onCreatePhrase={() => {
-                            setSentencePrompt(null);
-                            handleCreatePhrase();
-                          }}
-                          onDismiss={() => {
-                            setSentencePrompt(null);
-                            clearSelection();
-                          }}
-                        />
-                      )}
-                      {sentTokens.map((token, i) => {
-                        const globalIndex = tokenIndexByPosition.get(token.position) ?? -1;
-                        const localIndex = visibleIndexByPosition.get(token.position) ?? -1;
-                        // German/Italian/Korean need a real space between words now
-                        // that unhighlighted tokens no longer carry a margin.
-                        const leadingSpace = joinSep === ' ' && i > 0;
-                        return renderToken(token, globalIndex, `${token.position}-${i}`, localIndex, leadingSpace);
-                      })}
-                    </span>
-                  </div>
+                    {sentenceOffset > 0 ? ' ' : null}
+                    {sentencePrompt?.sentenceIndex === sentenceIndex && (
+                      <SentencePrompt
+                        onEnter={() => enterSentenceMode(sentenceIndex)}
+                        onCreatePhrase={() => {
+                          setSentencePrompt(null);
+                          handleCreatePhrase();
+                        }}
+                        onDismiss={() => {
+                          setSentencePrompt(null);
+                          clearSelection();
+                        }}
+                      />
+                    )}
+                    {sentTokens.map((token, i) => {
+                      const globalIndex = tokenIndexByPosition.get(token.position) ?? -1;
+                      // 听读跟读只高亮当前句里的第 i 个词，避免别的句子用同样的下标被点亮。
+                      const localIndex = viewMode === 'listen'
+                        ? (token.sentenceIndex === activeSentenceIndex ? i : -1)
+                        : (visibleIndexByPosition.get(token.position) ?? -1);
+                      const leadingSpace = joinSep === ' ' && i > 0;
+                      return renderToken(token, globalIndex, `${token.position}-${i}`, localIndex, leadingSpace);
+                    })}
+                  </span>
                 ))}
+              </p>
+            ))}
           </div>
         </div>
       ) : (
-        /* Sentence view */
-        <div className="reader-sentence-view" style={{ ...styles.sentenceViewContainer, backgroundColor: chrome.bg }}>
-          <button onClick={handlePrevSentence} disabled={currentSentence === 0} style={{ ...styles.sentenceNavBtn, borderColor: chrome.border, backgroundColor: chrome.btnBg, color: chrome.text, opacity: currentSentence === 0 ? 0.3 : 1 }} aria-label="上一句">‹</button>
-          <div style={{ ...styles.sentenceContent, opacity: fadeClass === 'out' ? 0 : 1, transition: 'opacity 0.15s ease', color: chrome.text }}>
-            <div style={styles.sentenceText}>
-              {currentSentenceTokens.map((token, i) => {
-                const globalIndex = tokenIndexByPosition.get(token.position) ?? -1;
-                const leadingSpace = joinSep === ' ' && i > 0;
-                return renderToken(token, globalIndex, `sent-${token.position}`, i, leadingSpace);
-              })}
+        /* 一句焦点: one sentence, large type, translation folded until requested. */
+        <div className="reader-sentence-view reader-focus" style={{ ...styles.sentenceViewContainer, backgroundColor: paper.bg, color: paper.text }}>
+          <div className="reader-focus-stage" style={{ opacity: fadeClass === 'out' ? 0 : 1, transition: 'opacity 0.15s ease' }}>
+            <p className="reader-focus-kicker">一句焦点</p>
+            <div className="reader-focus-text" style={styles.sentenceText}>
+              {renderSentenceTokens(currentSentenceTokens, 'sent')}
+            </div>
+            <div className="reader-focus-nav">
+              <button type="button" onClick={handlePrevSentence} disabled={currentSentence === 0} style={{ ...styles.sentenceNavBtn, borderColor: chrome.border, backgroundColor: chrome.btnBg, color: chrome.text, opacity: currentSentence === 0 ? 0.3 : 1 }} aria-label="上一句">上一句</button>
+              <span style={{ ...styles.pageIndicator, color: paper.textMuted }}>第 {currentSentence + 1} / {totalSentences} 句</span>
+              <button type="button" onClick={handleNextSentence} disabled={currentSentence >= totalSentences - 1} style={{ ...styles.sentenceNavBtn, borderColor: chrome.border, backgroundColor: chrome.btnBg, color: chrome.text, opacity: currentSentence >= totalSentences - 1 ? 0.3 : 1 }} aria-label="下一句">下一句</button>
             </div>
             <SentenceActions
               key={JSON.stringify([language, currentSentence, currentSentenceText])}
@@ -1330,12 +1460,23 @@ export default function ArticleArea({
               onSpeak={handleSpeakSentence} chrome={chrome}
             />
           </div>
-          <button onClick={handleNextSentence} disabled={currentSentence >= totalSentences - 1} style={{ ...styles.sentenceNavBtn, borderColor: chrome.border, backgroundColor: chrome.btnBg, color: chrome.text, opacity: currentSentence >= totalSentences - 1 ? 0.3 : 1 }} aria-label="下一句">›</button>
         </div>
       )}
 
-      {/* Bottom page nav (page view) */}
-      {viewMode === 'page' && (
+      {viewMode === 'listen' && (
+        <div className="reader-listen-strip" role="region" aria-label="当前听读句">
+          <button type="button" onClick={handlePrevSentence} disabled={currentSentence === 0} aria-label="听读上一句">‹</button>
+          <div className="reader-listen-strip-text">
+            {lessonAudioPlaying && <span className="reader-listen-live">正在播放</span>}
+            {renderSentenceTokens(currentSentenceTokens, 'listen')}
+          </div>
+          <button type="button" onClick={handleSpeakSentence} aria-label="朗读本句">▶</button>
+          <button type="button" onClick={handleNextSentence} disabled={currentSentence >= totalSentences - 1} aria-label="听读下一句">›</button>
+        </div>
+      )}
+
+      {/* Bottom page nav (prose views) */}
+      {proseMode && (
         <div className="reader-bottom-nav" style={{ ...styles.bottomNav, ...(minimalist ? styles.bottomNavMinimal : {}), backgroundColor: chrome.bg, borderTopColor: chrome.border }}>
           <button onClick={handlePrevPage} disabled={currentPage <= 0} style={{ ...styles.bottomNavBtn, borderColor: chrome.border, backgroundColor: chrome.btnBg, color: chrome.text }}>← 上一页</button>
           <span style={{ ...styles.bottomPageInfo, color: chrome.textMuted }}>第 {currentPage + 1} 页 / 共 {totalPages} 页
@@ -1352,6 +1493,24 @@ export default function ArticleArea({
           </button>
         </div>
       )}
+    </div>
+    {viewMode === 'split' && (
+      <aside className="reader-study-pane" aria-label="当前句">
+        <p className="reader-study-kicker">当前句</p>
+        <div className="reader-study-sentence">
+          {renderSentenceTokens(currentSentenceTokens, 'study')}
+        </div>
+        <SentenceActions
+          key={JSON.stringify(['study', language, currentSentence, currentSentenceText])}
+          language={language}
+          text={currentSentenceText}
+          requests={translations.current}
+          onSpeak={handleSpeakSentence}
+          chrome={chrome}
+        />
+        <p className="reader-study-note">点词打开词卡</p>
+      </aside>
+    )}
     </div>
   );
 }
@@ -1450,6 +1609,22 @@ const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     flexDirection: 'column',
     borderRight: '1px solid #e0e0e0',
+    overflow: 'hidden',
+  },
+  splitArticle: {
+    flex: 7,
+    display: 'flex',
+    flexDirection: 'column',
+    minWidth: 0,
+    minHeight: 0,
+    overflow: 'hidden',
+  },
+  articleMain: {
+    flex: 1,
+    minWidth: 0,
+    minHeight: 0,
+    display: 'flex',
+    flexDirection: 'column',
     overflow: 'hidden',
   },
   toolbar: {
@@ -1741,10 +1916,10 @@ const styles: Record<string, React.CSSProperties> = {
   sentenceViewContainer: {
     flex: 1,
     display: 'flex',
+    flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: '20px',
-    gap: '16px',
+    padding: '48px 28px 72px',
   },
   sentenceNavBtn: {
     width: '44px',
@@ -1769,8 +1944,8 @@ const styles: Record<string, React.CSSProperties> = {
     gap: '24px',
   },
   sentenceText: {
-    fontSize: '28px',
-    lineHeight: 2.2,
+    fontSize: '40px',
+    lineHeight: 1.65,
     textAlign: 'center',
     // Inline flow (not flex): flex items don't share a common baseline, which
     // made highlighted tokens (inline-block with padding) sit at a different

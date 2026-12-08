@@ -2,7 +2,7 @@ import { clientDegraded, clientFailed } from '../utils/client-log';
 
 import { useEffect, useState, useMemo, useRef, useCallback } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import ArticleArea, { TokenData } from '../components/Reader/ArticleArea';
+import ArticleArea, { TokenData, defaultReadingForm, readingFormClass, type ReadingForm } from '../components/Reader/ArticleArea';
 import CardArea from '../components/Reader/CardArea';
 import ReadingAidPanel from '../components/Reader/ReadingAidPanel';
 import ReaderTopBar from '../components/Reader/ReaderTopBar';
@@ -27,6 +27,7 @@ import {
 import type { ReadingAidType } from '../utils/reading-aids-storage';
 import '../components/Reader/reader-mobile.css';
 import '../components/Reader/lingq-reader.css';
+import '../components/Reader/reading-forms.css';
 import { translateSentence } from '../api/client';
 
 interface LessonData {
@@ -64,12 +65,15 @@ function LessonReader({ id }: { id: string }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [zenMode, setZenMode] = useState(false);
+  const [readingForm, setReadingForm] = useState<ReadingForm>(defaultReadingForm);
   const [mobileLayout, setMobileLayout] = useState(
     () => typeof window !== 'undefined'
       && typeof window.matchMedia === 'function'
       && window.matchMedia('(max-width: 767px)').matches
   );
-  const [wordPanelOpen, setWordPanelOpen] = useState(() => !mobileLayout);
+  // The word list is a study surface. Keep it collapsed so the reading canvas
+  // gets the width; learners open it from the top bar when they want it.
+  const [wordPanelOpen, setWordPanelOpen] = useState(false);
   const [topPillOpen, setTopPillOpen] = useState(true);
   const [chipPos, setChipPos] = useState<{ left: number; top: number } | null>(null);
   const [chipDismissed, setChipDismissed] = useState('');
@@ -877,7 +881,7 @@ function LessonReader({ id }: { id: string }) {
   }
 
   return (
-    <div className={`reader-page lq-reader${zenMode ? ' is-zen' : ''}`} data-material-surface="reader" style={styles.page}>
+    <div className={`reader-page lq-reader${zenMode ? ' is-zen' : ''} ${readingFormClass(readingForm)}`} data-reading-form={readingForm} data-material-surface="reader" style={styles.page}>
       {/* Top bar - hidden in zen mode */}
       {!zenMode && (
         <>
@@ -961,6 +965,8 @@ function LessonReader({ id }: { id: string }) {
           onPhraseSelect={handlePhraseSelect}
           phrasePositions={phrasePositions}
           language={lesson.language}
+          readingForm={readingForm}
+          onReadingFormChange={setReadingForm}
           onZenModeChange={setZenMode}
           readingAidsMeta={readingAidsMeta}
           onScanPhrases={handleScanPhrases}
