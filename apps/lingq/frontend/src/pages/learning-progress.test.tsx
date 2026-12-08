@@ -63,7 +63,8 @@ it('reaches full mastery when every learnable word is known and handles punctuat
 });
 
 it('keeps rapid page turns in range, uses the last slider destination, and cancels a turn on exit', async () => {
-  const tokens = Array.from({ length: 17 }, (_, position) => ({
+  // Prose pages hold 24 sentences, so three pages needs 49 sentences.
+  const tokens = Array.from({ length: 49 }, (_, position) => ({
     text: 'Wort', position, sentenceIndex: position,
   }));
   vi.stubGlobal('fetch', async (url: string) => Response.json(
@@ -148,8 +149,9 @@ it('reloads the due queue when another session has already changed this card', a
 }, 30_000);
 
 it('navigates without marking words and retries only unsaved explicit selections', async () => {
-  const tokens = Array.from({ length: 9 }, (_, position) => ({
-    text: position === 8 ? 'Ende' : position === 0 ? 'Tag' : 'Haus',
+  // Page 2 starts after 24 sentences; Ende stays off the first page.
+  const tokens = Array.from({ length: 25 }, (_, position) => ({
+    text: position === 24 ? 'Ende' : position === 0 ? 'Tag' : 'Haus',
     position, sentenceIndex: position,
   }));
   const saved: string[] = [];

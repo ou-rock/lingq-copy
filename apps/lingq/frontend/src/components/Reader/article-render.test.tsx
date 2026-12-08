@@ -114,11 +114,20 @@ describe('极简模式 reading layout', () => {
   ];
   const allKnown = { 一: 4, 二: 4, 三: 4, 四: 4, 五: 4, 文: 4, 目: 4 };
 
-  it('standard mode puts each sentence on its own row with a dash marker', () => {
+  it('通栏 flows sentences into paragraphs on a 34em measure', () => {
     setMinimalist(false);
     const html = renderSentences(sentences, allKnown);
-    expect(html).toContain('–');
-    expect(html).not.toContain('<p ');
+    expect(html).toContain('reader-prose');
+    expect(html).toMatch(/max-width:34em/);
+    expect(html).toMatch(/margin:0 auto/);
+    expect(html).not.toContain('–');
+    // 5 sentences at 4 per paragraph => 2 paragraphs
+    expect(html.match(/<p style/g) ?? []).toHaveLength(2);
+    expect(html).toContain('通栏');
+    expect(html).toContain('句子');
+    expect(html).toContain('分栏');
+    expect(html).toContain('听读');
+    expect(html).toContain('沉浸');
   });
 
   it('极简模式 drops the per-sentence dash markers', () => {
@@ -172,18 +181,12 @@ describe('极简模式 reading layout', () => {
     expect(html).toContain('下一页');
   });
 
-  it('极简模式 fits more sentences per page than standard mode', () => {
-    // Prose flow would otherwise leave most of the canvas empty.
+  it('a prose page holds more than a screen of single-sentence rows', () => {
     const many = Array.from({ length: 20 }, () => ['文', '章', '。']);
     const levels = { 文: 4, 章: 4 };
-
     setMinimalist(false);
-    const std = renderSentences(many, levels);
-    setMinimalist(true);
-    const min = renderSentences(many, levels);
-
-    const pageCount = (h: string) => Number(h.match(/共 (\d+) 页/)?.[1] ?? 0);
-    expect(pageCount(min)).toBeLessThan(pageCount(std));
+    const html = renderSentences(many, levels);
+    expect(Number(html.match(/共 (\d+) 页/)?.[1] ?? 0)).toBe(1);
   });
 });
 

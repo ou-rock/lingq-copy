@@ -1,0 +1,298 @@
+/* Reading forms for the langRock lesson page.
+   Rock Indigo (#5B5BD6) on gray/white paper (#F8F9FA).
+   Four forms: 通栏 prose, 一句焦点, 精读分栏, 听读条. 沉浸 stays separate. */
+
+.reader-reading-forms-bar {
+  display: none;
+}
+
+.reader-sentence {
+  display: inline;
+}
+
+.reader-sentence.is-current {
+  background: rgba(91, 91, 214, 0.12);
+  border-radius: 0.28em;
+  box-shadow: inset 3px 0 0 #5b5bd6;
+}
+
+.reader-prose {
+  max-width: 34em;
+  margin-inline: auto;
+}
+
+.reader-focus-kicker,
+.reader-study-kicker,
+.reader-listen-live {
+  margin: 0;
+  color: #5b5bd6;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.reader-focus-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+  width: min(100%, 40rem);
+}
+
+.reader-focus-text {
+  font-size: clamp(32px, 4.2vw, 46px);
+  line-height: 1.65;
+  text-align: center;
+}
+
+.reader-focus-nav,
+.reader-focus-fold,
+.reader-listen-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.reader-focus-nav button,
+.reader-listen-strip button,
+.reader-study-pane button {
+  font-family: inherit;
+}
+
+.reader-study-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+  max-height: 36dvh;
+  padding: 14px 16px 16px;
+  overflow: auto;
+  border-top: 1px solid #e4e4e7;
+  background: #f8f9fa;
+  color: #1c2024;
+}
+
+.reader-study-sentence {
+  font-size: 22px;
+  line-height: 1.7;
+}
+
+.reader-study-note {
+  margin: 0;
+  color: #6d7278;
+  font-size: 12px;
+}
+
+.reader-listen-strip {
+  position: sticky;
+  bottom: 0;
+  z-index: 18;
+  flex: 0 0 auto;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid #e4e4e7;
+  background: #f8f9fa;
+  box-shadow: 0 -8px 24px rgba(23, 30, 40, 0.06);
+}
+
+.reader-listen-strip-text {
+  flex: 1;
+  min-width: 0;
+  max-height: 4.8em;
+  overflow: auto;
+  font-size: 18px;
+  line-height: 1.55;
+}
+
+.reader-listen-live {
+  display: block;
+  margin-bottom: 2px;
+  letter-spacing: 0;
+}
+
+.reader-listen-strip button {
+  width: 36px;
+  height: 36px;
+  border: 1px solid #e4e4e7;
+  border-radius: 999px;
+  background: #fff;
+  color: #1c2024;
+  cursor: pointer;
+}
+
+.reader-listen-strip button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+html[data-theme="dark"] .reader-study-pane,
+html[data-theme="dark"] .reader-listen-strip {
+  border-color: #35353a;
+  background: #1c1c1f;
+  color: #e8e8ea;
+}
+
+html[data-theme="dark"] .reader-listen-strip button {
+  border-color: #35353a;
+  background: #26262a;
+  color: #e8e8ea;
+}
+
+html[data-theme="dark"] .reader-sentence.is-current {
+  background: rgba(144, 144, 240, 0.18);
+  box-shadow: inset 3px 0 0 #9090f0;
+}
+
+@media (max-width: 767px) {
+  .reader-page.is-reading-split .reader-article,
+  .reader-page.is-reading-split .reader-article-main {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .reader-page.is-reading-split .reader-study-pane {
+    position: sticky;
+    bottom: 0;
+    z-index: 16;
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -10px 28px rgba(23, 30, 40, 0.1);
+  }
+}
+
+@media (min-width: 768px) {
+  .lq-reader.is-reading-listen .reader-listen-strip {
+    margin-bottom: 76px;
+  }
+
+  .reader-reading-forms-bar {
+    display: flex;
+    flex: 0 0 auto;
+    justify-content: center;
+    padding: 10px 16px 4px;
+    background: #f8f9fa;
+  }
+
+  .reader-reading-forms {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid #e4e4e7;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(23, 30, 40, 0.04);
+  }
+
+  .reader-reading-forms button {
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: #3a3f45;
+    padding: 6px 12px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 650;
+    cursor: pointer;
+  }
+
+  .reader-reading-forms button[aria-pressed="true"] {
+    background: #5b5bd6;
+    color: #fff;
+  }
+
+  .lq-reader.is-reading-split .reader-layout {
+    display: grid !important;
+    position: relative;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+    grid-template-rows: auto minmax(180px, 1fr);
+    min-height: 0;
+  }
+
+  .lq-reader.is-reading-split .reader-article.is-split-article {
+    display: contents !important;
+  }
+
+  .lq-reader.is-reading-split .reader-article-main {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .lq-reader.is-reading-split .reader-study-pane {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: stretch;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    max-height: none;
+    margin: 12px 12px 0 0;
+    border: 1px solid #e4e4e7;
+    border-top: 1px solid #e4e4e7;
+    border-radius: 16px;
+    box-shadow: none;
+  }
+
+  .lq-reader.is-reading-split .reader-card-shell,
+  .lq-reader.is-reading-split .reader-card-shell.is-open,
+  .lq-reader.is-reading-split .reader-card-shell:not(.is-open) {
+    display: flex !important;
+    position: relative !important;
+    grid-column: 2;
+    grid-row: 2;
+    width: auto !important;
+    height: auto !important;
+    inset: auto !important;
+    right: auto !important;
+    top: auto !important;
+    bottom: auto !important;
+    min-height: 0;
+    margin: 8px 12px 12px 0;
+    overflow: hidden;
+    border: 1px solid #e4e4e7;
+    border-radius: 16px;
+    background: #fff;
+  }
+
+  .lq-reader.is-reading-split .reader-card-shell > .reader-sheet-surface {
+    position: relative !important;
+    width: 100%;
+    height: 100%;
+    border-radius: 16px;
+    box-shadow: none;
+  }
+
+  .lq-reader.is-reading-split .reader-layout:has(.reader-card-shell.is-open) .reader-word-list,
+  .lq-reader.is-reading-split .reader-word-list {
+    position: absolute;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    top: 8px;
+    right: 8px;
+    bottom: 8px;
+    z-index: 60;
+    display: flex !important;
+    width: min(360px, 92vw);
+    overflow: hidden;
+    border-radius: 16px;
+  }
+
+  html[data-theme="dark"] .reader-reading-forms-bar {
+    background: #1c1c1f;
+  }
+
+  html[data-theme="dark"] .reader-reading-forms {
+    border-color: #35353a;
+    background: #26262a;
+  }
+
+  html[data-theme="dark"] .reader-reading-forms button {
+    color: #e8e8ea;
+  }
+
+  html[data-theme="dark"] .reader-reading-forms button[aria-pressed="true"] {
+    background: #5b5bd6;
+    color: #fff;
+  }
+}

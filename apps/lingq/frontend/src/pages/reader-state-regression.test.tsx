@@ -432,6 +432,7 @@ it('auto-loads frozen snapshot blockers on lesson open, drops 熟词清理 UI, a
 
   await open('/lessons/a', '/lessons/:id', <ReaderPage />);
   await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+  await act(async () => host.querySelector<HTMLElement>('[aria-label="展开词汇面板"]')!.click());
 
   const panel = host.querySelector('.reader-word-list')!;
   expect(panel.textContent).not.toContain('熟词清理');
@@ -503,6 +504,7 @@ it('keeps frozen snapshot blockers immutable when single-word Jev returns >= 60%
   expect(host.querySelector('.reader-card-area')?.textContent).toContain('重点学习：不理解此词会影响全文理解（影响度 85%）');
   const blockersAfter = [...host.querySelectorAll<HTMLElement>('.reader-token[data-key-blocker="true"]')];
   expect(blockersAfter.map(el => el.textContent)).toEqual(['Universität', 'Straße']);
+  await act(async () => host.querySelector<HTMLElement>('[aria-label="展开词汇面板"]')!.click());
   expect(host.querySelector('.reader-word-list')?.textContent).toContain('重点卡点 2 词');
 });
 
