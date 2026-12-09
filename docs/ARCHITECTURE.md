@@ -246,7 +246,7 @@ npm workspaces 只含 `packages/shared` 与 `shell`；两个 app 各自用 `file
 
 ### L1 统一入口层
 
-- **旧形态**：reader :3001/:5173、course :3210、融合层 :3300 四端口，浏览器跨 origin。
+- **旧形态**：reader :3001/:5173、course :3210（独立监听已废弃，现仅由 shell 挂载 `/course`）、融合层 :3300 四端口，浏览器跨 origin。
 - **现形态**：`/reader`、`/course`、`/` 三挂载点都在 :4310 一个 origin 下；
   `scripts/dev-all.mjs` 只保留 reader 的两个**开发**进程（HMR 所需），course 已与生产同路径进程内挂载。
 - **遗留**：`/api/bridge/*` 五个 legacy 端点仍可用（§7 M-3 移除计划）。
